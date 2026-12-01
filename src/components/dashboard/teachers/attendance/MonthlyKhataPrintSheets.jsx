@@ -5,12 +5,13 @@ import siteConfig from "@/config/siteConfig";
 import { toBengaliNumber, formatMonthBangla } from "@/lib/attendance-config";
 
 /**
- * Pure Black & White A4 Landscape page style passed directly to react-to-print
+ * Pure Black & White A4 Landscape print stylesheet passed to react-to-print.
+ * Margin: 6mm -> Printable Area: 285mm x 198mm (all 31 rows + header + footer fit on 1 page).
  */
 export const KHATA_PRINT_PAGE_STYLE = `
   @page {
     size: A4 landscape;
-    margin: 8mm;
+    margin: 6mm;
   }
   @media print {
     html, body {
@@ -23,8 +24,8 @@ export const KHATA_PRINT_PAGE_STYLE = `
       font-family: "Bornomala", "Ubuntu Sans", sans-serif !important;
     }
     .khata-page {
-      width: 281mm !important;
-      height: 194mm !important;
+      width: 285mm !important;
+      height: 196mm !important;
       margin: 0 !important;
       padding: 0 !important;
       box-shadow: none !important;
@@ -42,7 +43,7 @@ export const KHATA_PRINT_PAGE_STYLE = `
     .khata-table,
     .khata-table th,
     .khata-table td {
-      border: 1px solid #000000 !important;
+      border-color: #000000 !important;
       background: #ffffff !important;
       color: #000000 !important;
     }
@@ -52,126 +53,21 @@ export const KHATA_PRINT_PAGE_STYLE = `
 const DAYS_31 = Array.from({ length: 31 }, (_, i) => i + 1);
 
 /**
- * Formats ISO time in Asia/Dhaka compactly as HH:MM (24h or compact 12h without AM/PM)
- * so 31 columns fit cleanly on an A4 Landscape register sheet.
+ * Formats ISO timestamp in Asia/Dhaka as compact 12h time (e.g. "08:35 AM" -> "08:35")
+ * or 24h HH:MM using Ubuntu Sans for crisp print legibility.
  */
-function formatCompactTime(isoString) {
+function formatPrintTime(isoString) {
   if (!isoString) return "";
   try {
-    const parts = new Intl.DateTimeFormat("en-US", {
+    return new Intl.DateTimeFormat("en-US", {
       timeZone: "Asia/Dhaka",
       hour: "2-digit",
       minute: "2-digit",
-      hour12: false,
-      hourCycle: "h23",
-    }).formatToParts(new Date(isoString));
-    const map = {};
-    parts.forEach((p) => {
-      map[p.type] = p.value;
-    });
-    const hh = map.hour === "24" ? "00" : map.hour;
-    return `${hh}:${map.minute}`;
+      hour12: true,
+    }).format(new Date(isoString));
   } catch {
     return "";
   }
-}
-
-/**
- * Pure monochrome shape cell for statuses:
- * PRESENT -> ■ | LATE -> ▲ | LEAVE -> ● | OFF_DAY -> ◆ | ABSENT -> Bold Boxed ✖ | OFF -> OFF
- */
-function MonochromeShapeCell({ status, compact = false }) {
-  const s = String(status || "").toUpperCase();
-  if (s === "PRESENT") {
-    return (
-      <span
-        style={{
-          fontWeight: 700,
-          fontSize: compact ? "9px" : "10px",
-          color: "#000",
-        }}
-        title="উপস্থিত"
-      >
-        ■
-      </span>
-    );
-  }
-  if (s === "LATE") {
-    return (
-      <span
-        style={{
-          fontWeight: 700,
-          fontSize: compact ? "9px" : "10px",
-          color: "#000",
-        }}
-        title="বিলম্বিত"
-      >
-        ▲
-      </span>
-    );
-  }
-  if (s === "LEAVE") {
-    return (
-      <span
-        style={{
-          fontWeight: 700,
-          fontSize: compact ? "9px" : "10px",
-          color: "#000",
-        }}
-        title="ছুটি"
-      >
-        ●
-      </span>
-    );
-  }
-  if (s === "OFF_DAY") {
-    return (
-      <span
-        style={{
-          fontWeight: 700,
-          fontSize: compact ? "8.5px" : "9.5px",
-          color: "#000",
-        }}
-        title="বন্ধের দিন"
-      >
-        ◆
-      </span>
-    );
-  }
-  if (s === "ABSENT") {
-    return (
-      <span
-        style={{
-          display: "inline-block",
-          fontWeight: 900,
-          fontSize: compact ? "9px" : "10px",
-          lineHeight: 1,
-          padding: compact ? "1px 2px" : "1.5px 3px",
-          border: "1.5px solid #000000",
-          color: "#000000",
-        }}
-        title="অনুপস্থিত"
-      >
-        ✖
-      </span>
-    );
-  }
-  if (s === "OFF") {
-    return (
-      <span
-        style={{
-          fontWeight: 900,
-          fontSize: "7px",
-          letterSpacing: "-0.3px",
-          color: "#000000",
-        }}
-        title="শুক্রবার ২য় শিফট বন্ধ"
-      >
-        OFF
-      </span>
-    );
-  }
-  return <span style={{ color: "#000" }}>—</span>;
 }
 
 function buildDayMap(days = []) {
@@ -180,370 +76,135 @@ function buildDayMap(days = []) {
   return map;
 }
 
-function buildTeacherRemarksSummary(teacher) {
-  const notes = [];
-  (teacher.days || []).forEach((d) => {
-    if (d.status === "LEAVE" && d.leaveApplicationNo) {
-      notes.push(`${toBengaliNumber(d.day)}: ছুটি (${d.leaveApplicationNo})`);
-    } else if (d.status === "ABSENT" && d.leaveApplicationNo) {
-      notes.push(`${toBengaliNumber(d.day)}: অননুমোদিত (${d.leaveApplicationNo})`);
-    }
-  });
-  (teacher.lateComments || []).slice(0, 3).forEach((c) => {
-    const dayPart = c.date ? toBengaliNumber(Number(c.date.slice(8))) : "";
-    notes.push(`${dayPart}: ${c.comment}`);
-  });
-  (teacher.earlyComments || []).slice(0, 2).forEach((c) => {
-    const dayPart = c.date ? toBengaliNumber(Number(c.date.slice(8))) : "";
-    notes.push(`${dayPart}(আর্লি): ${c.comment}`);
-  });
-  return notes.slice(0, 4).join("; ");
+/**
+ * Renders pure B&W status text + distinct geometric shape.
+ * Absent uses heavy bold + ✖ + underline/box emphasis.
+ */
+function StatusDisplay({ status, leaveAppNo = "", isShort = false }) {
+  const s = String(status || "").toUpperCase();
+
+  if (s === "PRESENT") {
+    return (
+      <span style={{ fontWeight: 700, color: "#000000" }}>
+        {isShort ? "■ উপস্থিত" : "■ উপস্থিত"}
+      </span>
+    );
+  }
+
+  if (s === "LATE") {
+    return (
+      <span style={{ fontWeight: 800, color: "#000000" }}>
+        ▲ বিলম্বিত
+      </span>
+    );
+  }
+
+  if (s === "LEAVE") {
+    return (
+      <span style={{ fontWeight: 700, color: "#000000" }}>
+        ● ছুটি{!isShort && leaveAppNo ? ` (${leaveAppNo})` : ""}
+      </span>
+    );
+  }
+
+  if (s === "OFF_DAY") {
+    return (
+      <span style={{ fontWeight: 700, color: "#000000" }}>
+        — বন্ধ
+      </span>
+    );
+  }
+
+  if (s === "ABSENT") {
+    return (
+      <span
+        style={{
+          fontWeight: 900,
+          color: "#000000",
+          textDecoration: "underline",
+          letterSpacing: "0.1px",
+        }}
+      >
+        ✖ অনুপস্থিত
+      </span>
+    );
+  }
+
+  if (s === "OFF") {
+    return (
+      <span style={{ fontWeight: 700, color: "#000000" }}>
+        — (শুক্রবার বন্ধ)
+      </span>
+    );
+  }
+
+  return null;
 }
 
 /**
- * Single Teacher Block inside the 2-Teacher-per-Page Non-Residential A4 Landscape Sheet
+ * Shared Institutional Header (printed once at the top of each A4 Landscape sheet)
  */
-function NonResidentialTeacherBlock({ teacher, formattedMonth }) {
-  const dayMap = buildDayMap(teacher.days);
-  const sum = teacher.summary || {};
-  const combinedRemarks = buildTeacherRemarksSummary(teacher);
-
-  const cellBase = {
-    border: "1px solid #000000",
-    padding: "1.5px 1px",
-    textAlign: "center",
-    verticalAlign: "middle",
-    color: "#000000",
-    background: "#ffffff",
-    fontSize: "7px",
-    lineHeight: 1.1,
-  };
-
-  const labelCell = {
-    ...cellBase,
-    textAlign: "left",
-    padding: "2px 4px",
-    fontWeight: 700,
-    fontSize: "7.5px",
-    whiteSpace: "nowrap",
-    width: "26mm",
-  };
-
+function KhataPageHeader({ title, formattedMonth, legendText }) {
   return (
     <div
       style={{
-        height: "92mm",
         display: "flex",
-        flexDirection: "column",
         justifyContent: "space-between",
-        border: "1.5px solid #000000",
-        padding: "2.5mm 3mm",
-        background: "#ffffff",
+        alignItems: "flex-end",
+        borderBottom: "2px solid #000000",
+        paddingBottom: "1.5mm",
+        marginBottom: "1.5mm",
         color: "#000000",
-        boxSizing: "border-box",
+        background: "#ffffff",
       }}
     >
-      {/* Header per Teacher Block */}
       <div>
         <div
           style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "flex-end",
-            borderBottom: "1.5px solid #000000",
-            paddingBottom: "1.5mm",
-            marginBottom: "1.5mm",
+            fontSize: "13px",
+            fontWeight: 900,
+            lineHeight: 1.15,
+            fontFamily: '"Bornomala", "Ubuntu Sans", sans-serif',
           }}
         >
-          <div>
-            <div style={{ fontSize: "11px", fontWeight: 900, lineHeight: 1.15 }}>
-              {siteConfig.name.bn}
-            </div>
-            <div style={{ fontSize: "7.5px", fontWeight: 600 }}>
-              {siteConfig.address.bn} — মাসিক শিক্ষক হাজিরা রেজিস্টার (অনাবাসিক)
-            </div>
-          </div>
-          <div style={{ textAlign: "right", fontSize: "8.5px", fontWeight: 800 }}>
-            <div>মাস: {formattedMonth}</div>
-            <div style={{ fontSize: "7px", fontWeight: 700 }}>
-              ■ উপস্থিত | ▲ বিলম্বিত | ● ছুটি | ◆ বন্ধ | [✖] অনুপস্থিত
-            </div>
-          </div>
+          {siteConfig.name.bn}
         </div>
-
-        {/* Teacher Name & Podobi Line */}
         <div
           style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
             fontSize: "8.5px",
-            fontWeight: 700,
-            marginBottom: "1.5mm",
-            gap: "6mm",
+            fontWeight: 600,
+            lineHeight: 1.2,
           }}
         >
-          <div>
-            <span>নাম: </span>
-            <span style={{ fontWeight: 900, fontSize: "9.5px" }}>
-              {teacher.teacherName}
-            </span>
-          </div>
-          <div>
-            <span>পদবি: </span>
-            <span style={{ fontWeight: 900 }}>{teacher.designation || teacher.podobi}</span>
-          </div>
-          <div>
-            <span>আইডি: </span>
-            <span style={{ fontFamily: '"Ubuntu Sans", sans-serif', fontWeight: 700 }}>
-              {teacher.teacherId}
-            </span>
-          </div>
-          <div>
-            <span>ধরন: </span>
-            <span style={{ fontWeight: 900 }}>অনাবাসিক (শনিবার ৯:০০ টা)</span>
-          </div>
+          {siteConfig.address.bn}
         </div>
-
-        {/* 1-31 Grid Table (6 Rows per Teacher) */}
-        <table
-          className="khata-table"
-          style={{
-            width: "100%",
-            borderCollapse: "collapse",
-            tableLayout: "fixed",
-          }}
-        >
-          <thead>
-            <tr>
-              <th style={{ ...labelCell, textAlign: "center", fontWeight: 900 }}>
-                বিবরণ / তারিখ
-              </th>
-              {DAYS_31.map((d) => {
-                const dayObj = dayMap.get(d);
-                return (
-                  <th
-                    key={d}
-                    style={{
-                      ...cellBase,
-                      fontWeight: 900,
-                      fontSize: "7.5px",
-                      width: "7.1mm",
-                      textDecoration: dayObj?.isFriday ? "underline" : "none",
-                    }}
-                  >
-                    {toBengaliNumber(d)}
-                  </th>
-                );
-              })}
-              <th
-                style={{
-                  ...cellBase,
-                  fontWeight: 900,
-                  fontSize: "7.5px",
-                  width: "26mm",
-                }}
-              >
-                মন্তব্য
-              </th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {/* Row 1: আগমন (Check-in) */}
-            <tr>
-              <td style={labelCell}>আগমন</td>
-              {DAYS_31.map((d) => {
-                const rec = dayMap.get(d);
-                const val = rec?.checkInTime
-                  ? formatCompactTime(rec.checkInTime)
-                  : rec?.status === "OFF_DAY"
-                    ? "বন্ধ"
-                    : rec?.status === "LEAVE"
-                      ? "ছুটি"
-                      : "";
-                return (
-                  <td
-                    key={d}
-                    style={{
-                      ...cellBase,
-                      fontFamily: rec?.checkInTime
-                        ? '"Ubuntu Sans", sans-serif'
-                        : '"Bornomala", sans-serif',
-                      fontSize: "6.3px",
-                      fontWeight: rec?.checkInStatus === "Late" ? 900 : 600,
-                    }}
-                  >
-                    {val}
-                  </td>
-                );
-              })}
-              <td
-                rowSpan={6}
-                style={{
-                  ...cellBase,
-                  textAlign: "left",
-                  verticalAlign: "top",
-                  padding: "2px 3px",
-                  fontSize: "6.5px",
-                  lineHeight: 1.25,
-                  wordBreak: "break-word",
-                }}
-              >
-                {combinedRemarks || "—"}
-              </td>
-            </tr>
-
-            {/* Row 2: বিলম্বের কারণ (Late Reason) */}
-            <tr>
-              <td style={labelCell}>বিলম্বের কারণ</td>
-              {DAYS_31.map((d) => {
-                const rec = dayMap.get(d);
-                const hasLate = Boolean(rec?.checkInComment);
-                return (
-                  <td
-                    key={d}
-                    style={{
-                      ...cellBase,
-                      fontSize: "5.8px",
-                      overflow: "hidden",
-                      whiteSpace: "nowrap",
-                    }}
-                    title={rec?.checkInComment || ""}
-                  >
-                    {hasLate ? rec.checkInComment.slice(0, 6) : ""}
-                  </td>
-                );
-              })}
-            </tr>
-
-            {/* Row 3: প্রস্থান (Check-out) */}
-            <tr>
-              <td style={labelCell}>প্রস্থান</td>
-              {DAYS_31.map((d) => {
-                const rec = dayMap.get(d);
-                const val = rec?.checkOutTime
-                  ? formatCompactTime(rec.checkOutTime)
-                  : "";
-                return (
-                  <td
-                    key={d}
-                    style={{
-                      ...cellBase,
-                      fontFamily: '"Ubuntu Sans", sans-serif',
-                      fontSize: "6.3px",
-                      fontWeight: rec?.checkOutStatus === "Early" ? 900 : 600,
-                    }}
-                  >
-                    {val}
-                  </td>
-                );
-              })}
-            </tr>
-
-            {/* Row 4: সভার পূর্বে প্রস্থান কারণ (Early Leave Reason) */}
-            <tr>
-              <td style={labelCell}>সভার পূর্বে প্রস্থান কারণ</td>
-              {DAYS_31.map((d) => {
-                const rec = dayMap.get(d);
-                const hasEarly = Boolean(rec?.checkOutComment);
-                return (
-                  <td
-                    key={d}
-                    style={{
-                      ...cellBase,
-                      fontSize: "5.8px",
-                      overflow: "hidden",
-                      whiteSpace: "nowrap",
-                    }}
-                    title={rec?.checkOutComment || ""}
-                  >
-                    {hasEarly ? rec.checkOutComment.slice(0, 6) : ""}
-                  </td>
-                );
-              })}
-            </tr>
-
-            {/* Row 5: স্বাক্ষর (Status / Shape) */}
-            <tr>
-              <td style={labelCell}>স্বাক্ষর (অবস্থা)</td>
-              {DAYS_31.map((d) => {
-                const rec = dayMap.get(d);
-                return (
-                  <td key={d} style={{ ...cellBase, height: "5.5mm" }}>
-                    {rec ? (
-                      <MonochromeShapeCell status={rec.status} compact />
-                    ) : (
-                      ""
-                    )}
-                  </td>
-                );
-              })}
-            </tr>
-
-            {/* Row 6: মন্তব্য (Daily Remarks / App No.) */}
-            <tr>
-              <td style={labelCell}>মন্তব্য</td>
-              {DAYS_31.map((d) => {
-                const rec = dayMap.get(d);
-                const shortNote = rec?.leaveApplicationNo
-                  ? rec.leaveApplicationNo.slice(0, 6)
-                  : rec?.status === "OFF_DAY"
-                    ? "◆"
-                    : "";
-                return (
-                  <td
-                    key={d}
-                    style={{
-                      ...cellBase,
-                      fontSize: "5.8px",
-                      fontWeight: 700,
-                      overflow: "hidden",
-                      whiteSpace: "nowrap",
-                    }}
-                    title={rec?.remarks || ""}
-                  >
-                    {shortNote}
-                  </td>
-                );
-              })}
-            </tr>
-          </tbody>
-        </table>
       </div>
 
-      {/* Bottom Summary & Signature Strip */}
+      <div style={{ textAlign: "center" }}>
+        <div style={{ fontSize: "11px", fontWeight: 900, lineHeight: 1.15 }}>
+          {title}
+        </div>
+        <div style={{ fontSize: "9px", fontWeight: 800, marginTop: "0.5mm" }}>
+          মাস: {formattedMonth}
+        </div>
+      </div>
+
       <div
         style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          borderTop: "1px solid #000000",
-          paddingTop: "1.5mm",
-          fontSize: "7.5px",
+          textAlign: "right",
+          fontSize: "8px",
           fontWeight: 700,
+          lineHeight: 1.25,
         }}
       >
-        <div style={{ display: "flex", gap: "4mm", flexWrap: "wrap" }}>
-          <span>কার্যদিবস: {toBengaliNumber(sum.totalWorkingDays ?? 0)}</span>
-          <span>■ উপস্থিত: {toBengaliNumber(sum.presentDays ?? 0)}</span>
-          <span>▲ বিলম্বিত: {toBengaliNumber(sum.lateDays ?? 0)}</span>
-          <span>● ছুটি: {toBengaliNumber(sum.approvedLeaveDays ?? 0)}</span>
-          <span
-            style={{
-              fontWeight: 900,
-              border: "1px solid #000",
-              padding: "0 3px",
-            }}
-          >
-            ✖ অনুপস্থিত: {toBengaliNumber(sum.unapprovedAbsentDays ?? 0)}
-          </span>
-          <span>◆ বন্ধ: {toBengaliNumber(sum.offDaysCount ?? 0)}</span>
-        </div>
-
-        <div style={{ display: "flex", gap: "8mm", alignItems: "flex-end" }}>
-          <span>শিক্ষকের স্বাক্ষর: _______________</span>
-          <span>{siteConfig.roles.principal}: _______________</span>
+        <div
+          style={{
+            border: "1px solid #000000",
+            padding: "1px 5px",
+            display: "inline-block",
+          }}
+        >
+          {legendText}
         </div>
       </div>
     </div>
@@ -551,17 +212,17 @@ function NonResidentialTeacherBlock({ teacher, formattedMonth }) {
 }
 
 /**
- * Non-Residential Report: 2 Teachers per A4 Landscape Page (Top Half & Bottom Half)
+ * ============================================================================
+ * 1. NON-RESIDENTIAL TEACHERS PRINT LAYOUT
+ *    - 2 Teachers Side-by-Side per A4 Landscape Page (Dates 1-31 as Vertical Rows)
+ *    - Shared Left `তারিখ` Column + Teacher 1 (6 Cols) + Teacher 2 (6 Cols)
+ *    - Blank second teacher grid automatically rendered if odd teacher count
+ * ============================================================================
  */
 export function NonResidentialKhataReport({ teachers = [], monthStr = "" }) {
   const formattedMonth = formatMonthBangla(monthStr, true);
 
-  const pairs = [];
-  for (let i = 0; i < teachers.length; i += 2) {
-    pairs.push(teachers.slice(i, i + 2));
-  }
-
-  if (pairs.length === 0) {
+  if (!teachers || teachers.length === 0) {
     return (
       <div className="p-8 text-center text-sm font-bold text-black bg-white">
         এই মাসে কোনো অনাবাসিক শিক্ষকের তথ্য পাওয়া যায়নি।
@@ -569,73 +230,518 @@ export function NonResidentialKhataReport({ teachers = [], monthStr = "" }) {
     );
   }
 
-  return (
-    <div style={{ background: "#ffffff", color: "#000000" }}>
-      {pairs.map((pair, pageIdx) => (
+  const pairs = [];
+  for (let i = 0; i < teachers.length; i += 2) {
+    pairs.push([teachers[i], teachers[i + 1] || null]);
+  }
+
+  const baseCell = {
+    border: "1px solid #000000",
+    padding: "0.5px 2px",
+    textAlign: "center",
+    verticalAlign: "middle",
+    color: "#000000",
+    background: "#ffffff",
+    fontSize: "9px",
+    lineHeight: 1.05,
+    height: "4.55mm",
+    maxHeight: "4.65mm",
+    overflow: "hidden",
+    whiteSpace: "nowrap",
+    textOverflow: "ellipsis",
+    boxSizing: "border-box",
+  };
+
+  const thCell = {
+    ...baseCell,
+    fontWeight: 900,
+    fontSize: "8.5px",
+    height: "5.5mm",
+    whiteSpace: "normal",
+    lineHeight: 1.08,
+    padding: "1px 2px",
+  };
+
+  const renderTeacherHeaderBox = (teacher, isRightHalf) => (
+    <th
+      colSpan={6}
+      style={{
+        border: "1px solid #000000",
+        borderLeft: isRightHalf ? "2px solid #000000" : "2px solid #000000",
+        padding: "1.5px 4px",
+        textAlign: "left",
+        verticalAlign: "middle",
+        color: "#000000",
+        background: "#ffffff",
+        fontSize: "9px",
+        lineHeight: 1.15,
+        height: "6.5mm",
+      }}
+    >
+      {teacher ? (
         <div
-          key={`nr-page-${pageIdx}`}
-          className="khata-page"
           style={{
-            width: "281mm",
-            minHeight: "194mm",
-            margin: "0 auto 12px auto",
-            padding: "2mm",
-            background: "#ffffff",
-            color: "#000000",
             display: "flex",
-            flexDirection: "column",
             justifyContent: "space-between",
-            boxSizing: "border-box",
-            border: "1px solid #000000",
+            alignItems: "center",
+            gap: "3mm",
           }}
         >
-          <NonResidentialTeacherBlock
-            teacher={pair[0]}
-            formattedMonth={formattedMonth}
-          />
+          <span style={{ fontWeight: 900, fontSize: "9.5px" }}>
+            নাম: {teacher.teacherName}
+          </span>
+          <span style={{ fontWeight: 700 }}>
+            পদবি: {teacher.designation || teacher.podobi}
+          </span>
+          <span
+            style={{
+              fontFamily: '"Ubuntu Sans", sans-serif',
+              fontWeight: 700,
+              fontSize: "8.5px",
+            }}
+          >
+            আইডি: {teacher.teacherId}
+          </span>
+        </div>
+      ) : (
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            fontWeight: 700,
+            fontSize: "8.5px",
+          }}
+        >
+          <span>নাম: _______________________</span>
+          <span>পদবি: ______________</span>
+          <span>আইডি: ________</span>
+        </div>
+      )}
+    </th>
+  );
 
+  const renderSixColumnsHeader = (prefix) => (
+    <>
+      <th
+        key={`${prefix}-in`}
+        style={{ ...thCell, width: "16mm", borderLeft: "2px solid #000000" }}
+      >
+        আগমন
+      </th>
+      <th key={`${prefix}-late`} style={{ ...thCell, width: "24mm" }}>
+        বিলম্বের কারণ
+      </th>
+      <th key={`${prefix}-out`} style={{ ...thCell, width: "16mm" }}>
+        প্রস্থান
+      </th>
+      <th key={`${prefix}-early`} style={{ ...thCell, width: "24mm" }}>
+        সভার পূর্বে প্রস্থান কারণ
+      </th>
+      <th key={`${prefix}-sig`} style={{ ...thCell, width: "32mm" }}>
+        স্বাক্ষর / অবস্থা
+      </th>
+      <th key={`${prefix}-rem`} style={{ ...thCell, width: "26mm" }}>
+        মন্তব্য
+      </th>
+    </>
+  );
+
+  const renderTeacherDayCells = (teacher, dayNum, dayMap, keyPrefix) => {
+    if (!teacher) {
+      return (
+        <>
+          <td key={`${keyPrefix}-1`} style={{ ...baseCell, borderLeft: "2px solid #000000" }} />
+          <td key={`${keyPrefix}-2`} style={baseCell} />
+          <td key={`${keyPrefix}-3`} style={baseCell} />
+          <td key={`${keyPrefix}-4`} style={baseCell} />
+          <td key={`${keyPrefix}-5`} style={baseCell} />
+          <td key={`${keyPrefix}-6`} style={baseCell} />
+        </>
+      );
+    }
+
+    const rec = dayMap.get(dayNum);
+    if (!rec || rec.status === "FUTURE") {
+      return (
+        <>
+          <td key={`${keyPrefix}-1`} style={{ ...baseCell, borderLeft: "2px solid #000000" }} />
+          <td key={`${keyPrefix}-2`} style={baseCell} />
+          <td key={`${keyPrefix}-3`} style={baseCell} />
+          <td key={`${keyPrefix}-4`} style={baseCell} />
+          <td key={`${keyPrefix}-5`} style={baseCell} />
+          <td key={`${keyPrefix}-6`} style={baseCell} />
+        </>
+      );
+    }
+
+    const isAbsent = rec.status === "ABSENT";
+    const isOff = rec.status === "OFF_DAY";
+    const isLeave = rec.status === "LEAVE";
+    const isLate = rec.status === "LATE";
+
+    const absentCellEmphasis = isAbsent
+      ? {
+          border: "2px solid #000000",
+          fontWeight: 900,
+        }
+      : {};
+
+    const checkInDisplay = rec.checkInTime
+      ? formatPrintTime(rec.checkInTime)
+      : isAbsent
+        ? "✖"
+        : isOff
+          ? "—"
+          : isLeave
+            ? "●"
+            : "";
+
+    const checkOutDisplay = rec.checkOutTime
+      ? formatPrintTime(rec.checkOutTime)
+      : "";
+
+    const remarkText = isOff
+      ? rec.offDayTitle || "বন্ধ"
+      : rec.leaveApplicationNo
+        ? `আবেদন: ${rec.leaveApplicationNo}`
+        : rec.remarks || "";
+
+    return (
+      <>
+        {/* 1. আগমন */}
+        <td
+          key={`${keyPrefix}-in`}
+          style={{
+            ...baseCell,
+            borderLeft: "2px solid #000000",
+            fontFamily: rec.checkInTime
+              ? '"Ubuntu Sans", sans-serif'
+              : '"Bornomala", sans-serif',
+            fontSize: rec.checkInTime ? "8.5px" : "9px",
+            fontWeight: isAbsent || isLate ? 900 : 600,
+          }}
+        >
+          {checkInDisplay}
+        </td>
+
+        {/* 2. বিলম্বের কারণ */}
+        <td
+          key={`${keyPrefix}-late`}
+          style={{
+            ...baseCell,
+            textAlign: "left",
+            padding: "0.5px 3px",
+            fontSize: "8.5px",
+          }}
+          title={rec.checkInComment || ""}
+        >
+          {rec.checkInComment || ""}
+        </td>
+
+        {/* 3. প্রস্থান */}
+        <td
+          key={`${keyPrefix}-out`}
+          style={{
+            ...baseCell,
+            fontFamily: '"Ubuntu Sans", sans-serif',
+            fontSize: "8.5px",
+            fontWeight: rec.checkOutStatus === "Early" ? 900 : 600,
+          }}
+        >
+          {checkOutDisplay}
+        </td>
+
+        {/* 4. সভার পূর্বে প্রস্থান কারণ */}
+        <td
+          key={`${keyPrefix}-early`}
+          style={{
+            ...baseCell,
+            textAlign: "left",
+            padding: "0.5px 3px",
+            fontSize: "8.5px",
+          }}
+          title={rec.checkOutComment || ""}
+        >
+          {rec.checkOutComment || ""}
+        </td>
+
+        {/* 5. স্বাক্ষর / অবস্থা */}
+        <td
+          key={`${keyPrefix}-status`}
+          style={{
+            ...baseCell,
+            fontSize: "8.5px",
+            ...absentCellEmphasis,
+          }}
+        >
+          <StatusDisplay
+            status={rec.status}
+            leaveAppNo={rec.leaveApplicationNo}
+          />
+        </td>
+
+        {/* 6. মন্তব্য */}
+        <td
+          key={`${keyPrefix}-rem`}
+          style={{
+            ...baseCell,
+            textAlign: "left",
+            padding: "0.5px 3px",
+            fontSize: "8.5px",
+            fontWeight: isLeave || isAbsent ? 700 : 500,
+          }}
+          title={remarkText}
+        >
+          {remarkText}
+        </td>
+      </>
+    );
+  };
+
+  const renderTeacherSummaryCell = (teacher) => {
+    const sum = teacher?.summary || null;
+    return (
+      <td
+        colSpan={6}
+        style={{
+          border: "1px solid #000000",
+          borderLeft: "2px solid #000000",
+          borderTop: "2px solid #000000",
+          padding: "1.5px 4px",
+          textAlign: "left",
+          verticalAlign: "middle",
+          fontSize: "8.5px",
+          fontWeight: 700,
+          color: "#000000",
+          background: "#ffffff",
+          height: "6mm",
+        }}
+      >
+        {teacher && sum ? (
           <div
             style={{
-              borderTop: "1px dashed #000000",
-              margin: "1.5mm 0",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "nowrap",
+              gap: "2mm",
             }}
-          />
+          >
+            <span>কার্যদিবস: {toBengaliNumber(sum.totalWorkingDays ?? 0)}</span>
+            <span>■ উপস্থিত: {toBengaliNumber(sum.presentDays ?? 0)}</span>
+            <span>▲ বিলম্বিত: {toBengaliNumber(sum.lateDays ?? 0)}</span>
+            <span>● ছুটি: {toBengaliNumber(sum.approvedLeaveDays ?? 0)}</span>
+            <span
+              style={{
+                fontWeight: 900,
+                border: "1.5px solid #000000",
+                padding: "0 3px",
+              }}
+            >
+              ✖ অনুপস্থিত: {toBengaliNumber(sum.unapprovedAbsentDays ?? 0)}
+            </span>
+            <span>— বন্ধ: {toBengaliNumber(sum.offDaysCount ?? 0)}</span>
+          </div>
+        ) : (
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              gap: "2mm",
+            }}
+          >
+            <span>কার্যদিবস: ___</span>
+            <span>উপস্থিত: ___</span>
+            <span>বিলম্বিত: ___</span>
+            <span>ছুটি: ___</span>
+            <span style={{ fontWeight: 900 }}>অনুপস্থিত: ___</span>
+            <span>বন্ধ: ___</span>
+          </div>
+        )}
+      </td>
+    );
+  };
 
-          {pair[1] ? (
-            <NonResidentialTeacherBlock
-              teacher={pair[1]}
-              formattedMonth={formattedMonth}
-            />
-          ) : (
-            <div style={{ height: "92mm" }} />
-          )}
-        </div>
-      ))}
+  return (
+    <div style={{ background: "#ffffff", color: "#000000" }}>
+      {pairs.map(([teacher1, teacher2], pageIdx) => {
+        const dayMap1 = teacher1 ? buildDayMap(teacher1.days) : new Map();
+        const dayMap2 = teacher2 ? buildDayMap(teacher2.days) : new Map();
+
+        return (
+          <div
+            key={`nr-khata-page-${pageIdx}`}
+            className="khata-page"
+            style={{
+              width: "285mm",
+              height: "196mm",
+              margin: "0 auto 14px auto",
+              padding: "2mm",
+              background: "#ffffff",
+              color: "#000000",
+              border: "1px solid #000000",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+              boxSizing: "border-box",
+              fontFamily: '"Bornomala", "Ubuntu Sans", sans-serif',
+            }}
+          >
+            <div>
+              <KhataPageHeader
+                title="মাসিক শিক্ষক হাজিরা রেজিস্টার (অনাবাসিক)"
+                formattedMonth={formattedMonth}
+                legendText="■ উপস্থিত | ▲ বিলম্বিত | ● ছুটি | — বন্ধ | ✖ অনুপস্থিত"
+              />
+
+              {/* Side-by-Side 2-Teacher Vertical Dates Khata Table */}
+              <table
+                className="khata-table"
+                style={{
+                  width: "100%",
+                  borderCollapse: "collapse",
+                  tableLayout: "fixed",
+                }}
+              >
+                <thead>
+                  {/* Row 1: Shared Date Header + Teacher 1 & Teacher 2 Info Boxes */}
+                  <tr>
+                    <th
+                      rowSpan={2}
+                      style={{
+                        ...thCell,
+                        width: "9mm",
+                        fontSize: "9px",
+                        fontWeight: 900,
+                      }}
+                    >
+                      তারিখ
+                    </th>
+                    {renderTeacherHeaderBox(teacher1, false)}
+                    {renderTeacherHeaderBox(teacher2, true)}
+                  </tr>
+
+                  {/* Row 2: 6 Exact Khata Columns per Teacher */}
+                  <tr>
+                    {renderSixColumnsHeader("t1")}
+                    {renderSixColumnsHeader("t2")}
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {DAYS_31.map((dayNum) => {
+                    const refDay = dayMap1.get(dayNum) || dayMap2.get(dayNum);
+                    const isFri = Boolean(refDay?.isFriday);
+
+                    return (
+                      <tr key={`nr-day-${dayNum}`}>
+                        <td
+                          style={{
+                            ...baseCell,
+                            fontWeight: 900,
+                            fontSize: "9px",
+                            textDecoration: isFri ? "underline" : "none",
+                          }}
+                        >
+                          {toBengaliNumber(dayNum)}
+                        </td>
+                        {renderTeacherDayCells(
+                          teacher1,
+                          dayNum,
+                          dayMap1,
+                          `t1-d${dayNum}`
+                        )}
+                        {renderTeacherDayCells(
+                          teacher2,
+                          dayNum,
+                          dayMap2,
+                          `t2-d${dayNum}`
+                        )}
+                      </tr>
+                    );
+                  })}
+
+                  {/* Bottom Summary Row (মোট) */}
+                  <tr>
+                    <td
+                      style={{
+                        ...baseCell,
+                        borderTop: "2px solid #000000",
+                        fontWeight: 900,
+                        fontSize: "9px",
+                        height: "6mm",
+                      }}
+                    >
+                      মোট
+                    </td>
+                    {renderTeacherSummaryCell(teacher1)}
+                    {renderTeacherSummaryCell(teacher2)}
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            {/* Bottom Dual Sign-off Footer */}
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "9mm 1fr 1fr",
+                alignItems: "flex-end",
+                paddingTop: "4mm",
+                fontSize: "9px",
+                fontWeight: 800,
+                color: "#000000",
+              }}
+            >
+              <div />
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-around",
+                  paddingRight: "4mm",
+                }}
+              >
+                <span style={{ borderTop: "1px solid #000000", paddingTop: "1mm", minWidth: "38mm", textAlign: "center" }}>
+                  শিক্ষকের স্বাক্ষর
+                </span>
+                <span style={{ borderTop: "1px solid #000000", paddingTop: "1mm", minWidth: "38mm", textAlign: "center" }}>
+                  {siteConfig.roles.principal}
+                </span>
+              </div>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-around",
+                  paddingLeft: "4mm",
+                }}
+              >
+                <span style={{ borderTop: "1px solid #000000", paddingTop: "1mm", minWidth: "38mm", textAlign: "center" }}>
+                  শিক্ষকের স্বাক্ষর
+                </span>
+                <span style={{ borderTop: "1px solid #000000", paddingTop: "1mm", minWidth: "38mm", textAlign: "center" }}>
+                  {siteConfig.roles.principal}
+                </span>
+              </div>
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }
 
-function buildTermRemarksSummary(teacher, termKey) {
-  const notes = [];
-  (teacher.days || []).forEach((d) => {
-    const sh = d.shifts?.[termKey];
-    if (sh?.checkInComment) {
-      notes.push(`${toBengaliNumber(d.day)}: ${sh.checkInComment}`);
-    }
-    if (sh?.checkOutComment) {
-      notes.push(`${toBengaliNumber(d.day)}(আর্লি): ${sh.checkOutComment}`);
-    }
-    if (termKey === "shift1" && d.status === "LEAVE" && d.leaveApplicationNo) {
-      notes.push(`${toBengaliNumber(d.day)}: ছুটি (${d.leaveApplicationNo})`);
-    } else if (termKey === "shift1" && d.status === "ABSENT" && d.leaveApplicationNo) {
-      notes.push(`${toBengaliNumber(d.day)}: অননুমোদিত (${d.leaveApplicationNo})`);
-    }
-  });
-  return notes.slice(0, 3).join("; ");
-}
-
 /**
- * Residential & Hifz Report: 1 Teacher per A4 Landscape Page (Full 3-Term Register)
+ * ============================================================================
+ * 2. RESIDENTIAL & HIFZ TEACHERS PRINT LAYOUT
+ *    - 1 Teacher per Full A4 Landscape Page (Dates 1-31 as Vertical Rows)
+ *    - 3 Term Column Groups across the Page:
+ *        Group 1 (Morning): আগমন | বিলম্বের কারণ | প্রস্থান | অবস্থা
+ *        Group 2 (Noon):    আগমন | প্রস্থান | অবস্থা (Friday: — (শুক্রবার বন্ধ))
+ *        Group 3 (Evening): আগমন | বিলম্বের কারণ | প্রস্থান | অবস্থা
+ *      + Far Right `মন্তব্য` Column
+ * ============================================================================
  */
 export function ResidentialKhataReport({ teachers = [], monthStr = "" }) {
   const formattedMonth = formatMonthBangla(monthStr, true);
@@ -648,32 +754,129 @@ export function ResidentialKhataReport({ teachers = [], monthStr = "" }) {
     );
   }
 
-  const cellBase = {
+  const baseCell = {
     border: "1px solid #000000",
-    padding: "1.5px 1px",
+    padding: "0.5px 2px",
     textAlign: "center",
     verticalAlign: "middle",
     color: "#000000",
     background: "#ffffff",
-    fontSize: "7px",
-    lineHeight: 1.15,
-  };
-
-  const labelCell = {
-    ...cellBase,
-    textAlign: "left",
-    padding: "2px 4px",
-    fontWeight: 700,
-    fontSize: "7.5px",
+    fontSize: "9px",
+    lineHeight: 1.05,
+    height: "4.4mm",
+    maxHeight: "4.5mm",
+    overflow: "hidden",
     whiteSpace: "nowrap",
-    width: "28mm",
+    textOverflow: "ellipsis",
+    boxSizing: "border-box",
   };
 
-  const terms = [
-    { key: "shift1", titleBn: "১ম টার্ম (সকাল)" },
-    { key: "shift2", titleBn: "২য় টার্ম (দুপুর/ক্লাস)" },
-    { key: "shift3", titleBn: "৩য় টার্ম (সন্ধ্যা/রাত)" },
-  ];
+  const thCell = {
+    ...baseCell,
+    fontWeight: 900,
+    fontSize: "8.5px",
+    height: "5.2mm",
+    whiteSpace: "normal",
+    lineHeight: 1.05,
+    padding: "1px 2px",
+  };
+
+  const renderShiftCells = (shiftObj, dayRec, includeReason, isGroupStart) => {
+    const startBorder = isGroupStart ? { borderLeft: "2px solid #000000" } : {};
+
+    if (!dayRec || dayRec.status === "FUTURE") {
+      return (
+        <>
+          <td style={{ ...baseCell, ...startBorder }} />
+          {includeReason && <td style={baseCell} />}
+          <td style={baseCell} />
+          <td style={baseCell} />
+        </>
+      );
+    }
+
+    const st = shiftObj?.status || dayRec.status;
+    const isAbsent = st === "ABSENT";
+    const isLate = st === "LATE";
+    const isOff = st === "OFF_DAY";
+    const isLeave = st === "LEAVE";
+
+    const inDisplay = shiftObj?.checkInTime
+      ? formatPrintTime(shiftObj.checkInTime)
+      : isAbsent
+        ? "✖"
+        : isOff
+          ? "—"
+          : isLeave
+            ? "●"
+            : "";
+
+    const outDisplay = shiftObj?.checkOutTime
+      ? formatPrintTime(shiftObj.checkOutTime)
+      : "";
+
+    const reasonText =
+      shiftObj?.checkInComment || shiftObj?.checkOutComment || "";
+
+    return (
+      <>
+        <td
+          style={{
+            ...baseCell,
+            ...startBorder,
+            fontFamily: shiftObj?.checkInTime
+              ? '"Ubuntu Sans", sans-serif'
+              : '"Bornomala", sans-serif',
+            fontSize: shiftObj?.checkInTime ? "8.5px" : "9px",
+            fontWeight: isAbsent || isLate ? 900 : 600,
+          }}
+        >
+          {inDisplay}
+        </td>
+
+        {includeReason && (
+          <td
+            style={{
+              ...baseCell,
+              textAlign: "left",
+              padding: "0.5px 3px",
+              fontSize: "8.5px",
+            }}
+            title={reasonText}
+          >
+            {reasonText}
+          </td>
+        )}
+
+        <td
+          style={{
+            ...baseCell,
+            fontFamily: '"Ubuntu Sans", sans-serif',
+            fontSize: "8.5px",
+            fontWeight: shiftObj?.checkOutStatus === "Early" ? 900 : 600,
+          }}
+        >
+          {outDisplay}
+        </td>
+
+        <td
+          style={{
+            ...baseCell,
+            fontSize: "8.5px",
+            ...(isAbsent
+              ? { border: "2px solid #000000", fontWeight: 900 }
+              : {}),
+          }}
+        >
+          <StatusDisplay
+            status={st}
+            leaveAppNo={dayRec.leaveApplicationNo}
+            isShort
+          />
+        </td>
+      </>
+    );
+  };
 
   return (
     <div style={{ background: "#ffffff", color: "#000000" }}>
@@ -683,93 +886,69 @@ export function ResidentialKhataReport({ teachers = [], monthStr = "" }) {
 
         return (
           <div
-            key={`res-page-${teacher.teacherId || pageIdx}`}
+            key={`res-khata-page-${teacher.teacherId || pageIdx}`}
             className="khata-page"
             style={{
-              width: "281mm",
-              minHeight: "194mm",
-              margin: "0 auto 12px auto",
-              padding: "3.5mm 4mm",
+              width: "285mm",
+              height: "196mm",
+              margin: "0 auto 14px auto",
+              padding: "2mm",
               background: "#ffffff",
               color: "#000000",
-              border: "1.5px solid #000000",
+              border: "1px solid #000000",
               display: "flex",
               flexDirection: "column",
               justifyContent: "space-between",
               boxSizing: "border-box",
+              fontFamily: '"Bornomala", "Ubuntu Sans", sans-serif',
             }}
           >
-            {/* Top Institution & Teacher Header */}
             <div>
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "flex-end",
-                  borderBottom: "2px solid #000000",
-                  paddingBottom: "2mm",
-                  marginBottom: "2mm",
-                }}
-              >
-                <div>
-                  <div style={{ fontSize: "14px", fontWeight: 900, lineHeight: 1.15 }}>
-                    {siteConfig.name.bn}
-                  </div>
-                  <div style={{ fontSize: "8.5px", fontWeight: 700 }}>
-                    {siteConfig.address.bn} — মাসিক শিক্ষক হাজিরা রেজিস্টার (আবাসিক / ৩ টার্ম)
-                  </div>
-                </div>
+              <KhataPageHeader
+                title="মাসিক শিক্ষক হাজিরা রেজিস্টার (আবাসিক)"
+                formattedMonth={formattedMonth}
+                legendText="■ উপস্থিত | ▲ বিলম্বিত | ● ছুটি | — বন্ধ | ✖ অনুপস্থিত"
+              />
 
-                <div style={{ textAlign: "right" }}>
-                  <div style={{ fontSize: "10.5px", fontWeight: 900 }}>
-                    মাস: {formattedMonth}
-                  </div>
-                  <div style={{ fontSize: "7.5px", fontWeight: 700, marginTop: "1px" }}>
-                    ■ উপস্থিত | ▲ বিলম্বিত | ● ছুটি | ◆ বন্ধ | [✖] অনুপস্থিত | OFF = শুক্রবার ২য় শিফট বন্ধ
-                  </div>
-                </div>
-              </div>
-
-              {/* Teacher Details Row */}
+              {/* Teacher Identity Strip */}
               <div
                 style={{
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "center",
-                  border: "1px solid #000000",
-                  padding: "1.8mm 3mm",
-                  marginBottom: "2.5mm",
-                  fontSize: "9px",
+                  border: "1.5px solid #000000",
+                  padding: "1.2mm 3mm",
+                  marginBottom: "1.5mm",
+                  fontSize: "9.5px",
                   fontWeight: 700,
+                  background: "#ffffff",
+                  color: "#000000",
                 }}
               >
-                <div>
-                  <span>নাম: </span>
-                  <span style={{ fontWeight: 900, fontSize: "10.5px" }}>
+                <span>
+                  নাম:{" "}
+                  <strong style={{ fontWeight: 900, fontSize: "10.5px" }}>
                     {teacher.teacherName}
-                  </span>
-                </div>
-                <div>
-                  <span>পদবি: </span>
-                  <span style={{ fontWeight: 900 }}>
+                  </strong>
+                </span>
+                <span>
+                  পদবি:{" "}
+                  <strong style={{ fontWeight: 900 }}>
                     {teacher.designation || teacher.podobi}
-                  </span>
-                </div>
-                <div>
-                  <span>আইডি: </span>
-                  <span style={{ fontFamily: '"Ubuntu Sans", sans-serif', fontWeight: 800 }}>
-                    {teacher.teacherId}
-                  </span>
-                </div>
-                <div>
-                  <span>বিভাগ / ধরন: </span>
-                  <span style={{ fontWeight: 900 }}>
+                  </strong>
+                </span>
+                <span style={{ fontFamily: '"Ubuntu Sans", sans-serif' }}>
+                  আইডি: <strong style={{ fontWeight: 900 }}>{teacher.teacherId}</strong>
+                </span>
+                <span>
+                  বিভাগ:{" "}
+                  <strong style={{ fontWeight: 900 }}>
                     {teacher.teacherTypeLabelBn || "আবাসিক"}
-                  </span>
-                </div>
+                  </strong>
+                </span>
               </div>
 
-              {/* 3-Term Attendance Register Matrix (Days 1-31 + Remarks) */}
+              {/* Vertical 1-31 Dates with 3 Term Column Groups */}
               <table
                 className="khata-table"
                 style={{
@@ -780,302 +959,271 @@ export function ResidentialKhataReport({ teachers = [], monthStr = "" }) {
               >
                 <thead>
                   <tr>
-                    <th style={{ ...labelCell, textAlign: "center", fontWeight: 900 }}>
-                      টার্ম / বিবরণ
-                    </th>
-                    {DAYS_31.map((d) => {
-                      const dayObj = dayMap.get(d);
-                      return (
-                        <th
-                          key={d}
-                          style={{
-                            ...cellBase,
-                            fontWeight: 900,
-                            fontSize: "7.8px",
-                            width: "7mm",
-                            textDecoration: dayObj?.isFriday ? "underline" : "none",
-                          }}
-                        >
-                          {toBengaliNumber(d)}
-                          {dayObj?.isFriday ? (
-                            <div style={{ fontSize: "5.5px", fontWeight: 900 }}>শু</div>
-                          ) : null}
-                        </th>
-                      );
-                    })}
                     <th
+                      rowSpan={2}
+                      style={{ ...thCell, width: "9mm", fontSize: "9px" }}
+                    >
+                      তারিখ
+                    </th>
+                    <th
+                      colSpan={4}
                       style={{
-                        ...cellBase,
-                        fontWeight: 900,
-                        fontSize: "7.8px",
-                        width: "26mm",
+                        ...thCell,
+                        borderLeft: "2px solid #000000",
+                        fontSize: "9px",
+                      }}
+                    >
+                      ১ম টার্ম (সকাল / Morning)
+                    </th>
+                    <th
+                      colSpan={3}
+                      style={{
+                        ...thCell,
+                        borderLeft: "2px solid #000000",
+                        fontSize: "9px",
+                      }}
+                    >
+                      ২য় টার্ম (দুপুর / Noon)
+                    </th>
+                    <th
+                      colSpan={4}
+                      style={{
+                        ...thCell,
+                        borderLeft: "2px solid #000000",
+                        fontSize: "9px",
+                      }}
+                    >
+                      ৩য় টার্ম (সন্ধ্যা/রাত / Evening)
+                    </th>
+                    <th
+                      rowSpan={2}
+                      style={{
+                        ...thCell,
+                        width: "40mm",
+                        borderLeft: "2px solid #000000",
+                        fontSize: "9px",
                       }}
                     >
                       মন্তব্য
                     </th>
                   </tr>
+
+                  <tr>
+                    {/* Group 1: Morning (84mm) */}
+                    <th style={{ ...thCell, width: "16mm", borderLeft: "2px solid #000000" }}>
+                      আগমন
+                    </th>
+                    <th style={{ ...thCell, width: "24mm" }}>বিলম্বের কারণ</th>
+                    <th style={{ ...thCell, width: "16mm" }}>প্রস্থান</th>
+                    <th style={{ ...thCell, width: "28mm" }}>অবস্থা</th>
+
+                    {/* Group 2: Noon (68mm) */}
+                    <th style={{ ...thCell, width: "18mm", borderLeft: "2px solid #000000" }}>
+                      আগমন
+                    </th>
+                    <th style={{ ...thCell, width: "18mm" }}>প্রস্থান</th>
+                    <th style={{ ...thCell, width: "32mm" }}>অবস্থা</th>
+
+                    {/* Group 3: Evening (84mm) */}
+                    <th style={{ ...thCell, width: "16mm", borderLeft: "2px solid #000000" }}>
+                      আগমন
+                    </th>
+                    <th style={{ ...thCell, width: "24mm" }}>বিলম্বের কারণ</th>
+                    <th style={{ ...thCell, width: "16mm" }}>প্রস্থান</th>
+                    <th style={{ ...thCell, width: "28mm" }}>অবস্থা</th>
+                  </tr>
                 </thead>
 
                 <tbody>
-                  {terms.map((term) => {
-                    const termRemark = buildTermRemarksSummary(teacher, term.key);
+                  {DAYS_31.map((dayNum) => {
+                    const rec = dayMap.get(dayNum);
+                    const isFri = Boolean(rec?.isFriday);
+                    const sh1 = rec?.shifts?.shift1 || null;
+                    const sh2 = rec?.shifts?.shift2 || null;
+                    const sh3 = rec?.shifts?.shift3 || null;
+                    const isTerm2FridayOff =
+                      Boolean(sh2?.disabled) || isFri;
+
+                    const dailyRemark =
+                      !rec || rec.status === "FUTURE"
+                        ? ""
+                        : rec.status === "OFF_DAY"
+                          ? rec.offDayTitle || "প্রতিষ্ঠানিক বন্ধ"
+                          : rec.leaveApplicationNo
+                            ? `আবেদন: ${rec.leaveApplicationNo}${
+                                rec.remarks ? ` (${rec.remarks})` : ""
+                              }`
+                            : rec.remarks || "";
+
                     return (
-                      <React.Fragment key={term.key}>
-                        {/* Term Section Banner Row */}
-                        <tr>
+                      <tr key={`res-day-${dayNum}`}>
+                        {/* Date Cell */}
+                        <td
+                          style={{
+                            ...baseCell,
+                            fontWeight: 900,
+                            fontSize: "9px",
+                            textDecoration: isFri ? "underline" : "none",
+                          }}
+                        >
+                          {toBengaliNumber(dayNum)}
+                        </td>
+
+                        {/* Group 1: Morning */}
+                        {renderShiftCells(sh1, rec, true, true)}
+
+                        {/* Group 2: Noon (On Friday: clearly marked — (শুক্রবার বন্ধ)) */}
+                        {isTerm2FridayOff ? (
                           <td
-                            colSpan={33}
+                            colSpan={3}
                             style={{
-                              ...cellBase,
-                              textAlign: "left",
-                              padding: "1.8px 5px",
-                              fontWeight: 900,
-                              fontSize: "8px",
-                              borderTop: "1.5px solid #000000",
+                              ...baseCell,
+                              borderLeft: "2px solid #000000",
+                              fontWeight: 800,
+                              fontSize: "8.5px",
+                              letterSpacing: "0.2px",
                             }}
                           >
-                            {term.titleBn}
-                            {term.key === "shift2"
-                              ? "  [শুক্রবার ২য় টার্ম স্বয়ংক্রিয়ভাবে বন্ধ — OFF]"
-                              : ""}
+                            — (শুক্রবার বন্ধ)
                           </td>
-                        </tr>
+                        ) : (
+                          renderShiftCells(sh2, rec, false, true)
+                        )}
 
-                        {/* আগমন */}
-                        <tr>
-                          <td style={labelCell}>আগমন</td>
-                          {DAYS_31.map((d) => {
-                            const rec = dayMap.get(d);
-                            const sh = rec?.shifts?.[term.key];
-                            const val = sh?.disabled
-                              ? "OFF"
-                              : sh?.checkInTime
-                                ? formatCompactTime(sh.checkInTime)
-                                : rec?.status === "OFF_DAY"
-                                  ? "বন্ধ"
-                                  : rec?.status === "LEAVE"
-                                    ? "ছুটি"
-                                    : "";
-                            return (
-                              <td
-                                key={d}
-                                style={{
-                                  ...cellBase,
-                                  fontFamily: sh?.checkInTime
-                                    ? '"Ubuntu Sans", sans-serif'
-                                    : '"Bornomala", sans-serif',
-                                  fontSize: sh?.disabled ? "6px" : "6.3px",
-                                  fontWeight:
-                                    sh?.disabled || sh?.checkInStatus === "Late"
-                                      ? 900
-                                      : 600,
-                                }}
-                              >
-                                {val}
-                              </td>
-                            );
-                          })}
-                          <td
-                            rowSpan={4}
-                            style={{
-                              ...cellBase,
-                              textAlign: "left",
-                              verticalAlign: "top",
-                              padding: "2px 3px",
-                              fontSize: "6.5px",
-                              lineHeight: 1.25,
-                              wordBreak: "break-word",
-                            }}
-                          >
-                            {termRemark || (term.key === "shift2" ? "শুক্রবার OFF" : "—")}
-                          </td>
-                        </tr>
+                        {/* Group 3: Evening */}
+                        {renderShiftCells(sh3, rec, true, true)}
 
-                        {/* প্রস্থান */}
-                        <tr>
-                          <td style={labelCell}>প্রস্থান</td>
-                          {DAYS_31.map((d) => {
-                            const rec = dayMap.get(d);
-                            const sh = rec?.shifts?.[term.key];
-                            const val = sh?.disabled
-                              ? "OFF"
-                              : sh?.checkOutTime
-                                ? formatCompactTime(sh.checkOutTime)
-                                : "";
-                            return (
-                              <td
-                                key={d}
-                                style={{
-                                  ...cellBase,
-                                  fontFamily: sh?.checkOutTime
-                                    ? '"Ubuntu Sans", sans-serif'
-                                    : '"Bornomala", sans-serif',
-                                  fontSize: sh?.disabled ? "6px" : "6.3px",
-                                  fontWeight:
-                                    sh?.disabled || sh?.checkOutStatus === "Early"
-                                      ? 900
-                                      : 600,
-                                }}
-                              >
-                                {val}
-                              </td>
-                            );
-                          })}
-                        </tr>
-
-                        {/* অবস্থা/আকৃতি */}
-                        <tr>
-                          <td style={labelCell}>অবস্থা / আকৃতি</td>
-                          {DAYS_31.map((d) => {
-                            const rec = dayMap.get(d);
-                            const sh = rec?.shifts?.[term.key];
-                            const cellStatus = sh ? sh.status : rec?.status;
-                            return (
-                              <td key={d} style={{ ...cellBase, height: "5.2mm" }}>
-                                {rec ? (
-                                  <MonochromeShapeCell status={cellStatus} compact />
-                                ) : (
-                                  ""
-                                )}
-                              </td>
-                            );
-                          })}
-                        </tr>
-
-                        {/* মন্তব্য (Term Row) */}
-                        <tr>
-                          <td style={labelCell}>মন্তব্য</td>
-                          {DAYS_31.map((d) => {
-                            const rec = dayMap.get(d);
-                            const sh = rec?.shifts?.[term.key];
-                            const note = sh?.disabled
-                              ? "—"
-                              : sh?.checkInComment
-                                ? "দেরি"
-                                : sh?.checkOutComment
-                                  ? "আর্লি"
-                                  : rec?.leaveApplicationNo
-                                    ? rec.leaveApplicationNo.slice(0, 5)
-                                    : "";
-                            return (
-                              <td
-                                key={d}
-                                style={{
-                                  ...cellBase,
-                                  fontSize: "5.8px",
-                                  fontWeight: 700,
-                                }}
-                              >
-                                {note}
-                              </td>
-                            );
-                          })}
-                        </tr>
-                      </React.Fragment>
+                        {/* Far Right: Remarks */}
+                        <td
+                          style={{
+                            ...baseCell,
+                            borderLeft: "2px solid #000000",
+                            textAlign: "left",
+                            padding: "0.5px 3px",
+                            fontSize: "8.5px",
+                            fontWeight:
+                              rec?.status === "LEAVE" || rec?.status === "ABSENT"
+                                ? 700
+                                : 500,
+                          }}
+                          title={dailyRemark}
+                        >
+                          {dailyRemark}
+                        </td>
+                      </tr>
                     );
                   })}
+
+                  {/* Bottom Totals Row (মোট) */}
+                  <tr>
+                    <td
+                      style={{
+                        ...baseCell,
+                        borderTop: "2px solid #000000",
+                        fontWeight: 900,
+                        fontSize: "9px",
+                        height: "6mm",
+                      }}
+                    >
+                      মোট
+                    </td>
+                    <td
+                      colSpan={12}
+                      style={{
+                        border: "1px solid #000000",
+                        borderLeft: "2px solid #000000",
+                        borderTop: "2px solid #000000",
+                        padding: "1.5px 6px",
+                        fontSize: "9px",
+                        fontWeight: 700,
+                        color: "#000000",
+                        background: "#ffffff",
+                        height: "6mm",
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          gap: "4mm",
+                        }}
+                      >
+                        <span>
+                          মোট কার্যদিবস: {toBengaliNumber(sum.totalWorkingDays ?? 0)} দিন
+                        </span>
+                        <span>
+                          ■ উপস্থিত: {toBengaliNumber(sum.presentDays ?? 0)} দিন
+                        </span>
+                        <span>
+                          ▲ বিলম্বিত: {toBengaliNumber(sum.lateDays ?? 0)} দিন
+                        </span>
+                        <span>
+                          ● অনুমোদিত ছুটি: {toBengaliNumber(sum.approvedLeaveDays ?? 0)} দিন
+                        </span>
+                        <span
+                          style={{
+                            fontWeight: 900,
+                            border: "2px solid #000000",
+                            padding: "0 5px",
+                          }}
+                        >
+                          ✖ অনুপস্থিত: {toBengaliNumber(sum.unapprovedAbsentDays ?? 0)} দিন
+                        </span>
+                        <span>
+                          — বন্ধ: {toBengaliNumber(sum.offDaysCount ?? 0)} দিন
+                        </span>
+                      </div>
+                    </td>
+                  </tr>
                 </tbody>
               </table>
             </div>
 
-            {/* Bottom Monthly Summary Box & Signatures */}
-            <div style={{ marginTop: "2.5mm" }}>
-              <table
-                className="khata-table"
+            {/* Bottom Signature Footer */}
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "flex-end",
+                paddingTop: "4mm",
+                paddingLeft: "10mm",
+                paddingRight: "10mm",
+                fontSize: "9px",
+                fontWeight: 800,
+                color: "#000000",
+              }}
+            >
+              <span
                 style={{
-                  width: "100%",
-                  borderCollapse: "collapse",
-                  marginBottom: "4mm",
+                  borderTop: "1px solid #000000",
+                  paddingTop: "1mm",
+                  minWidth: "48mm",
+                  textAlign: "center",
                 }}
               >
-                <thead>
-                  <tr>
-                    <th style={{ ...cellBase, fontWeight: 900, fontSize: "8px", padding: "3px" }}>
-                      মোট কার্যদিবস (Working Days)
-                    </th>
-                    <th style={{ ...cellBase, fontWeight: 900, fontSize: "8px", padding: "3px" }}>
-                      ■ উপস্থিত (Present)
-                    </th>
-                    <th style={{ ...cellBase, fontWeight: 900, fontSize: "8px", padding: "3px" }}>
-                      ▲ বিলম্বিত (Late)
-                    </th>
-                    <th style={{ ...cellBase, fontWeight: 900, fontSize: "8px", padding: "3px" }}>
-                      ● অনুমোদিত ছুটি (Leave)
-                    </th>
-                    <th
-                      style={{
-                        ...cellBase,
-                        fontWeight: 900,
-                        fontSize: "8px",
-                        padding: "3px",
-                        border: "2px solid #000000",
-                      }}
-                    >
-                      [✖] অননুমোদিত অনুপস্থিত (Absent)
-                    </th>
-                    <th style={{ ...cellBase, fontWeight: 900, fontSize: "8px", padding: "3px" }}>
-                      ◆ বন্ধের দিন (Off-Days)
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td style={{ ...cellBase, fontWeight: 900, fontSize: "10px", padding: "3px" }}>
-                      {toBengaliNumber(sum.totalWorkingDays ?? 0)} দিন
-                    </td>
-                    <td style={{ ...cellBase, fontWeight: 900, fontSize: "10px", padding: "3px" }}>
-                      {toBengaliNumber(sum.presentDays ?? 0)} দিন
-                    </td>
-                    <td style={{ ...cellBase, fontWeight: 900, fontSize: "10px", padding: "3px" }}>
-                      {toBengaliNumber(sum.lateDays ?? 0)} দিন
-                    </td>
-                    <td style={{ ...cellBase, fontWeight: 900, fontSize: "10px", padding: "3px" }}>
-                      {toBengaliNumber(sum.approvedLeaveDays ?? 0)} দিন
-                    </td>
-                    <td
-                      style={{
-                        ...cellBase,
-                        fontWeight: 900,
-                        fontSize: "10.5px",
-                        padding: "3px",
-                        border: "2px solid #000000",
-                      }}
-                    >
-                      {toBengaliNumber(sum.unapprovedAbsentDays ?? 0)} দিন
-                    </td>
-                    <td style={{ ...cellBase, fontWeight: 900, fontSize: "10px", padding: "3px" }}>
-                      {toBengaliNumber(sum.offDaysCount ?? 0)} দিন
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-
-              <div
+                শিক্ষকের স্বাক্ষর
+              </span>
+              <span
                 style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "flex-end",
-                  fontSize: "8.5px",
-                  fontWeight: 800,
-                  paddingTop: "4mm",
+                  borderTop: "1px solid #000000",
+                  paddingTop: "1mm",
+                  minWidth: "48mm",
+                  textAlign: "center",
                 }}
               >
-                <div style={{ textAlign: "center", width: "55mm" }}>
-                  <div style={{ borderTop: "1px solid #000000", paddingTop: "1.5mm" }}>
-                    শিক্ষকের স্বাক্ষর
-                  </div>
-                </div>
-                <div style={{ textAlign: "center", width: "55mm" }}>
-                  <div style={{ borderTop: "1px solid #000000", paddingTop: "1.5mm" }}>
-                    {siteConfig.roles.preparer}
-                  </div>
-                </div>
-                <div style={{ textAlign: "center", width: "55mm" }}>
-                  <div style={{ borderTop: "1px solid #000000", paddingTop: "1.5mm" }}>
-                    {siteConfig.roles.principal}
-                  </div>
-                </div>
-              </div>
+                {siteConfig.roles.preparer}
+              </span>
+              <span
+                style={{
+                  borderTop: "1px solid #000000",
+                  paddingTop: "1mm",
+                  minWidth: "48mm",
+                  textAlign: "center",
+                }}
+              >
+                {siteConfig.roles.principal}
+              </span>
             </div>
           </div>
         );
