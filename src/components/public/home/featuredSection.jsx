@@ -77,7 +77,7 @@ export default function FeaturedSections() {
           icon: GraduationCap,
           watermark: "الأكاديمية",
           tag: "সমন্বিত আধুনিক শিক্ষা",
-          title: "একাডেমিক ও জেনারেল বিভাগ",
+          title: "একাডেমিক বিভাগ",
           sub: "দ্বীনি ও আধুনিক সমন্বিত একাডেমিক শাখা",
           highlightPill: "দ্বীনি শিক্ষার পাশাপাশি জেনারেল শিক্ষায় ১০০% দক্ষতা",
           description:
