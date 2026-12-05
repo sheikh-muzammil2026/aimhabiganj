@@ -19,33 +19,33 @@ export default function Roster({ data }) {
     <div className="site-container">
       <div className="text-center mb-12">
         <h2 className="heading-primary flex items-center justify-center gap-3">
-          <span className="hidden sm:inline text-[#2196F3]">❖</span>
+          <span className="hidden sm:inline text-accent">❖</span>
           {rosterData.title}
-          <span className="hidden sm:inline text-[#2196F3]">❖</span>
+          <span className="hidden sm:inline text-accent">❖</span>
         </h2>
-        <p className="text-sm text-[#1E293B] mt-2">{rosterData.subtitle}</p>
-        <div className="w-24 h-1 bg-[#2196F3] mx-auto mt-4 rounded-full relative">
-          <div className="absolute -top-1 left-1/2 transform -translate-x-1/2 w-3 h-3 bg-[#0D47A1] rotate-45 border border-[#90CAF9]"></div>
+        <p className="text-sm text-text-body mt-2">{rosterData.subtitle}</p>
+        <div className="w-24 h-1 bg-accent mx-auto mt-4 rounded-full relative">
+          <div className="absolute -top-1 left-1/2 transform -translate-x-1/2 w-3 h-3 bg-primary rotate-45 border border-border-soft"></div>
         </div>
       </div>
 
       {/* রেসপনসিভ টেবিল কন্টেইনার */}
-      <div className="overflow-x-auto rounded-2xl border border-[#90CAF9] shadow-md">
+      <div className="overflow-x-auto rounded-2xl border border-border-soft shadow-md">
         <table className="w-full text-left border-collapse text-sm">
           <thead>
-            <tr className="bg-[#0D47A1] text-white border-b border-[#90CAF9] text-right sm:text-left">
+            <tr className="bg-primary text-white border-b border-border-soft text-right sm:text-left">
               {rosterData.headers?.map((header, idx) => (
-                <th key={idx} className="p-4 font-bold text-[#90CAF9] tracking-wide text-xs sm:text-sm">{header}</th>
+                <th key={idx} className="p-4 font-bold text-border-soft tracking-wide text-xs sm:text-sm">{header}</th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#90CAF9]/30 bg-white">
+          <tbody className="divide-y divide-border-soft/30 bg-white">
             {rosterData.rows?.map((row, index) => (
-              <tr key={index} className="hover:bg-[#E3F2FD]/50 transition-colors">
-                <td className="p-4 font-bold text-[#0D47A1]">{row.dept}</td>
-                <td className="p-4 font-medium text-[#1E293B]">{row.head}</td>
+              <tr key={index} className="hover:bg-surface-tint/50 transition-colors">
+                <td className="p-4 font-bold text-primary">{row.dept}</td>
+                <td className="p-4 font-medium text-text-body">{row.head}</td>
                 <td className="p-4 text-slate-600">{row.assistant}</td>
-                <td className="p-4 text-xs font-semibold text-[#0D47A1] bg-[#E3F2FD]/50">{row.focus}</td>
+                <td className="p-4 text-xs font-semibold text-primary bg-surface-tint/50">{row.focus}</td>
               </tr>
             ))}
           </tbody>

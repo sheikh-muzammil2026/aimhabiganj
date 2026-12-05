@@ -73,7 +73,7 @@ export default function WhyChooseUs() {
     en: {
       badge: "Why Choose Us",
       titlePrefix: "Why Select",
-      titleHighlight: "As-Salam Ideal Madrasah (AIM)",
+      titleHighlight: siteConfig.name.headerEn,
       titleSuffix: "for Your Child’s Future?",
       subtitle:
         "A harmonious blend of authentic Islamic scholarship, prophetic character, and modern academic excellence designed to nurture leaders for both worlds.",
@@ -126,7 +126,7 @@ export default function WhyChooseUs() {
     ar: {
       badge: "مميزاتنا الفريدة",
       titlePrefix: "لماذا تختار",
-      titleHighlight: "مدرسة السلام النموذجية (AIM)",
+      titleHighlight: `${siteConfig.name.ar} (${siteConfig.name.short})`,
       titleSuffix: "لمستقبل أبنائك؟",
       subtitle:
         "منظومة تربوية متكاملة تجمع بين أصالة العلوم الشرعية والتربية الإيمانية وبين التفوق الأكاديمي الحديث لبناء جيل رائد ومتميز.",
@@ -188,37 +188,37 @@ export default function WhyChooseUs() {
     >
       {/* Subtle Ambient Background Gradients */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -top-32 left-1/4 w-[420px] h-[420px] bg-[#2196F3]/5 rounded-full blur-[120px]" />
-        <div className="absolute -bottom-32 right-1/4 w-[420px] h-[420px] bg-[#90CAF9]/15 rounded-full blur-[120px]" />
+        <div className="absolute -top-32 left-1/4 w-[420px] h-[420px] bg-accent/5 rounded-full blur-[120px]" />
+        <div className="absolute -bottom-32 right-1/4 w-[420px] h-[420px] bg-border-soft/15 rounded-full blur-[120px]" />
       </div>
 
       <div className="relative z-10 site-container">
         {/* সেকশন হেডার */}
         <div className="text-center max-w-3xl mx-auto mb-16 md:mb-20 space-y-4">
-          <div className="inline-flex items-center gap-2 bg-[#E3F2FD] border border-[#90CAF9] px-4 py-1.5 rounded-full shadow-xs">
+          <div className="inline-flex items-center gap-2 bg-surface-tint border border-border-soft px-4 py-1.5 rounded-full shadow-xs">
 
-            <span className="text-[#0D47A1] font-bold text-xs uppercase tracking-widest">
+            <span className="text-primary font-bold text-xs uppercase tracking-widest">
               {active.badge}
             </span>
           </div>
 
-          <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-[42px] font-black text-[#0D47A1] leading-[1.22] tracking-tight">
+          <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-[42px] font-black text-primary leading-[1.22] tracking-tight">
             {active.titlePrefix}{" "}
-            <span className="text-[#2196F3]">
+            <span className="text-accent">
               {active.titleHighlight}
             </span>{" "}
             {active.titleSuffix}
           </h2>
 
-          <p className="text-sm sm:text-base text-[#1E293B] leading-relaxed max-w-2xl mx-auto font-normal">
+          <p className="text-sm sm:text-base text-text-body leading-relaxed max-w-2xl mx-auto font-normal">
             {active.subtitle}
           </p>
 
           {/* অর্নামেন্টাল ডিভাইডার */}
           <div className="flex items-center justify-center gap-2 pt-2">
-            <div className="h-[1px] w-14 bg-gradient-to-r from-transparent to-[#90CAF9]" />
-            <div className="h-2 w-2 rotate-45 bg-[#2196F3] shadow-xs" />
-            <div className="h-[1px] w-14 bg-gradient-to-l from-transparent to-[#90CAF9]" />
+            <div className="h-[1px] w-14 bg-gradient-to-r from-transparent to-border-soft" />
+            <div className="h-2 w-2 rotate-45 bg-accent shadow-xs" />
+            <div className="h-[1px] w-14 bg-gradient-to-l from-transparent to-border-soft" />
           </div>
         </div>
 
@@ -229,45 +229,45 @@ export default function WhyChooseUs() {
             return (
               <div
                 key={index}
-                className="group relative p-7 sm:p-8 rounded-xl bg-[#E3F2FD] border border-[#90CAF9] shadow-xs hover:shadow-xl hover:border-[#2196F3] hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between overflow-hidden"
+                className="group relative p-7 sm:p-8 rounded-xl bg-surface-tint border border-border-soft shadow-xs hover:shadow-xl hover:border-accent hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between overflow-hidden"
               >
                 {/* সূক্ষ্ম কর্নার গ্লো */}
-                <div className="pointer-events-none absolute -right-12 -top-12 w-36 h-36 rounded-full bg-[#90CAF9]/20 blur-2xl group-hover:scale-150 transition-transform duration-500" />
+                <div className="pointer-events-none absolute -right-12 -top-12 w-36 h-36 rounded-full bg-border-soft/20 blur-2xl group-hover:scale-150 transition-transform duration-500" />
 
                 <div>
                   {/* কার্ডের টপ বার: আইকন মেডেলিয়ন ও ইনডেক্স নাম্বার */}
                   <div className="flex items-center justify-between mb-6">
-                    <div className="relative w-14 h-14 rounded-xl bg-white border border-[#90CAF9] text-[#2196F3] flex items-center justify-center shadow-xs group-hover:scale-105 group-hover:border-[#2196F3] transition-all duration-300">
-                      <IconComponent className="w-6 h-6 text-[#2196F3] transition-transform duration-300 group-hover:rotate-6" />
+                    <div className="relative w-14 h-14 rounded-xl bg-white border border-border-soft text-accent flex items-center justify-center shadow-xs group-hover:scale-105 group-hover:border-accent transition-all duration-300">
+                      <IconComponent className="w-6 h-6 text-accent transition-transform duration-300 group-hover:rotate-6" />
                     </div>
 
                     <div className="flex flex-col items-end">
-                      <span className="text-2xl font-black font-mono text-[#90CAF9] group-hover:text-[#2196F3] transition-colors select-none">
+                      <span className="text-2xl font-black font-mono text-border-soft group-hover:text-accent transition-colors select-none">
                         {indexLabels[index]}
                       </span>
-                      <span className="text-[11px] font-bold text-[#0D47A1] bg-white border border-[#90CAF9] px-2.5 py-0.5 rounded-full">
+                      <span className="text-[11px] font-bold text-primary bg-white border border-border-soft px-2.5 py-0.5 rounded-full">
                         {item.tag}
                       </span>
                     </div>
                   </div>
 
                   {/* টাইটেল ও ডেসক্রিপশন */}
-                  <h3 className="text-lg sm:text-xl font-extrabold text-[#0D47A1] mb-3 group-hover:text-[#2196F3] transition-colors">
+                  <h3 className="text-lg sm:text-xl font-extrabold text-primary mb-3 group-hover:text-accent transition-colors">
                     {item.title}
                   </h3>
 
-                  <p className="text-sm text-[#1E293B] leading-relaxed font-normal">
+                  <p className="text-sm text-text-body leading-relaxed font-normal">
                     {item.description}
                   </p>
                 </div>
 
                 {/* নিচের অর্নামেন্টাল ফুটার লাইন */}
-                <div className="mt-6 pt-4 border-t border-[#90CAF9]/60 flex items-center justify-between text-xs font-semibold text-[#0D47A1]">
+                <div className="mt-6 pt-4 border-t border-border-soft/60 flex items-center justify-between text-xs font-semibold text-primary">
                   <span className="inline-flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#2196F3]" />
+                    <CheckCircle2 className="w-3.5 h-3.5 text-accent" />
                     <span>{active.cardFooterLabel}</span>
                   </span>
-                  <span className="h-1 w-8 rounded-full bg-[#2196F3] group-hover:w-14 transition-all duration-300" />
+                  <span className="h-1 w-8 rounded-full bg-accent group-hover:w-14 transition-all duration-300" />
                 </div>
               </div>
             );

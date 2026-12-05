@@ -1,3 +1,7 @@
+"use client";
+
+import { serverRequest } from "@/lib/serverActionClient";
+import siteConfig from "@/config/siteConfig";
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { Plus, Trash2, Loader2, RefreshCw, AlertTriangle } from 'lucide-react';
 
@@ -34,7 +38,7 @@ export default function ExpenseEntry({
 
     try {
       setIsVoucherLoading(true);
-      const res = await fetch(`${API_BASE_URL}/api/finance/next-receipt-no?date=${expenseForm.date}&type=expense`);
+      const res = await serverRequest(`${API_BASE_URL}/api/finance/next-receipt-no?date=${expenseForm.date}&type=expense`);
       const data = await res.json();
       if (data.success && data.nextReceiptNo) {
         setExpenseForm(prev => ({
@@ -99,8 +103,8 @@ export default function ExpenseEntry({
     <div className="max-w-4xl mx-auto bg-white border-2 border-emerald-900/10 rounded-2xl shadow-xs overflow-hidden print:hidden">
       {/* Header Banner */}
       <div className="bg-emerald-900 text-white p-4 sm:p-6 text-center space-y-1">
-        <h2 className="text-lg sm:text-xl font-black tracking-wide">আস-সালাম আইডিয়াল মাদরাসা (এইম)</h2>
-        <p className="text-xs text-emerald-100 font-medium">দক্ষিণ শ্যামলী, হবিগঞ্জ সদর, হবিগঞ্জ</p>
+        <h2 className="text-lg sm:text-xl font-black tracking-wide">{siteConfig.name.headerBn}</h2>
+        <p className="text-xs text-emerald-100 font-medium">{siteConfig.address.bn}</p>
         <div className="inline-block bg-white text-emerald-950 font-black text-xs px-3 sm:px-4 py-1 sm:py-1.5 rounded-full mt-2 sm:mt-3 shadow-xs">
           খরচ ভাউচার ফর্ম (Voucher Entry)
         </div>

@@ -99,27 +99,27 @@ export default function HeroSection() {
   return (
     <section
       dir={isArabic ? "rtl" : "ltr"}
-      className="relative w-full overflow-hidden -mt-[104px] sm:-mt-[112px] bg-[#E3F2FD] font-bornomala select-none"
+      className="relative w-full overflow-hidden -mt-[104px] sm:-mt-[112px] bg-surface-tint font-bornomala select-none"
     >
       {/* Subtle Background Campus Atmosphere */}
       <div className="absolute inset-0 z-0 pointer-events-none">
         <Image
           src="/Assembly2.jpg"
-          alt="As-Salam Ideal Madrasah Campus"
+          alt={`${siteConfig.name.en} Campus`}
           fill
           sizes="100vw"
           priority
           className="object-cover object-center opacity-10 blur-[1px] scale-105"
         />
         {/* Soft Blue Radial Glows */}
-        <div className="absolute inset-0 bg-gradient-to-b from-[#E3F2FD]/90 via-[#E3F2FD]/85 to-[#E3F2FD]" />
+        <div className="absolute inset-0 bg-gradient-to-b from-surface-tint/90 via-surface-tint/85 to-surface-tint" />
         <div
           className={`absolute -top-24 ${isArabic ? "left-1/4" : "right-1/4"
-            } w-[520px] h-[520px] rounded-full bg-[#2196F3]/10 blur-[130px] pointer-events-none`}
+            } w-[520px] h-[520px] rounded-full bg-accent/10 blur-[130px] pointer-events-none`}
         />
         <div
           className={`absolute bottom-0 ${isArabic ? "right-0" : "left-0"
-            } w-[420px] h-[420px] rounded-full bg-[#90CAF9]/25 blur-[120px] pointer-events-none`}
+            } w-[420px] h-[420px] rounded-full bg-border-soft/25 blur-[120px] pointer-events-none`}
         />
 
         {/* Fine Architectural Grid Overlay */}
@@ -140,12 +140,12 @@ export default function HeroSection() {
           {/* LEFT COLUMN: Editorial Typography & CTAs (7 Cols) */}
           <div className="lg:col-span-7 space-y-6">
             {/* Top Status & Slogan Pill */}
-            <div className="inline-flex flex-wrap items-center gap-2.5 px-4 py-1.5 rounded-full bg-white border border-[#90CAF9] shadow-xs">
+            <div className="inline-flex flex-wrap items-center gap-2.5 px-4 py-1.5 rounded-full bg-white border border-border-soft shadow-xs">
               <span className="flex h-2.5 w-2.5 relative">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#2196F3] opacity-80" />
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#2196F3]" />
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-80" />
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-accent" />
               </span>
-              <span className="text-xs sm:text-sm font-bold text-[#0D47A1] tracking-wide">
+              <span className="text-xs sm:text-sm font-bold text-primary tracking-wide">
                 {siteConfig.slogan[language] || siteConfig.slogan.bn}
               </span>
             </div>
@@ -155,21 +155,21 @@ export default function HeroSection() {
               {language === "bn" ? (
                 <>
                   {siteConfig.name.bn}{" "}
-                  <span className="text-[#2196F3]">
+                  <span className="text-accent">
                     ({siteConfig.name.short})
                   </span>
                 </>
               ) : language === "ar" ? (
                 <>
                   {siteConfig.name.ar}{" "}
-                  <span className="text-[#2196F3]">
+                  <span className="text-accent">
                     ({siteConfig.name.short})
                   </span>
                 </>
               ) : (
                 <>
                   {siteConfig.name.en}{" "}
-                  <span className="text-[#2196F3]">
+                  <span className="text-accent">
                     ({siteConfig.name.short})
                   </span>
                 </>
@@ -177,7 +177,7 @@ export default function HeroSection() {
             </h1>
 
             {/* Subtitle / Mission Statement: #1E293B for WCAG AAA Accessibility */}
-            <p className="text-sm sm:text-base md:text-[17px] text-[#1E293B] leading-relaxed max-w-2xl font-normal">
+            <p className="text-sm sm:text-base md:text-[17px] text-text-body leading-relaxed max-w-2xl font-normal">
               {siteConfig.description[language] || siteConfig.description.bn}
             </p>
 
@@ -202,7 +202,7 @@ export default function HeroSection() {
                 href="/results"
                 className="btn-secondary text-sm sm:text-base"
               >
-                <FileCheck2 className="w-5 h-5 text-[#2196F3]" />
+                <FileCheck2 className="w-5 h-5 text-accent" />
                 <span>
                   {language === "bn"
                     ? "ফলাফল দেখুন"
@@ -218,11 +218,11 @@ export default function HeroSection() {
           <div className="lg:col-span-5 relative">
             {/* Decorative Back Accent Frame */}
             <div
-              className="hidden sm:block absolute -inset-3 rounded-2xl bg-gradient-to-tr from-[#0D47A1]/20 via-[#2196F3]/15 to-[#90CAF9]/40 blur-sm"
+              className="hidden sm:block absolute -inset-3 rounded-2xl bg-gradient-to-tr from-primary/20 via-accent/15 to-border-soft/40 blur-sm"
             />
 
             {/* Main Framed Photo Card (Auto-Sliding) */}
-            <div className="relative rounded-xl overflow-hidden border border-[#90CAF9] bg-white shadow-2xl">
+            <div className="relative rounded-xl overflow-hidden border border-border-soft bg-white shadow-2xl">
               <div className="relative aspect-[4/3] w-full overflow-hidden">
                 {heroSlides.map((slide, index) => (
                   <div
@@ -243,12 +243,12 @@ export default function HeroSection() {
                   </div>
                 ))}
 
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0D47A1]/85 via-transparent to-transparent pointer-events-none" />
+                <div className="absolute inset-0 bg-gradient-to-t from-primary/85 via-transparent to-transparent pointer-events-none" />
 
                 {/* Top Corner Live Admission Pill */}
                 <div
                   className={`absolute top-4 ${isArabic ? "left-4" : "right-4"
-                    } z-10 px-3 py-1 rounded-full bg-[#2196F3] text-white text-xs font-bold shadow-md border border-white/20`}
+                    } z-10 px-3 py-1 rounded-full bg-accent text-white text-xs font-bold shadow-md border border-white/20`}
                 >
                   {siteConfig.admissionConfig.badgeText[language] || siteConfig.admissionConfig.badgeText.bn}
                 </div>
@@ -256,7 +256,7 @@ export default function HeroSection() {
                 {/* Slide Dots Indicator */}
                 <div
                   className={`absolute top-4 ${isArabic ? "right-4" : "left-4"
-                    } z-10 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-[#0D47A1]/70 backdrop-blur-xs border border-[#90CAF9]/30`}
+                    } z-10 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-primary/70 backdrop-blur-xs border border-border-soft/30`}
                 >
                   {heroSlides.map((_, idx) => (
                     <button
@@ -265,7 +265,7 @@ export default function HeroSection() {
                       onClick={() => setCurrentSlide(idx)}
                       aria-label={`Slide ${idx + 1}`}
                       className={`h-1.5 rounded-full transition-all duration-300 ${idx === currentSlide
-                        ? "w-5 bg-[#2196F3]"
+                        ? "w-5 bg-accent"
                         : "w-1.5 bg-white/60 hover:bg-white"
                         }`}
                     />
@@ -273,9 +273,9 @@ export default function HeroSection() {
                 </div>
 
                 {/* Bottom Caption Inside Image */}
-                <div className="absolute bottom-4 inset-x-4 z-10 p-3.5 rounded-lg bg-[#0D47A1]/95 backdrop-blur-md border border-[#90CAF9]/30 flex items-center justify-between gap-3 text-white">
+                <div className="absolute bottom-4 inset-x-4 z-10 p-3.5 rounded-lg bg-primary/95 backdrop-blur-md border border-border-soft/30 flex items-center justify-between gap-3 text-white">
                   <div>
-                    <p className="text-xs text-[#90CAF9] font-bold">
+                    <p className="text-xs text-border-soft font-bold">
                       {language === "bn"
                         ? activeSlide.titleBn
                         : language === "ar"
@@ -290,7 +290,7 @@ export default function HeroSection() {
                           : activeSlide.subEn}
                     </p>
                   </div>
-                  <div className="w-9 h-9 rounded-md bg-[#2196F3] flex items-center justify-center shrink-0 text-white font-bold text-xs border border-white/30 shadow-xs">
+                  <div className="w-9 h-9 rounded-md bg-accent flex items-center justify-center shrink-0 text-white font-bold text-xs border border-white/30 shadow-xs">
                     {siteConfig.name.short}
                   </div>
                 </div>
@@ -302,7 +302,7 @@ export default function HeroSection() {
       </div>
 
       {/* Bottom Accent Line */}
-      <div className="relative z-10 h-1 w-full bg-gradient-to-r from-[#0D47A1] via-[#2196F3] to-[#90CAF9]" />
+      <div className="relative z-10 h-1 w-full bg-gradient-to-r from-primary via-accent to-border-soft" />
     </section>
   );
 }

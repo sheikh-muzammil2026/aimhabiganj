@@ -144,16 +144,16 @@ export default function LoginPage({ onClose }) {
   };
 
   return (
-    <div className="min-h-[820px] bg-[#E3F2FD] flex items-center justify-center py-12 sm:py-16">
+    <div className="min-h-[820px] bg-surface-tint flex items-center justify-center py-12 sm:py-16">
       <div className="site-container flex items-center justify-center w-full">
-        <div className="relative max-w-md w-full space-y-7 bg-white p-6 sm:p-8 rounded-2xl shadow-xl border border-[#90CAF9] text-[#1E293B]">
+        <div className="relative max-w-md w-full space-y-7 bg-white p-6 sm:p-8 rounded-2xl shadow-xl border border-border-soft text-text-body">
           {/* হোম / ক্লোজ বাটন */}
           <Link
             href="/"
             onClick={() => {
               if (typeof onClose === "function") onClose();
             }}
-            className="absolute top-4 right-4 text-slate-400 hover:text-[#0D47A1] transition-colors p-1.5 rounded-full hover:bg-[#E3F2FD] cursor-pointer"
+            className="absolute top-4 right-4 text-slate-400 hover:text-primary transition-colors p-1.5 rounded-full hover:bg-surface-tint cursor-pointer"
             title="হোম পেজে ফিরে যান"
             aria-label="হোম পেজে ফিরে যান"
           >
@@ -170,7 +170,7 @@ export default function LoginPage({ onClose }) {
               className="inline-block group focus:outline-none"
               title="হোম পেজে ফিরে যান"
             >
-              <div className="mx-auto w-16 h-16 sm:w-20 sm:h-20 rounded-full p-1 bg-white shadow-md border-2 border-[#0D47A1] flex items-center justify-center transition-transform duration-200 group-hover:scale-105 group-hover:shadow-lg">
+              <div className="mx-auto w-16 h-16 sm:w-20 sm:h-20 rounded-full p-1 bg-white shadow-md border-2 border-primary flex items-center justify-center transition-transform duration-200 group-hover:scale-105 group-hover:shadow-lg">
                 <Image
                   src={siteConfig.assets.logo}
                   alt={`${siteConfig.name.short} Logo`}
@@ -181,7 +181,7 @@ export default function LoginPage({ onClose }) {
                 />
               </div>
             </Link>
-            <h2 className="mt-4 text-2xl font-black text-[#0D47A1]">
+            <h2 className="mt-4 text-2xl font-black text-primary">
               অ্যাকাউন্টে লগইন করুন
             </h2>
             <p className="mt-1 text-xs sm:text-sm text-slate-600 font-medium">
@@ -193,7 +193,7 @@ export default function LoginPage({ onClose }) {
             <div className="space-y-4">
               {/* ইমেইল ইনপুট */}
               <div>
-                <label className="block text-xs font-bold text-[#0D47A1] mb-1.5">
+                <label className="block text-xs font-bold text-primary mb-1.5">
                   ইমেইল ঠিকানা
                 </label>
                 <input
@@ -203,13 +203,13 @@ export default function LoginPage({ onClose }) {
                   value={formData.email}
                   onChange={handleChange}
                   placeholder="example@domain.com"
-                  className="w-full px-3.5 py-2.5 border border-[#90CAF9] rounded-xl bg-white text-[#1E293B] focus:outline-none focus:ring-2 focus:ring-[#2196F3] focus:border-[#2196F3] text-sm transition-all"
+                  className="w-full px-3.5 py-2.5 border border-border-soft rounded-xl bg-white text-text-body focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent text-sm transition-all"
                 />
               </div>
 
               {/* পাসওয়ার্ড ইনপুট */}
               <div>
-                <label className="block text-xs font-bold text-[#0D47A1] mb-1.5">
+                <label className="block text-xs font-bold text-primary mb-1.5">
                   পাসওয়ার্ড
                 </label>
                 <div className="relative">
@@ -220,12 +220,12 @@ export default function LoginPage({ onClose }) {
                     value={formData.password}
                     onChange={handleChange}
                     placeholder="••••••••"
-                    className="w-full pl-3.5 pr-10 py-2.5 border border-[#90CAF9] rounded-xl bg-white text-[#1E293B] focus:outline-none focus:ring-2 focus:ring-[#2196F3] focus:border-[#2196F3] text-sm font-mono transition-all"
+                    className="w-full pl-3.5 pr-10 py-2.5 border border-border-soft rounded-xl bg-white text-text-body focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent text-sm font-mono transition-all"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-[#0D47A1] cursor-pointer"
+                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-primary cursor-pointer"
                   >
                     {showPassword ? (
                       <EyeOff className="h-4.5 w-4.5" />
@@ -244,7 +244,7 @@ export default function LoginPage({ onClose }) {
                   id="remember-me"
                   name="remember-me"
                   type="checkbox"
-                  className="h-4 w-4 text-[#2196F3] focus:ring-[#2196F3] border-[#90CAF9] rounded cursor-pointer"
+                  className="h-4 w-4 text-accent focus:ring-accent border-border-soft rounded cursor-pointer"
                 />
                 <label
                   htmlFor="remember-me"
@@ -257,7 +257,7 @@ export default function LoginPage({ onClose }) {
               <div>
                 <Link
                   href="/forgot-password"
-                  className="font-bold text-[#2196F3] hover:text-[#0D47A1] hover:underline"
+                  className="font-bold text-accent hover:text-primary hover:underline"
                 >
                   পাসওয়ার্ড ভুলে গেছেন?
                 </Link>
@@ -269,7 +269,7 @@ export default function LoginPage({ onClose }) {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full py-2.5 px-4 bg-[#2196F3] hover:bg-[#1976D2] text-white text-sm font-bold rounded-xl shadow-md transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50"
+                className="w-full py-2.5 px-4 bg-accent hover:bg-accent-hover text-white text-sm font-bold rounded-xl shadow-md transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50"
               >
                 {isSubmitting ? "প্রবেশ করা হচ্ছে..." : "প্রবেশ করুন (Login)"}
               </button>
@@ -277,12 +277,12 @@ export default function LoginPage({ onClose }) {
           </form>
 
           {/* রেজিস্টার লিংক */}
-          <div className="text-center pt-2 border-t border-[#90CAF9]/40">
+          <div className="text-center pt-2 border-t border-border-soft/40">
             <p className="text-xs sm:text-sm text-slate-600">
               নতুন অ্যাকাউন্ট তৈরি করতে চান?{" "}
               <Link
                 href="/register"
-                className="font-bold text-[#2196F3] hover:text-[#0D47A1] hover:underline ml-1"
+                className="font-bold text-accent hover:text-primary hover:underline ml-1"
               >
                 এখানে রেজিস্ট্রেশন করুন
               </Link>

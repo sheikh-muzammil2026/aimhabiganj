@@ -20,18 +20,18 @@ export default function HostelRules({ data }) {
     <div className="site-container">
       <div className="text-center mb-10 space-y-3">
         <h2 className="heading-primary flex items-center justify-center gap-2">
-          <span className="text-[#2196F3]">❖</span> {currentData.title} <span className="text-[#2196F3]">❖</span>
+          <span className="text-accent">❖</span> {currentData.title} <span className="text-accent">❖</span>
         </h2>
-        <p className="text-sm text-[#1E293B] max-w-xl mx-auto leading-relaxed">{currentData.subtitle}</p>
+        <p className="text-sm text-text-body max-w-xl mx-auto leading-relaxed">{currentData.subtitle}</p>
       </div>
 
-      <div className="max-w-4xl mx-auto bg-white rounded-2xl p-6 border border-[#90CAF9] shadow-sm space-y-3">
+      <div className="max-w-4xl mx-auto bg-white rounded-2xl p-6 border border-border-soft shadow-sm space-y-3">
         {currentData.rules?.map((rule, idx) => (
-          <div key={idx} className="flex items-start gap-3 p-2 rounded-xl hover:bg-[#E3F2FD]/50 transition-colors">
-            <span className="w-5 h-5 bg-[#2196F3] text-white font-mono text-xs font-bold rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+          <div key={idx} className="flex items-start gap-3 p-2 rounded-xl hover:bg-surface-tint/50 transition-colors">
+            <span className="w-5 h-5 bg-accent text-white font-mono text-xs font-bold rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
               {idx + 1}
             </span>
-            <p className="text-xs sm:text-sm font-medium text-[#1E293B]">{rule}</p>
+            <p className="text-xs sm:text-sm font-medium text-text-body">{rule}</p>
           </div>
         ))}
       </div>

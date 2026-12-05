@@ -1,5 +1,6 @@
 "use client";
 
+import { serverRequest } from "@/lib/serverActionClient";
 import { Check, Copy, Search, Share2 } from "lucide-react";
 import Image from "next/image";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -34,7 +35,7 @@ const RESULT_SHEET_PAGE_STYLE = `
       height: auto !important;
       margin: 0 !important;
       padding: 0 !important;
-      background: #ffffff !important;
+      background: var(--color-surface-card) !important;
       -webkit-print-color-adjust: exact !important;
       print-color-adjust: exact !important;
     }
@@ -851,7 +852,7 @@ function ResultSheetGeneratorContent() {
     syllabusFetchedRef.current = true;
     const fetchSyllabus = async () => {
       try {
-        const res = await fetch(
+        const res = await serverRequest(
           `${process.env.NEXT_PUBLIC_SERVER_API}/api/syllabus`,
         );
         const json = await res.json();
@@ -911,7 +912,7 @@ function ResultSheetGeneratorContent() {
           params.append("sessionYear", yr);
         }
 
-        const response = await fetch(
+        const response = await serverRequest(
           `${process.env.NEXT_PUBLIC_SERVER_API}/api/students?${params.toString()}`,
         );
         const result = await response.json();
@@ -997,7 +998,7 @@ function ResultSheetGeneratorContent() {
         let unpublishedMsg = null;
 
         const fetchPromises = idsToFetch.map(async (studentId) => {
-          const res = await fetch(
+          const res = await serverRequest(
             `${process.env.NEXT_PUBLIC_SERVER_API}/api/results/student/${studentId}?year=${encodeURIComponent(
               yr,
             )}&examType=${encodeURIComponent(exam)}`,
@@ -1456,24 +1457,24 @@ function ResultSheetGeneratorContent() {
   };
 
   return (
-    <div className="w-full max-w-[1280px] mx-auto px-2.5 sm:px-4 pt-0 pb-2 sm:pb-3 print:p-0 print:max-w-none text-[#1E293B]">
+    <div className="w-full max-w-[1280px] mx-auto px-2.5 sm:px-4 pt-0 pb-2 sm:pb-3 print:p-0 print:max-w-none text-text-body">
       {/* ----------------- ১. স্মার্ট কন্ট্রোল প্যানেল (প্রিন্টে হাইড থাকবে) ----------------- */}
       <div className="print:hidden mb-4 sm:mb-5 font-sans">
-        <div className="bg-white rounded-3xl border border-[#90CAF9]/80 shadow-lg shadow-[#0D47A1]/5 text-[#1E293B] relative overflow-hidden">
+        <div className="bg-white rounded-3xl border border-border-soft/80 shadow-lg shadow-primary/5 text-text-body relative overflow-hidden">
           {/* টপ অ্যাকসেন্ট বার ও ব্যাকগ্রাউন্ড গ্লো */}
-          <div className="h-1.5 w-full bg-gradient-to-r from-[#0D47A1] via-[#2196F3] to-[#90CAF9]" />
-          <div className="absolute -top-24 -right-24 w-72 h-72 bg-[#2196F3]/10 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-24 -left-24 w-72 h-72 bg-[#0D47A1]/5 rounded-full blur-3xl pointer-events-none" />
+          <div className="h-1.5 w-full bg-gradient-to-r from-primary via-accent to-border-soft" />
+          <div className="absolute -top-24 -right-24 w-72 h-72 bg-accent/10 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute -bottom-24 -left-24 w-72 h-72 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
 
           <div className="p-3 sm:p-4 relative z-10">
             {/* হেডার ও রেজাল্ট মোড সুইচার এক লাইনে */}
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 mb-4 border-b border-[#E3F2FD]">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 mb-4 border-b border-surface-tint">
               <div>
-                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-[#0D47A1] bg-[#E3F2FD] border border-[#90CAF9] px-3 py-1 rounded-full mb-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#2196F3] animate-pulse" />
+                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-primary bg-surface-tint border border-border-soft px-3 py-1 rounded-full mb-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
                   <span>রেজাল্ট ম্যানেজমেন্ট প্যানেল</span>
                 </div>
-                <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#0D47A1]">
+                <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-primary">
                   রেজাল্ট শিট জেনারেটর
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
@@ -1483,17 +1484,17 @@ function ResultSheetGeneratorContent() {
 
               {/* ১. ফলাফলের ধরন (Segmented Pill Switcher + Copy Link) */}
               <div className="flex flex-col sm:items-end gap-1.5">
-                <span className="text-[11px] font-bold text-[#0D47A1]/80 uppercase tracking-wider">
+                <span className="text-[11px] font-bold text-primary/80 uppercase tracking-wider">
                   ফলাফলের ধরন
                 </span>
                 <div className="flex flex-wrap items-center gap-2">
-                  <div className="inline-flex p-1 bg-[#E3F2FD]/80 rounded-2xl border border-[#90CAF9] shadow-inner">
+                  <div className="inline-flex p-1 bg-surface-tint/80 rounded-2xl border border-border-soft shadow-inner">
                     <button
                       type="button"
                       onClick={() => handleSwitchMode("term")}
                       className={`px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all duration-200 flex items-center gap-1.5 cursor-pointer ${resultMode === "term"
-                        ? "bg-[#0D47A1] text-white shadow-md shadow-[#0D47A1]/20"
-                        : "text-[#0D47A1] hover:bg-white/70"
+                        ? "bg-primary text-white shadow-md shadow-primary/20"
+                        : "text-primary hover:bg-white/70"
                         }`}
                     >
                       <span>📑</span>
@@ -1503,8 +1504,8 @@ function ResultSheetGeneratorContent() {
                       type="button"
                       onClick={() => handleSwitchMode("ct")}
                       className={`px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all duration-200 flex items-center gap-1.5 cursor-pointer ${resultMode === "ct"
-                        ? "bg-[#2196F3] text-white shadow-md shadow-[#2196F3]/25"
-                        : "text-[#0D47A1] hover:bg-white/70"
+                        ? "bg-accent text-white shadow-md shadow-accent/25"
+                        : "text-primary hover:bg-white/70"
                         }`}
                     >
                       <span>📝</span>
@@ -1518,7 +1519,7 @@ function ResultSheetGeneratorContent() {
                     title="শেয়ারেবল লিংক কপি করুন"
                     className={`px-3 py-2 rounded-xl text-xs font-bold border transition-all duration-200 flex items-center gap-1.5 cursor-pointer ${copiedLink
                       ? "bg-emerald-600 text-white border-emerald-500 shadow-sm"
-                      : "bg-[#E3F2FD]/60 hover:bg-[#E3F2FD] text-[#0D47A1] border-[#90CAF9]"
+                      : "bg-surface-tint/60 hover:bg-surface-tint text-primary border-border-soft"
                       }`}
                   >
                     {copiedLink ? (
@@ -1552,7 +1553,7 @@ function ResultSheetGeneratorContent() {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
                 {/* শিক্ষার্থী আইডি (৪ কলাম) */}
                 <div className="lg:col-span-4">
-                  <label className="flex items-center justify-between text-xs font-extrabold text-[#0D47A1] mb-1.5 px-1">
+                  <label className="flex items-center justify-between text-xs font-extrabold text-primary mb-1.5 px-1">
                     <span>শিক্ষার্থীর আইডি</span>
                     <span className="text-[10px] font-semibold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-md">
                       আবশ্যক
@@ -1564,7 +1565,7 @@ function ResultSheetGeneratorContent() {
                       placeholder="যেমন: 04348"
                       value={searchInput}
                       onChange={(e) => setSearchInput(e.target.value)}
-                      className="w-full bg-[#E3F2FD]/25 hover:bg-[#E3F2FD]/40 focus:bg-white text-[#1E293B] placeholder-slate-400 border border-[#90CAF9] rounded-2xl py-3 pl-4 pr-9 text-sm font-medium focus:outline-none focus:border-[#2196F3] focus:ring-4 focus:ring-[#2196F3]/15 transition-all"
+                      className="w-full bg-surface-tint/25 hover:bg-surface-tint/40 focus:bg-white text-text-body placeholder-slate-400 border border-border-soft rounded-2xl py-3 pl-4 pr-9 text-sm font-medium focus:outline-none focus:border-accent focus:ring-4 focus:ring-accent/15 transition-all"
                     />
                     {searchInput && (
                       <button
@@ -1581,19 +1582,19 @@ function ResultSheetGeneratorContent() {
 
                 {/* শিক্ষাবর্ষ (৩ কলাম) */}
                 <div className="lg:col-span-3">
-                  <label className="block text-xs font-extrabold text-[#0D47A1] mb-1.5 px-1">
+                  <label className="block text-xs font-extrabold text-primary mb-1.5 px-1">
                     শিক্ষাবর্ষ
                   </label>
                   <select
                     value={targetYear}
                     onChange={(e) => setTargetYear(e.target.value)}
-                    className="w-full bg-[#E3F2FD]/25 hover:bg-[#E3F2FD]/40 focus:bg-white text-[#1E293B] border border-[#90CAF9] rounded-2xl py-3 px-3.5 text-sm font-semibold focus:outline-none focus:border-[#2196F3] focus:ring-4 focus:ring-[#2196F3]/15 transition-all cursor-pointer"
+                    className="w-full bg-surface-tint/25 hover:bg-surface-tint/40 focus:bg-white text-text-body border border-border-soft rounded-2xl py-3 px-3.5 text-sm font-semibold focus:outline-none focus:border-accent focus:ring-4 focus:ring-accent/15 transition-all cursor-pointer"
                   >
                     {sessionYears.map((year) => (
                       <option
                         key={year}
                         value={year}
-                        className="bg-white text-[#1E293B]"
+                        className="bg-white text-text-body"
                       >
                         {year}
                       </option>
@@ -1603,29 +1604,29 @@ function ResultSheetGeneratorContent() {
 
                 {/* পরীক্ষার নাম (৩ কলাম) */}
                 <div className="lg:col-span-3">
-                  <label className="block text-xs font-extrabold text-[#0D47A1] mb-1.5 px-1">
+                  <label className="block text-xs font-extrabold text-primary mb-1.5 px-1">
                     পরীক্ষার নাম
                   </label>
                   <select
                     value={examType}
                     onChange={(e) => setExamType(e.target.value)}
-                    className="w-full bg-[#E3F2FD]/25 hover:bg-[#E3F2FD]/40 focus:bg-white text-[#1E293B] border border-[#90CAF9] rounded-2xl py-3 px-3.5 text-sm font-semibold focus:outline-none focus:border-[#2196F3] focus:ring-4 focus:ring-[#2196F3]/15 transition-all cursor-pointer"
+                    className="w-full bg-surface-tint/25 hover:bg-surface-tint/40 focus:bg-white text-text-body border border-border-soft rounded-2xl py-3 px-3.5 text-sm font-semibold focus:outline-none focus:border-accent focus:ring-4 focus:ring-accent/15 transition-all cursor-pointer"
                   >
                     <option
                       value="১ম সাময়িক পরীক্ষা"
-                      className="bg-white text-[#1E293B]"
+                      className="bg-white text-text-body"
                     >
                       ১ম সাময়িক পরীক্ষা
                     </option>
                     <option
                       value="২য় সাময়িক পরীক্ষা"
-                      className="bg-white text-[#1E293B]"
+                      className="bg-white text-text-body"
                     >
                       ২য় সাময়িক পরীক্ষা
                     </option>
                     <option
                       value="বার্ষিক পরীক্ষা"
-                      className="bg-white text-[#1E293B]"
+                      className="bg-white text-text-body"
                     >
                       ৩য় সাময়িক পরীক্ষা
                     </option>
@@ -1636,7 +1637,7 @@ function ResultSheetGeneratorContent() {
                 <div className="lg:col-span-2">
                   <button
                     type="submit"
-                    className="btn-primary w-full py-3 px-6 rounded-2xl text-sm font-extrabold bg-gradient-to-r from-[#0D47A1] to-[#2196F3] hover:from-[#0D47A1] hover:to-[#0D47A1] text-white shadow-md shadow-[#2196F3]/25 flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer"
+                    className="btn-primary w-full py-3 px-6 rounded-2xl text-sm font-extrabold bg-gradient-to-r from-primary to-accent hover:from-primary hover:to-primary text-white shadow-md shadow-accent/25 flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer"
                   >
                     <Search className="w-4 h-4 stroke-[2.5]" />
                     <span>খুঁজুন</span>
@@ -1650,14 +1651,14 @@ function ResultSheetGeneratorContent() {
 
       {/* ----------------- ২. লোডিং, এরর ও রেজাল্ট শিট প্রিভিউ ----------------- */}
       {loadingResults || loading ? (
-        <div className="print:hidden w-full max-w-[210mm] mx-auto bg-white rounded-3xl p-3 sm:p-4 border border-[#90CAF9]/70 shadow-sm space-y-4 animate-pulse">
-          <div className="flex items-center justify-between border-b border-[#E3F2FD] pb-4">
-            <div className="w-16 h-16 rounded-2xl bg-[#E3F2FD]" />
+        <div className="print:hidden w-full max-w-[210mm] mx-auto bg-white rounded-3xl p-3 sm:p-4 border border-border-soft/70 shadow-sm space-y-4 animate-pulse">
+          <div className="flex items-center justify-between border-b border-surface-tint pb-4">
+            <div className="w-16 h-16 rounded-2xl bg-surface-tint" />
             <div className="space-y-2 flex-1 max-w-xs mx-auto text-center">
-              <div className="h-5 bg-[#E3F2FD] rounded-full w-32 mx-auto" />
+              <div className="h-5 bg-surface-tint rounded-full w-32 mx-auto" />
               <div className="h-3.5 bg-slate-100 rounded-full w-48 mx-auto" />
             </div>
-            <div className="w-24 h-16 rounded-xl bg-[#E3F2FD]" />
+            <div className="w-24 h-16 rounded-xl bg-surface-tint" />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="h-4 bg-slate-100 rounded-lg" />
@@ -1666,12 +1667,12 @@ function ResultSheetGeneratorContent() {
             <div className="h-4 bg-slate-100 rounded-lg" />
           </div>
           <div className="space-y-2 pt-2">
-            <div className="h-9 bg-[#E3F2FD]/70 rounded-xl w-full" />
+            <div className="h-9 bg-surface-tint/70 rounded-xl w-full" />
             <div className="h-8 bg-slate-50 rounded-lg w-full" />
             <div className="h-8 bg-slate-50 rounded-lg w-full" />
             <div className="h-8 bg-slate-50 rounded-lg w-full" />
           </div>
-          <p className="text-center text-xs font-bold text-[#0D47A1] pt-2">
+          <p className="text-center text-xs font-bold text-primary pt-2">
             রেজাল্ট শিট প্রস্তুত হচ্ছে, অনুগ্রহ করে অপেক্ষা করুন...
           </p>
         </div>
@@ -1685,15 +1686,15 @@ function ResultSheetGeneratorContent() {
       ) : resultSheets.length > 0 ? (
         <>
           {/* স্মার্ট অ্যাকশন বার (শেয়ার / লিংক কপি ও প্রিন্ট) */}
-          <div className="print:hidden w-full max-w-[210mm] mx-auto mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gradient-to-r from-[#063226] via-[#04241b] to-[#021812] px-3.5 sm:px-4 py-3 rounded-2xl border border-emerald-600/30 shadow-lg text-emerald-50">
+          <div className="print:hidden w-full max-w-[210mm] mx-auto mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gradient-to-r from-primary-dark via-surface-dark-elevated to-surface-dark px-3.5 sm:px-4 py-3 rounded-2xl border border-emerald-600/30 shadow-lg text-emerald-50">
             <div className="flex items-center justify-between sm:justify-start gap-2.5 flex-wrap">
               {/* শিট মোড টগল (টার্ম বনাম সিটি) */}
-              <div className="inline-flex p-1 bg-[#031d16] rounded-xl border border-emerald-700/60 gap-1">
+              <div className="inline-flex p-1 bg-surface-dark-elevated rounded-xl border border-emerald-700/60 gap-1">
                 <button
                   type="button"
                   onClick={() => handleSwitchMode("term")}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all duration-200 flex items-center gap-1.5 cursor-pointer ${activeResultMode === "term"
-                    ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow border border-emerald-400/50"
+                    ? "bg-brand-gradient text-white shadow border border-emerald-400/50"
                     : "text-emerald-300 hover:text-white hover:bg-emerald-800/40"
                     }`}
                 >
@@ -1729,7 +1730,7 @@ function ResultSheetGeneratorContent() {
                 aria-label="Copy shareable result link"
                 className={`px-3.5 sm:px-4 py-2 rounded-xl font-bold text-xs sm:text-sm transition-all duration-200 flex items-center justify-center gap-2 border cursor-pointer ${copiedLink
                   ? "bg-emerald-600 text-white border-emerald-400/60 shadow-md shadow-emerald-900/40"
-                  : "bg-[#083c2e] hover:bg-emerald-800/80 text-amber-300 border-amber-400/40 active:scale-95"
+                  : "bg-primary-dark hover:bg-emerald-800/80 text-amber-300 border-amber-400/40 active:scale-95"
                   }`}
               >
                 {copiedLink ? (
@@ -1816,7 +1817,7 @@ function ResultSheetGeneratorContent() {
               const studentDistrict =
                 student.currentAddress?.district ||
                 resData.student?.currentAddress?.district ||
-                "হবিগঞ্জ";
+                siteConfig.address.district;
 
               const studentPhoto =
                 student.studentImage ||
@@ -1838,8 +1839,8 @@ function ResultSheetGeneratorContent() {
                     className="page-break relative bg-white box-border flex flex-col justify-between text-black w-full max-w-[210mm] min-h-0 p-3 sm:p-4 print:p-0 print:w-[210mm] print:max-w-[210mm] print:min-h-[297mm] print:h-[297mm] shadow-xl ring-1 ring-slate-200 print:shadow-none print:ring-0 rounded-sm my-1 overflow-hidden font-bornomala"
                   >
                     {/* কার্ডের গোল্ডেন ট্রিপল আউটার বর্ডার */}
-                    <div className="w-full h-full flex-1 border-[3px] border-[#C5A059] p-1 box-border relative flex flex-col">
-                      <div className="w-full h-full flex-1 border border-[#C5A059] p-2 sm:p-2.5 print:p-2 flex flex-col justify-between box-border relative overflow-hidden">
+                    <div className="w-full h-full flex-1 border-[3px] border-gold-accent p-1 box-border relative flex flex-col">
+                      <div className="w-full h-full flex-1 border border-gold-accent p-2 sm:p-2.5 print:p-2 flex flex-col justify-between box-border relative overflow-hidden">
                         {/* ব্যাকগ্রাউন্ড ওয়াটারমার্ক */}
                         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none z-0 opacity-[0.05]">
                           <div className="w-[220px] h-[220px] sm:w-[380px] sm:h-[380px] print:w-[380px] print:h-[380px] rounded-full overflow-hidden flex items-center justify-center">
@@ -1859,7 +1860,7 @@ function ResultSheetGeneratorContent() {
                           <div className="flex-1 flex flex-col">
                             <div>
                               <PrintInstitutionalHeader
-                                bannerSrc="/banner_routine.png"
+                                bannerSrc={siteConfig.assets.bannerRoutine}
                                 logoWrapperClassName="w-14 h-14 sm:w-20 sm:h-20 md:w-28 md:h-28 print:!w-28 print:!h-28 rounded-full overflow-hidden flex-shrink-0 bg-transparent relative flex items-center justify-center -mr-1 sm:-mr-2 print:-mr-2"
                                 logoWidth={200}
                                 logoHeight={200}
@@ -1870,12 +1871,12 @@ function ResultSheetGeneratorContent() {
                               />
 
                               {/* ডাবল গোল্ডেন লাইন সেপারেটর */}
-                              <div className="border-t-2 border-b border-[#C5A059] my-1.5 py-0.5"></div>
+                              <div className="border-t-2 border-b border-gold-accent my-1.5 py-0.5"></div>
 
                               {/* রেজাল্ট ব্যাজ ও হেডলাইন */}
                               <div className="flex flex-col sm:flex-row print:flex-row justify-between items-center gap-2 my-1.5 px-0.5">
                                 {/* বাম পাশে শিক্ষার্থীর ছবি */}
-                                <div className="w-20 h-24 sm:w-16 sm:h-18 print:w-16 print:h-18 border-2 border-[#C5A059]/70 rounded-lg flex items-center justify-center bg-[#fcf8ed] overflow-hidden text-[10px] sm:text-[9px] print:text-[9px] text-gray-500 font-bold shadow-xs shrink-0">
+                                <div className="w-20 h-24 sm:w-16 sm:h-18 print:w-16 print:h-18 border-2 border-gold-accent/70 rounded-lg flex items-center justify-center bg-voucher-bg overflow-hidden text-[10px] sm:text-[9px] print:text-[9px] text-gray-500 font-bold shadow-xs shrink-0">
                                   {studentPhoto ? (
                                     <Image
                                       src={studentPhoto}
@@ -1893,7 +1894,7 @@ function ResultSheetGeneratorContent() {
 
                                 {/* মাঝখানে ক্যাপসুল টাইটেল */}
                                 <div className="text-center">
-                                  <div className="bg-[#043e30] text-amber-300 px-5 py-1 rounded-full inline-block font-bold text-xs tracking-wide shadow-sm border border-[#C5A059]/40">
+                                  <div className="bg-primary-dark text-amber-300 px-5 py-1 rounded-full inline-block font-bold text-xs tracking-wide shadow-sm border border-gold-accent/40">
                                     ক্লাস টেস্ট (CT) ফলাফল বিবরণী
                                   </div>
                                   <p className="text-xs sm:text-[11px] print:text-[11px] font-bold text-gray-800 mt-1">
@@ -1913,7 +1914,7 @@ function ResultSheetGeneratorContent() {
                                 <div className="w-full sm:w-auto print:w-auto flex justify-center sm:justify-end print:justify-end overflow-x-auto print:overflow-visible">
                                   <table className="border-collapse border border-slate-600 text-[9.5px] sm:text-[7px] print:text-[7px] leading-tight text-center bg-white shadow-xs">
                                     <thead>
-                                      <tr className="bg-[#043e30] text-amber-300 font-bold">
+                                      <tr className="bg-primary-dark text-amber-300 font-bold">
                                         <th className="border border-slate-500 px-1 py-0.5 whitespace-nowrap">
                                           নম্বর (২০)
                                         </th>
@@ -2061,7 +2062,7 @@ function ResultSheetGeneratorContent() {
                                   <span className="font-bold w-24 sm:w-18 print:w-18 shrink-0 text-gray-700">
                                     সিটি মেধাস্থান:
                                   </span>
-                                  <span className="border-b border-dashed border-gray-400 flex-1 font-bold text-[#043e30]">
+                                  <span className="border-b border-dashed border-gray-400 flex-1 font-bold text-primary-dark">
                                     {ctStudentMerit && ctStudentMerit !== "-"
                                       ? toBengaliDigits(ctStudentMerit)
                                       : "-"}
@@ -2070,29 +2071,29 @@ function ResultSheetGeneratorContent() {
                               </div>
 
                               {/* টেবিল হেডার টাইটেল */}
-                              <div className="text-center font-bold text-xs my-1.5 text-[#043e30] tracking-wide">
+                              <div className="text-center font-bold text-xs my-1.5 text-primary-dark tracking-wide">
                                 ক্লাস টেস্ট (CT) নম্বর বিবরণী
                               </div>
                             </div>
 
                             {/* সিটি নম্বর টেবিল */}
                             <div className="my-1 flex-shrink-0 w-full overflow-x-auto print:overflow-visible">
-                              <table className="w-full min-w-[440px] sm:min-w-0 print:min-w-0 border-collapse border border-[#C5A059] text-center text-xs">
+                              <table className="w-full min-w-[440px] sm:min-w-0 print:min-w-0 border-collapse border border-gold-accent text-center text-xs">
                                 <thead>
-                                  <tr className="bg-[#fcf8ed] font-bold text-gray-800 text-xs">
-                                    <th className="border border-[#C5A059] p-1.5 w-12">
+                                  <tr className="bg-voucher-bg font-bold text-gray-800 text-xs">
+                                    <th className="border border-gold-accent p-1.5 w-12">
                                       ক্রমিক
                                     </th>
-                                    <th className="border border-[#C5A059] p-1.5 text-left px-3">
+                                    <th className="border border-gold-accent p-1.5 text-left px-3">
                                       বিষয়
                                     </th>
-                                    <th className="border border-[#C5A059] p-1.5 w-24">
+                                    <th className="border border-gold-accent p-1.5 w-24">
                                       সিটি পূর্ণমান
                                     </th>
-                                    <th className="border border-[#C5A059] p-1.5 w-28 font-bold">
+                                    <th className="border border-gold-accent p-1.5 w-28 font-bold">
                                       প্রাপ্ত নম্বর
                                     </th>
-                                    <th className="border border-[#C5A059] p-1.5 w-32">
+                                    <th className="border border-gold-accent p-1.5 w-32">
                                       গ্রেড / মন্তব্য
                                     </th>
                                   </tr>
@@ -2102,7 +2103,7 @@ function ResultSheetGeneratorContent() {
                                     <tr>
                                       <td
                                         colSpan={5}
-                                        className="p-3 text-center border border-[#C5A059]"
+                                        className="p-3 text-center border border-gold-accent"
                                       >
                                         কোনো সিটি নম্বর পাওয়া যায়নি
                                       </td>
@@ -2123,18 +2124,18 @@ function ResultSheetGeneratorContent() {
                                             item.subject ||
                                             idx,
                                           ).trim()}
-                                          className="border-b border-[#C5A059] odd:bg-white even:bg-[#fcf8ed]/45"
+                                          className="border-b border-gold-accent odd:bg-white even:bg-voucher-bg/45"
                                         >
-                                          <td className="border border-[#C5A059] p-1.5">
+                                          <td className="border border-gold-accent p-1.5">
                                             {toBengaliDigits(idx + 1)}
                                           </td>
-                                          <td className="border border-[#C5A059] p-1.5 text-left px-3 font-semibold">
+                                          <td className="border border-gold-accent p-1.5 text-left px-3 font-semibold">
                                             {formatSubjectName(item.subject)}
                                           </td>
-                                          <td className="border border-[#C5A059] p-1.5">
+                                          <td className="border border-gold-accent p-1.5">
                                             {toBengaliDigits(ctData.fullMark)}
                                           </td>
-                                          <td className="border border-[#C5A059] p-1.5 font-bold">
+                                          <td className="border border-gold-accent p-1.5 font-bold">
                                             {ctData.isAbsent ? (
                                               <span className="text-red-600 font-bold">
                                                 অনুঃ
@@ -2147,10 +2148,10 @@ function ResultSheetGeneratorContent() {
                                             )}
                                           </td>
                                           <td
-                                            className={`border border-[#C5A059] p-1.5 font-bold ${ctData.grade === "F" ||
+                                            className={`border border-gold-accent p-1.5 font-bold ${ctData.grade === "F" ||
                                               ctData.isAbsent
                                               ? "text-red-600"
-                                              : "text-[#043e30]"
+                                              : "text-primary-dark"
                                               }`}
                                           >
                                             {ctData.remark}
@@ -2164,7 +2165,7 @@ function ResultSheetGeneratorContent() {
                             </div>
 
                             {/* সিটি সামারি সেকশন */}
-                            <div className="mt-1.5 border border-[#C5A059] bg-[#fcf8ed] p-1.5 sm:p-2 print:p-1.5 rounded-sm flex-shrink-0">
+                            <div className="mt-1.5 border border-gold-accent bg-voucher-bg p-1.5 sm:p-2 print:p-1.5 rounded-sm flex-shrink-0">
                               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 print:grid-cols-6 gap-2 text-center text-xs font-bold text-gray-800 items-center">
                                 <div className="bg-white/70 sm:bg-transparent print:bg-transparent rounded p-1 sm:p-0 print:p-0">
                                   <span className="block text-[10px] text-gray-600 font-normal">
@@ -2190,11 +2191,11 @@ function ResultSheetGeneratorContent() {
                                   </span>
                                   {ctSummary.average}
                                 </div>
-                                <div className="bg-[#043e30]/10 rounded-sm py-1 sm:py-0.5 print:py-0.5 border border-[#043e30]/20">
-                                  <span className="block text-[10px] text-[#043e30] font-bold">
+                                <div className="bg-primary-dark/10 rounded-sm py-1 sm:py-0.5 print:py-0.5 border border-primary-dark/20">
+                                  <span className="block text-[10px] text-primary-dark font-bold">
                                     সিটি মেধাস্থান
                                   </span>
-                                  <span className="text-[#043e30] font-black">
+                                  <span className="text-primary-dark font-black">
                                     {ctStudentMerit && ctStudentMerit !== "-"
                                       ? toBengaliDigits(ctStudentMerit)
                                       : "-"}
@@ -2208,7 +2209,7 @@ function ResultSheetGeneratorContent() {
                                     className={`whitespace-nowrap ${ctSummary.grade === "F" ||
                                       ctSummary.grade === "অনুঃ"
                                       ? "text-red-600"
-                                      : "text-[#043e30]"
+                                      : "text-primary-dark"
                                       }`}
                                   >
                                     {ctSummary.remark || ctSummary.status || "-"}
@@ -2246,8 +2247,8 @@ function ResultSheetGeneratorContent() {
                   className="page-break relative bg-white box-border flex flex-col justify-between text-black w-full max-w-[210mm] min-h-0 p-3 sm:p-4 print:p-0 print:w-[210mm] print:max-w-[210mm] print:min-h-[297mm] print:h-[297mm] shadow-xl ring-1 ring-slate-200 print:shadow-none print:ring-0 rounded-sm my-1 overflow-hidden"
                 >
                   {/* কার্ডের গোল্ডেন ট্রিপল আউটার বর্ডার */}
-                  <div className="w-full h-full flex-1 border-[3px] border-[#C5A059] p-1 box-border relative flex flex-col">
-                    <div className="w-full h-full flex-1 border border-[#C5A059] p-2 sm:p-2.5 print:p-2 flex flex-col justify-between box-border relative overflow-hidden">
+                  <div className="w-full h-full flex-1 border-[3px] border-gold-accent p-1 box-border relative flex flex-col">
+                    <div className="w-full h-full flex-1 border border-gold-accent p-2 sm:p-2.5 print:p-2 flex flex-col justify-between box-border relative overflow-hidden">
                       {/* ব্যাকগ্রাউন্ড ওয়াটারমার্ক */}
                       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none z-0 opacity-[0.05]">
                         <div className="w-[220px] h-[220px] sm:w-[380px] sm:h-[380px] print:w-[380px] print:h-[380px] rounded-full overflow-hidden flex items-center justify-center">
@@ -2267,7 +2268,7 @@ function ResultSheetGeneratorContent() {
                         <div className="flex-1 flex flex-col">
                           <div>
                             <PrintInstitutionalHeader
-                              bannerSrc="/banner_routine.png"
+                              bannerSrc={siteConfig.assets.bannerRoutine}
                               logoWrapperClassName="w-14 h-14 sm:w-20 sm:h-20 md:w-28 md:h-28 print:!w-28 print:!h-28 rounded-full overflow-hidden flex-shrink-0 bg-transparent relative flex items-center justify-center -mr-1 sm:-mr-2 print:-mr-2"
                               logoWidth={200}
                               logoHeight={200}
@@ -2278,12 +2279,12 @@ function ResultSheetGeneratorContent() {
                             />
 
                             {/* ডাবল গোল্ডেন লাইন সেপারেটর */}
-                            <div className="border-t-2 border-b border-[#C5A059] my-1.5 py-0.5"></div>
+                            <div className="border-t-2 border-b border-gold-accent my-1.5 py-0.5"></div>
 
                             {/* রেজাল্ট ব্যাজ ও হেডলাইন */}
                             <div className="flex flex-col sm:flex-row print:flex-row justify-between items-center gap-2 my-1.5 px-0.5">
                               {/* বাম পাশে শিক্ষার্থীর ছবি */}
-                              <div className="w-20 h-24 sm:w-16 sm:h-18 print:w-16 print:h-18 border-2 border-[#C5A059]/70 rounded-lg flex items-center justify-center bg-[#fcf8ed] overflow-hidden text-[10px] sm:text-[9px] print:text-[9px] text-gray-500 font-bold shadow-xs shrink-0">
+                              <div className="w-20 h-24 sm:w-16 sm:h-18 print:w-16 print:h-18 border-2 border-gold-accent/70 rounded-lg flex items-center justify-center bg-voucher-bg overflow-hidden text-[10px] sm:text-[9px] print:text-[9px] text-gray-500 font-bold shadow-xs shrink-0">
                                 {studentPhoto ? (
                                   <Image
                                     src={studentPhoto}
@@ -2300,7 +2301,7 @@ function ResultSheetGeneratorContent() {
 
                               {/* মাঝখানে ক্যাপসুল টাইটেল */}
                               <div className="text-center">
-                                <div className="bg-[#043e30] text-white px-5 py-1 rounded-full inline-block font-bold text-xs tracking-wide shadow-sm border border-[#C5A059]/40">
+                                <div className="bg-primary-dark text-white px-5 py-1 rounded-full inline-block font-bold text-xs tracking-wide shadow-sm border border-gold-accent/40">
                                   মার্কসীট
                                 </div>
                                 <p className="text-xs sm:text-[11px] print:text-[11px] font-bold text-gray-800 mt-1">
@@ -2318,7 +2319,7 @@ function ResultSheetGeneratorContent() {
                               <div className="w-full sm:w-auto print:w-auto flex justify-center sm:justify-end print:justify-end overflow-x-auto print:overflow-visible">
                                 <table className="border-collapse border border-slate-600 text-[9.5px] sm:text-[7px] print:text-[7px] leading-tight text-center bg-white shadow-xs">
                                   <thead>
-                                    <tr className="bg-[#043e30] text-amber-300 font-bold">
+                                    <tr className="bg-primary-dark text-amber-300 font-bold">
                                       <th className="border border-slate-500 px-1 py-0.5 whitespace-nowrap">
                                         নম্বর
                                       </th>
@@ -2473,7 +2474,7 @@ function ResultSheetGeneratorContent() {
                                 <span className="font-bold w-24 sm:w-16 print:w-16 shrink-0 text-gray-700">
                                   মেধাস্থান:
                                 </span>
-                                <span className="border-b border-dashed border-gray-400 flex-1 font-bold text-[#043e30]">
+                                <span className="border-b border-dashed border-gray-400 flex-1 font-bold text-primary-dark">
                                   {studentMerit && studentMerit !== "-"
                                     ? toBengaliDigits(studentMerit)
                                     : "-"}
@@ -2482,7 +2483,7 @@ function ResultSheetGeneratorContent() {
                             </div>
 
                             {/* টেবিল হেডার টাইটেল */}
-                            <div className="text-center font-bold text-xs my-1.5 text-[#043e30] tracking-wide">
+                            <div className="text-center font-bold text-xs my-1.5 text-primary-dark tracking-wide">
                               বিষয়ভিত্তিক নম্বর বিবরণী
                             </div>
                           </div>
@@ -2493,42 +2494,42 @@ function ResultSheetGeneratorContent() {
                               className={`w-full ${isAnnualExamType(activeExamType)
                                 ? "min-w-[540px]"
                                 : "min-w-[340px]"
-                                } sm:min-w-0 print:min-w-0 border-collapse border border-[#C5A059] text-center text-xs print:text-[11px]`}
+                                } sm:min-w-0 print:min-w-0 border-collapse border border-gold-accent text-center text-xs print:text-[11px]`}
                             >
                               <thead>
-                                <tr className="bg-[#fcf8ed] font-bold text-gray-800 text-[11px] sm:text-xs">
-                                  <th className="border border-[#C5A059] p-1.5 text-left px-2.5">
+                                <tr className="bg-voucher-bg font-bold text-gray-800 text-[11px] sm:text-xs">
+                                  <th className="border border-gold-accent p-1.5 text-left px-2.5">
                                     বিষয়
                                   </th>
 
                                   {isAnnualExamType(activeExamType) && (
                                     <>
-                                      <th className="border border-[#C5A059] p-1 w-14 whitespace-nowrap">
+                                      <th className="border border-gold-accent p-1 w-14 whitespace-nowrap">
                                         ১ম সাময়িক
                                       </th>
-                                      <th className="border border-[#C5A059] p-1 w-14 whitespace-nowrap">
+                                      <th className="border border-gold-accent p-1 w-14 whitespace-nowrap">
                                         ২য় সাময়িক
                                       </th>
-                                      <th className="border border-[#C5A059] p-1 w-14 whitespace-nowrap">
+                                      <th className="border border-gold-accent p-1 w-14 whitespace-nowrap">
                                         {formatExamDisplayLabel(activeExamType, {
                                           short: true,
                                         })}
                                       </th>
-                                      <th className="border border-[#C5A059] p-1 w-16 font-bold whitespace-nowrap">
+                                      <th className="border border-gold-accent p-1 w-16 font-bold whitespace-nowrap">
                                         মোট মার্ক
                                       </th>
                                     </>
                                   )}
 
-                                  <th className="border border-[#C5A059] p-1.5 w-16 font-bold whitespace-nowrap">
+                                  <th className="border border-gold-accent p-1.5 w-16 font-bold whitespace-nowrap">
                                     {isAnnualExamType(activeExamType)
                                       ? "প্রাপ্ত মার্ক"
                                       : "প্রাপ্ত নম্বর"}
                                   </th>
-                                  <th className="border border-[#C5A059] p-1.5 w-14 whitespace-nowrap">
+                                  <th className="border border-gold-accent p-1.5 w-14 whitespace-nowrap">
                                     গ্রেড
                                   </th>
-                                  <th className="border border-[#C5A059] p-1.5 w-14 whitespace-nowrap">
+                                  <th className="border border-gold-accent p-1.5 w-14 whitespace-nowrap">
                                     গ্রেড পয়েন্ট
                                   </th>
                                 </tr>
@@ -2540,7 +2541,7 @@ function ResultSheetGeneratorContent() {
                                       colSpan={
                                         isAnnualExamType(activeExamType) ? 8 : 4
                                       }
-                                      className="p-3 text-center border border-[#C5A059]"
+                                      className="p-3 text-center border border-gold-accent"
                                     >
                                       কোনো নম্বর পাওয়া যায়নি
                                     </td>
@@ -2608,24 +2609,24 @@ function ResultSheetGeneratorContent() {
                                           item.subject ||
                                           idx,
                                         ).trim()}
-                                        className="border-b border-[#C5A059] odd:bg-white even:bg-[#fcf8ed]/45"
+                                        className="border-b border-gold-accent odd:bg-white even:bg-voucher-bg/45"
                                       >
-                                        <td className="border border-[#C5A059] p-1.5 text-left px-2.5 font-semibold">
+                                        <td className="border border-gold-accent p-1.5 text-left px-2.5 font-semibold">
                                           {formatSubjectName(item.subject)}
                                         </td>
 
                                         {isAnnualExamType(activeExamType) && (
                                           <>
-                                            <td className="border border-[#C5A059] p-1">
+                                            <td className="border border-gold-accent p-1">
                                               {formatVal(t1)}
                                             </td>
-                                            <td className="border border-[#C5A059] p-1">
+                                            <td className="border border-gold-accent p-1">
                                               {formatVal(t2)}
                                             </td>
-                                            <td className="border border-[#C5A059] p-1">
+                                            <td className="border border-gold-accent p-1">
                                               {formatVal(ann)}
                                             </td>
-                                            <td className="border border-[#C5A059] p-1 font-semibold">
+                                            <td className="border border-gold-accent p-1 font-semibold">
                                               {toBengaliDigits(
                                                 subjectTotalFullMark,
                                               )}
@@ -2633,11 +2634,11 @@ function ResultSheetGeneratorContent() {
                                           </>
                                         )}
 
-                                        <td className="border border-[#C5A059] p-1.5 font-bold">
+                                        <td className="border border-gold-accent p-1.5 font-bold">
                                           {formatVal(finalMark)}
                                         </td>
                                         <td
-                                          className={`border border-[#C5A059] p-1.5 font-bold ${gradeInfo.grade === "F" ||
+                                          className={`border border-gold-accent p-1.5 font-bold ${gradeInfo.grade === "F" ||
                                             gradeInfo.grade === "অনুঃ"
                                             ? "text-red-600"
                                             : ""
@@ -2645,7 +2646,7 @@ function ResultSheetGeneratorContent() {
                                         >
                                           {gradeInfo.grade}
                                         </td>
-                                        <td className="border border-[#C5A059] p-1.5">
+                                        <td className="border border-gold-accent p-1.5">
                                           {gradeInfo.grade === "অনুঃ"
                                             ? "০.০০"
                                             : toBengaliDigits(gradeInfo.gpa)}
@@ -2659,7 +2660,7 @@ function ResultSheetGeneratorContent() {
                           </div>
 
                           {/* সামারি সেকশন */}
-                          <div className="mt-1.5 border border-[#C5A059] bg-[#fcf8ed] px-1.5 py-1.5 rounded-sm flex-shrink-0">
+                          <div className="mt-1.5 border border-gold-accent bg-voucher-bg px-1.5 py-1.5 rounded-sm flex-shrink-0">
                             <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 print:grid-cols-7 gap-2 md:gap-1 print:gap-1 text-center text-xs md:text-[11px] print:text-[11px] font-bold text-gray-800 items-center">
                               <div className="bg-white/70 md:bg-transparent print:bg-transparent rounded p-1 md:p-0 print:p-0">
                                 <span className="block text-[10px] md:text-[9.5px] print:text-[9.5px] text-gray-600 font-normal whitespace-nowrap">
@@ -2692,11 +2693,11 @@ function ResultSheetGeneratorContent() {
                                 {summary.gpa}
                               </div>
 
-                              <div className="bg-[#043e30]/10 rounded-sm py-1 md:py-0.5 print:py-0.5 px-1 border border-[#043e30]/20">
-                                <span className="block text-[10px] md:text-[9.5px] print:text-[9.5px] text-[#043e30] font-bold whitespace-nowrap">
+                              <div className="bg-primary-dark/10 rounded-sm py-1 md:py-0.5 print:py-0.5 px-1 border border-primary-dark/20">
+                                <span className="block text-[10px] md:text-[9.5px] print:text-[9.5px] text-primary-dark font-bold whitespace-nowrap">
                                   মেধাস্থান
                                 </span>
-                                <span className="text-[#043e30] font-black">
+                                <span className="text-primary-dark font-black">
                                   {studentMerit && studentMerit !== "-"
                                     ? toBengaliDigits(studentMerit)
                                     : "-"}
@@ -2733,8 +2734,8 @@ function ResultSheetGeneratorContent() {
           </div>
         </>
       ) : searchTerm ? (
-        <div className="print:hidden text-center py-6 bg-white rounded-3xl p-3 sm:p-4 max-w-xl mx-auto shadow-sm border border-[#90CAF9]/70 text-[#0D47A1] font-bold text-sm sm:text-base flex flex-col items-center gap-3">
-          <span className="w-12 h-12 rounded-2xl bg-[#E3F2FD] border border-[#90CAF9] flex items-center justify-center text-2xl">
+        <div className="print:hidden text-center py-6 bg-white rounded-3xl p-3 sm:p-4 max-w-xl mx-auto shadow-sm border border-border-soft/70 text-primary font-bold text-sm sm:text-base flex flex-col items-center gap-3">
+          <span className="w-12 h-12 rounded-2xl bg-surface-tint border border-border-soft flex items-center justify-center text-2xl">
             🔍
           </span>
           <span>
@@ -2751,8 +2752,8 @@ export default function ResultSheetGenerator() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-gray-100 dark:bg-[#09101d] text-gray-800 dark:text-gray-200 p-3 sm:p-4 md:p-6 flex items-center justify-center">
-          <div className="text-center py-12 bg-white dark:bg-[#0f172a] rounded-lg p-6 max-w-7xl mx-auto text-teal-600 font-bold">
+        <div className="min-h-screen bg-gray-100 dark:bg-surface-dark text-gray-800 dark:text-gray-200 p-3 sm:p-4 md:p-6 flex items-center justify-center">
+          <div className="text-center py-12 bg-white dark:bg-surface-dark-elevated rounded-lg p-6 max-w-7xl mx-auto text-teal-600 font-bold">
             রেজাল্ট প্যানেল লোড হচ্ছে...
           </div>
         </div>

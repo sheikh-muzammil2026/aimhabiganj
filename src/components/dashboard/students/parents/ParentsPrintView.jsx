@@ -36,7 +36,7 @@ const ParentsPrintView = forwardRef(function ParentsPrintView(
       className="parents-directory-print-root bg-white text-slate-900 p-4 sm:p-6 w-full max-w-[210mm] mx-auto print:max-w-none print:w-full print:p-0 font-bornomala"
       style={{
         boxSizing: "border-box",
-        fontFamily: "'Bornomala', 'Ubuntu Sans', sans-serif",
+        fontFamily: "var(--font-family-bn)",
       }}
     >
       {/* প্রাতিষ্ঠানিক হেডার */}

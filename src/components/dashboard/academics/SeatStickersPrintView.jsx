@@ -33,11 +33,11 @@ export const SEAT_STICKERS_PAGE_STYLE = `
       height: auto !important;
       margin: 0 !important;
       padding: 0 !important;
-      background: #fff !important;
-      color: #000 !important;
+      background: var(--color-surface-card) !important;
+      color: var(--color-text-body) !important;
       -webkit-print-color-adjust: exact !important;
       print-color-adjust: exact !important;
-      font-family: 'Bornomala', 'Ubuntu Sans', sans-serif !important;
+      font-family: var(--font-family-bn) !important;
     }
     .no-print {
       display: none !important;
@@ -71,8 +71,8 @@ export const SEAT_STICKERS_PAGE_STYLE = `
       page-break-inside: avoid !important;
       break-inside: avoid !important;
       overflow: hidden !important;
-      border: 1.5px dashed #94a3b8 !important;
-      background: #ffffff !important;
+      border: 1.5px dashed var(--color-text-muted) !important;
+      background: var(--color-surface-card) !important;
       -webkit-print-color-adjust: exact !important;
       print-color-adjust: exact !important;
     }
@@ -150,7 +150,7 @@ const SeatStickersPrintView = forwardRef(function SeatStickersPrintView(
                       />
                     </div>
                     <div className="min-w-0">
-                      <h4 className="text-[10px] font-black text-[#043e30] leading-tight truncate">
+                      <h4 className="text-[10px] font-black text-primary-dark leading-tight truncate">
                         {siteConfig.name.bn}
                       </h4>
                       <p className="text-[7.5px] font-semibold text-slate-500 leading-none">
@@ -159,7 +159,7 @@ const SeatStickersPrintView = forwardRef(function SeatStickersPrintView(
                     </div>
                   </div>
 
-                  <div className="bg-[#043e30]/10 text-[#043e30] font-black text-[7.5px] px-1.5 py-0.5 rounded border border-[#043e30]/20 flex-shrink-0 whitespace-nowrap">
+                  <div className="bg-primary-dark/10 text-primary-dark font-black text-[7.5px] px-1.5 py-0.5 rounded border border-primary-dark/20 flex-shrink-0 whitespace-nowrap">
                     {examName} - {toBengaliDigits(sessionYear)}
                   </div>
                 </div>
@@ -217,7 +217,7 @@ const SeatStickersPrintView = forwardRef(function SeatStickersPrintView(
                     </div>
 
                     <div className="flex items-center gap-1.5 text-[8.5px] text-slate-700">
-                      <span className="font-bold text-[#043e30] bg-emerald-50 px-1 py-0.2 rounded border border-emerald-200">
+                      <span className="font-bold text-primary-dark bg-emerald-50 px-1 py-0.2 rounded border border-emerald-200">
                         শ্রেণি: {details.className || "প্রযোজ্য নয়"}
                       </span>
                       {details.divisionName && details.divisionName !== "N/A" && (
@@ -260,7 +260,7 @@ const SeatStickersPrintView = forwardRef(function SeatStickersPrintView(
                     )}
                   </div>
 
-                  <div className="bg-[#043e30] text-amber-300 px-2.5 py-0.5 rounded-md font-black text-[11px] tracking-wide shadow-2xs font-ubuntu flex items-center gap-1">
+                  <div className="bg-primary-dark text-amber-300 px-2.5 py-0.5 rounded-md font-black text-[11px] tracking-wide shadow-2xs font-ubuntu flex items-center gap-1">
                     <span className="text-[8px] font-bold text-emerald-200">
                       আসন:
                     </span>

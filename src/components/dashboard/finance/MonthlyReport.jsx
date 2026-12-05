@@ -1,3 +1,6 @@
+"use client";
+
+import { serverRequest } from "@/lib/serverActionClient";
 import React, { useState, useEffect, useCallback } from "react";
 import { Printer, Calendar, RefreshCw, Loader2 } from "lucide-react";
 import { MdEmail, MdInstallMobile } from "react-icons/md";
@@ -108,7 +111,7 @@ export default function MonthlyReport({
           reportAccount && reportAccount !== "all"
             ? `&accountNumber=${encodeURIComponent(reportAccount)}`
             : "";
-        const res = await fetch(
+        const res = await serverRequest(
           `${API_BASE_URL}/api/finance/transactions?limit=2000&startDate=${start}&endDate=${end}${accParam}`,
         );
         const data = await res.json();
@@ -325,8 +328,8 @@ export default function MonthlyReport({
         {/* Logo/Header */}
         <div className="text-center pb-6 sm:pb-8 border-b border-emerald-900/15">
           <PrintInstitutionalHeader
-            bannerSrc="/banner_routine.png"
-            containerClassName="flex items-center justify-between gap-2 border-b-2 border-[#C5A059] pb-2"
+            bannerSrc={siteConfig.assets.bannerRoutine}
+            containerClassName="flex items-center justify-between gap-2 border-b-2 border-gold-accent pb-2"
             logoWrapperClassName="w-20 h-20 md:w-45 md:h-45 print:!w-36 print:!h-36 rounded-full overflow-hidden flex-shrink-0 bg-transparent relative flex items-center justify-center -mr-3"
             logoWidth={200}
             logoHeight={200}
@@ -336,7 +339,7 @@ export default function MonthlyReport({
             bannerClassName="w-full h-auto max-h-45 object-fill mx-auto print:max-h-45"
           />
           <p className="text-sm text-slate-600 font-semibold mt-2">
-            দক্ষিণ শ্যামলী, হবিগঞ্জ সদর, হবিগঞ্জ
+            {siteConfig.address.bn}
           </p>
           <div className="flex items-center justify-center gap-2 mt-1 text-[8.5px] text-emerald-800 font-medium">
             <span className="flex items-center gap-0.5">

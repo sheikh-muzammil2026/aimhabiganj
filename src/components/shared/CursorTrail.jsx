@@ -13,7 +13,14 @@ export default function CursorTrail() {
 
         let animationFrameId;
         const particles = [];
-        const colors = ['#0D47A1', '#2196F3', '#90CAF9', '#1976D2', '#64B5F6'];
+        const styles = getComputedStyle(document.documentElement);
+        const colors = [
+            styles.getPropertyValue('--color-primary').trim(),
+            styles.getPropertyValue('--color-accent').trim(),
+            styles.getPropertyValue('--color-border-soft').trim(),
+            styles.getPropertyValue('--color-accent-hover').trim(),
+            styles.getPropertyValue('--color-accent-soft').trim(),
+        ].filter(Boolean);
 
         const resizeCanvas = () => {
             canvas.width = window.innerWidth;

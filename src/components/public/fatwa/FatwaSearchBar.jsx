@@ -35,8 +35,8 @@ export default function FatwaSearchBar({ onSearch, isLoading }) {
     <div className="w-full max-w-4xl mx-auto">
       {/* Search Input Box */}
       <form onSubmit={handleSubmit} className="relative group">
-        <div className="relative flex items-center rounded-2xl bg-white border-2 border-[#90CAF9] hover:border-[#2196F3] focus-within:border-[#2196F3] shadow-md transition-all duration-300">
-          <div className="pl-4 sm:pl-5 text-[#2196F3] shrink-0">
+        <div className="relative flex items-center rounded-2xl bg-white border-2 border-border-soft hover:border-accent focus-within:border-accent shadow-md transition-all duration-300">
+          <div className="pl-4 sm:pl-5 text-accent shrink-0">
             {isLoading ? (
               <Loader2 className="w-5 h-5 sm:w-6 sm:h-6 animate-spin" />
             ) : (
@@ -51,14 +51,14 @@ export default function FatwaSearchBar({ onSearch, isLoading }) {
             maxLength={300}
             disabled={isLoading}
             placeholder="আপনার মাসআলা বা ফতোয়ার প্রশ্নটি এখানে লিখুন..."
-            className="w-full py-4 sm:py-5 px-3 sm:px-4 text-sm sm:text-base text-[#1E293B] bg-transparent focus:outline-hidden placeholder:text-slate-400"
+            className="w-full py-4 sm:py-5 px-3 sm:px-4 text-sm sm:text-base text-text-body bg-transparent focus:outline-hidden placeholder:text-slate-400"
           />
 
           {query && !isLoading && (
             <button
               type="button"
               onClick={handleClear}
-              className="p-1.5 mr-2 rounded-full text-slate-400 hover:text-[#0D47A1] hover:bg-[#E3F2FD] transition-colors"
+              className="p-1.5 mr-2 rounded-full text-slate-400 hover:text-primary hover:bg-surface-tint transition-colors"
             >
               <X className="w-4 h-4" />
             </button>
@@ -79,7 +79,7 @@ export default function FatwaSearchBar({ onSearch, isLoading }) {
 
       {/* Suggested Topic Chips */}
       <div className="mt-4">
-        <div className="flex items-center gap-1.5 mb-2 text-xs font-bold text-[#0D47A1]">
+        <div className="flex items-center gap-1.5 mb-2 text-xs font-bold text-primary">
           <span>সাধারণ জিজ্ঞাসা ও বিষয়সমূহ:</span>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -89,7 +89,7 @@ export default function FatwaSearchBar({ onSearch, isLoading }) {
               type="button"
               onClick={() => handleChipClick(suggestion)}
               disabled={isLoading}
-              className="text-xs px-3 py-1.5 rounded-lg bg-[#E3F2FD] hover:bg-[#90CAF9]/40 text-[#0D47A1] border border-[#90CAF9] transition-all duration-200 hover:scale-[1.02] active:scale-98 disabled:opacity-50 cursor-pointer"
+              className="text-xs px-3 py-1.5 rounded-lg bg-surface-tint hover:bg-border-soft/40 text-primary border border-border-soft transition-all duration-200 hover:scale-[1.02] active:scale-98 disabled:opacity-50 cursor-pointer"
             >
               {suggestion}
             </button>

@@ -95,7 +95,7 @@ export default function FatwaAnswerCard({ data, isLoading, error }) {
 
   // 4. Copy to Clipboard Handler
   const handleCopy = () => {
-    const textToCopy = `【ফাতওয়া জিজ্ঞাসা - আস-সালাম আইডিয়াল মাদরাসা】\n\n📌 মূল ফতোয়া:\n${data.summary}\n\n📖 বিস্তারিত ব্যাখ্যা:\n${data.detailedExplanation}\n\n📚 রেফারেন্স / কিতাবের দলীল:\n${
+    const textToCopy = `【ফাতওয়া জিজ্ঞাসা - ${siteConfig.name.bn}】\n\n📌 মূল ফতোয়া:\n${data.summary}\n\n📖 বিস্তারিত ব্যাখ্যা:\n${data.detailedExplanation}\n\n📚 রেফারেন্স / কিতাবের দলীল:\n${
       data.references && data.references.length > 0
         ? data.references.map((r, i) => `${i + 1}. ${r}`).join("\n")
         : "মূল আর্টিকেলে দেখুন"
@@ -110,7 +110,7 @@ export default function FatwaAnswerCard({ data, isLoading, error }) {
   return (
     <div className="w-full max-w-4xl mx-auto mt-8 rounded-3xl bg-white dark:bg-zinc-900 border border-emerald-600/20 dark:border-emerald-600/30 shadow-[0_10px_40px_rgba(4,120,87,0.08)] overflow-hidden transition-all duration-300">
       {/* Card Header */}
-      <div className="bg-gradient-to-r from-emerald-800 to-emerald-700 text-white px-5 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+      <div className="bg-brand-gradient text-white px-5 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-3 shadow-xs">
         <div className="flex items-center gap-2.5">
           <div className="p-1.5 rounded-lg bg-emerald-600/50 border border-emerald-400/30 text-amber-300">
             <ShieldCheck className="w-5 h-5" />
@@ -156,7 +156,7 @@ export default function FatwaAnswerCard({ data, isLoading, error }) {
 
         {/* সারসংক্ষেপ / মূল ফতোয়া (Summary Card) */}
         {data.summary && (
-          <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50/50 dark:from-emerald-950/40 dark:to-teal-950/20 border-l-4 border-emerald-600 dark:border-emerald-500 shadow-2xs">
+          <div className="p-4 sm:p-5 rounded-2xl bg-brand-gradient dark:from-emerald-950/40 dark:to-teal-950/20 border-l-4 border-emerald-600 dark:border-emerald-500 shadow-2xs">
             <div className="flex items-center gap-2 mb-1.5 text-xs font-bold text-emerald-900 dark:text-emerald-300 uppercase tracking-wider">
               <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
               <span>সারসংক্ষেপ / মূল হুকুম</span>

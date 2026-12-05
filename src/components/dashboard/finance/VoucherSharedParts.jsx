@@ -5,7 +5,7 @@ import Image from "next/image";
 import { MdEmail, MdInstallMobile } from "react-icons/md";
 import siteConfig from "@/config/siteConfig";
 
-export const VOUCHER_FONT_FAMILY = '"Bornomala", "Ubuntu Sans", sans-serif';
+export const VOUCHER_FONT_FAMILY = "var(--font-family-bn)";
 
 export function getVoucherPrintFonts() {
   const origin = typeof window !== "undefined" ? window.location.origin : "";
@@ -86,19 +86,19 @@ export function buildVoucherPageStyle({
         height: auto !important;
         min-height: 0 !important;
         overflow: visible !important;
-        background: #ffffff !important;
-        color: #000000 !important;
-        font-family: "Bornomala", "Ubuntu Sans", sans-serif !important;
+        background: var(--color-surface-card) !important;
+        color: var(--color-text-body) !important;
+        font-family: var(--font-family-bn) !important;
       }
 
       .voucher-print-root,
       .voucher-print-root * {
-        font-family: "Bornomala", "Ubuntu Sans", sans-serif !important;
+        font-family: var(--font-family-bn) !important;
       }
 
       .voucher-print-root .font-ubuntu,
       .voucher-print-root .font-mono {
-        font-family: "Ubuntu Sans", "Bornomala", sans-serif !important;
+        font-family: var(--font-family-en) !important;
       }
 
       .voucher-print-root {
@@ -150,11 +150,11 @@ export function VoucherHeader({
   showRightLogo = false,
   showContactRow = false,
   bannerClassName = "w-auto object-fill mx-auto max-h-45",
-  className = "flex items-center justify-between gap-2 border-b-2 border-[#C5A059] pb-2",
+  className = "flex items-center justify-between gap-2 border-b-2 border-gold-accent pb-2",
 }) {
   return (
     <div className={className}>
-      <div className="w-12 h-12 rounded-full overflow-hidden flex-shrink-0 flex items-center justify-center bg-slate-50 border border-[#C5A059]">
+      <div className="w-12 h-12 rounded-full overflow-hidden flex-shrink-0 flex items-center justify-center bg-slate-50 border border-gold-accent">
         <Image
           src={siteConfig.assets.logo}
           alt={`${siteConfig.name.short} Logo`}
@@ -192,7 +192,7 @@ export function VoucherHeader({
       </div>
 
       {showRightLogo && (
-        <div className="w-12 h-12 rounded-full overflow-hidden flex-shrink-0 flex items-center justify-center bg-slate-50 border border-[#C5A059]">
+        <div className="w-12 h-12 rounded-full overflow-hidden flex-shrink-0 flex items-center justify-center bg-slate-50 border border-gold-accent">
           <Image
             src={siteConfig.assets.logo}
             alt={`${siteConfig.name.short} Logo`}

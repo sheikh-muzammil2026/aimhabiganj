@@ -34,7 +34,7 @@ function VoucherSingleHalf({
   const originalTotal = grandTotal + discount;
 
   return (
-    <div className="relative w-full h-full bg-white rounded-lg border-2 border-double border-[#C5A059] p-3 flex flex-col justify-between overflow-hidden shadow-xs text-slate-800 font-sans">
+    <div className="relative w-full h-full bg-white rounded-lg border-2 border-double border-gold-accent p-3 flex flex-col justify-between overflow-hidden shadow-xs text-slate-800 font-sans">
       {/* Background Watermark Logo matching Admit Card */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0 opacity-[0.06]">
         <Image

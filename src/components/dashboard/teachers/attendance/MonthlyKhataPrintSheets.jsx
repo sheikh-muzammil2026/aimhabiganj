@@ -17,11 +17,11 @@ export const KHATA_PRINT_PAGE_STYLE = `
     html, body {
       margin: 0 !important;
       padding: 0 !important;
-      background: #ffffff !important;
-      color: #000000 !important;
+      background: var(--color-surface-card) !important;
+      color: var(--color-text-body) !important;
       -webkit-print-color-adjust: exact !important;
       print-color-adjust: exact !important;
-      font-family: "Bornomala", "Ubuntu Sans", sans-serif !important;
+      font-family: var(--font-family-bn) !important;
     }
     .khata-page {
       width: 285mm !important;
@@ -30,8 +30,8 @@ export const KHATA_PRINT_PAGE_STYLE = `
       padding: 0 !important;
       box-shadow: none !important;
       border: none !important;
-      background: #ffffff !important;
-      color: #000000 !important;
+      background: var(--color-surface-card) !important;
+      color: var(--color-text-body) !important;
       page-break-after: always !important;
       break-after: page !important;
       overflow: hidden !important;
@@ -43,9 +43,9 @@ export const KHATA_PRINT_PAGE_STYLE = `
     .khata-table,
     .khata-table th,
     .khata-table td {
-      border-color: #000000 !important;
-      background: #ffffff !important;
-      color: #000000 !important;
+      border-color: var(--color-text-body) !important;
+      background: var(--color-surface-card) !important;
+      color: var(--color-text-body) !important;
     }
   }
 `;
@@ -85,7 +85,7 @@ function StatusDisplay({ status, leaveAppNo = "", isShort = false }) {
 
   if (s === "PRESENT") {
     return (
-      <span style={{ fontWeight: 700, color: "#000000" }}>
+      <span style={{ fontWeight: 700, color: "var(--color-text-body)" }}>
         {isShort ? "■ উপস্থিত" : "■ উপস্থিত"}
       </span>
     );
@@ -93,7 +93,7 @@ function StatusDisplay({ status, leaveAppNo = "", isShort = false }) {
 
   if (s === "LATE") {
     return (
-      <span style={{ fontWeight: 800, color: "#000000" }}>
+      <span style={{ fontWeight: 800, color: "var(--color-text-body)" }}>
         ▲ বিলম্বিত
       </span>
     );
@@ -101,7 +101,7 @@ function StatusDisplay({ status, leaveAppNo = "", isShort = false }) {
 
   if (s === "LEAVE") {
     return (
-      <span style={{ fontWeight: 700, color: "#000000" }}>
+      <span style={{ fontWeight: 700, color: "var(--color-text-body)" }}>
         ● ছুটি{!isShort && leaveAppNo ? ` (${leaveAppNo})` : ""}
       </span>
     );
@@ -109,7 +109,7 @@ function StatusDisplay({ status, leaveAppNo = "", isShort = false }) {
 
   if (s === "OFF_DAY") {
     return (
-      <span style={{ fontWeight: 700, color: "#000000" }}>
+      <span style={{ fontWeight: 700, color: "var(--color-text-body)" }}>
         — বন্ধ
       </span>
     );
@@ -120,7 +120,7 @@ function StatusDisplay({ status, leaveAppNo = "", isShort = false }) {
       <span
         style={{
           fontWeight: 900,
-          color: "#000000",
+          color: "var(--color-text-body)",
           textDecoration: "underline",
           letterSpacing: "0.1px",
         }}
@@ -132,7 +132,7 @@ function StatusDisplay({ status, leaveAppNo = "", isShort = false }) {
 
   if (s === "OFF") {
     return (
-      <span style={{ fontWeight: 700, color: "#000000" }}>
+      <span style={{ fontWeight: 700, color: "var(--color-text-body)" }}>
         — (শুক্রবার বন্ধ)
       </span>
     );
@@ -151,11 +151,11 @@ function KhataPageHeader({ title, formattedMonth, legendText }) {
         display: "flex",
         justifyContent: "space-between",
         alignItems: "flex-end",
-        borderBottom: "2px solid #000000",
+        borderBottom: "2px solid var(--color-text-body)",
         paddingBottom: "1.5mm",
         marginBottom: "1.5mm",
-        color: "#000000",
-        background: "#ffffff",
+        color: "var(--color-text-body)",
+        background: "var(--color-surface-card)",
       }}
     >
       <div>
@@ -164,7 +164,7 @@ function KhataPageHeader({ title, formattedMonth, legendText }) {
             fontSize: "13px",
             fontWeight: 900,
             lineHeight: 1.15,
-            fontFamily: '"Bornomala", "Ubuntu Sans", sans-serif',
+            fontFamily: "var(--font-family-bn)",
           }}
         >
           {siteConfig.name.bn}
@@ -199,7 +199,7 @@ function KhataPageHeader({ title, formattedMonth, legendText }) {
       >
         <div
           style={{
-            border: "1px solid #000000",
+            border: "1px solid var(--color-text-body)",
             padding: "1px 5px",
             display: "inline-block",
           }}
@@ -236,12 +236,12 @@ export function NonResidentialKhataReport({ teachers = [], monthStr = "" }) {
   }
 
   const baseCell = {
-    border: "1px solid #000000",
+    border: "1px solid var(--color-text-body)",
     padding: "0.5px 2px",
     textAlign: "center",
     verticalAlign: "middle",
-    color: "#000000",
-    background: "#ffffff",
+    color: "var(--color-text-body)",
+    background: "var(--color-surface-card)",
     fontSize: "9px",
     lineHeight: 1.05,
     height: "4.55mm",
@@ -266,13 +266,13 @@ export function NonResidentialKhataReport({ teachers = [], monthStr = "" }) {
     <th
       colSpan={6}
       style={{
-        border: "1px solid #000000",
-        borderLeft: isRightHalf ? "2px solid #000000" : "2px solid #000000",
+        border: "1px solid var(--color-text-body)",
+        borderLeft: isRightHalf ? "2px solid var(--color-text-body)" : "2px solid var(--color-text-body)",
         padding: "1.5px 4px",
         textAlign: "left",
         verticalAlign: "middle",
-        color: "#000000",
-        background: "#ffffff",
+        color: "var(--color-text-body)",
+        background: "var(--color-surface-card)",
         fontSize: "9px",
         lineHeight: 1.15,
         height: "6.5mm",
@@ -295,7 +295,7 @@ export function NonResidentialKhataReport({ teachers = [], monthStr = "" }) {
           </span>
           <span
             style={{
-              fontFamily: '"Ubuntu Sans", sans-serif',
+              fontFamily: "var(--font-family-en)",
               fontWeight: 700,
               fontSize: "8.5px",
             }}
@@ -325,7 +325,7 @@ export function NonResidentialKhataReport({ teachers = [], monthStr = "" }) {
     <>
       <th
         key={`${prefix}-in`}
-        style={{ ...thCell, width: "16mm", borderLeft: "2px solid #000000" }}
+        style={{ ...thCell, width: "16mm", borderLeft: "2px solid var(--color-text-body)" }}
       >
         আগমন
       </th>
@@ -351,7 +351,7 @@ export function NonResidentialKhataReport({ teachers = [], monthStr = "" }) {
     if (!teacher) {
       return (
         <>
-          <td key={`${keyPrefix}-1`} style={{ ...baseCell, borderLeft: "2px solid #000000" }} />
+          <td key={`${keyPrefix}-1`} style={{ ...baseCell, borderLeft: "2px solid var(--color-text-body)" }} />
           <td key={`${keyPrefix}-2`} style={baseCell} />
           <td key={`${keyPrefix}-3`} style={baseCell} />
           <td key={`${keyPrefix}-4`} style={baseCell} />
@@ -365,7 +365,7 @@ export function NonResidentialKhataReport({ teachers = [], monthStr = "" }) {
     if (!rec || rec.status === "FUTURE") {
       return (
         <>
-          <td key={`${keyPrefix}-1`} style={{ ...baseCell, borderLeft: "2px solid #000000" }} />
+          <td key={`${keyPrefix}-1`} style={{ ...baseCell, borderLeft: "2px solid var(--color-text-body)" }} />
           <td key={`${keyPrefix}-2`} style={baseCell} />
           <td key={`${keyPrefix}-3`} style={baseCell} />
           <td key={`${keyPrefix}-4`} style={baseCell} />
@@ -382,7 +382,7 @@ export function NonResidentialKhataReport({ teachers = [], monthStr = "" }) {
 
     const absentCellEmphasis = isAbsent
       ? {
-          border: "2px solid #000000",
+          border: "2px solid var(--color-text-body)",
           fontWeight: 900,
         }
       : {};
@@ -414,7 +414,7 @@ export function NonResidentialKhataReport({ teachers = [], monthStr = "" }) {
           key={`${keyPrefix}-in`}
           style={{
             ...baseCell,
-            borderLeft: "2px solid #000000",
+            borderLeft: "2px solid var(--color-text-body)",
             fontFamily: rec.checkInTime
               ? '"Ubuntu Sans", sans-serif'
               : '"Bornomala", sans-serif',
@@ -444,7 +444,7 @@ export function NonResidentialKhataReport({ teachers = [], monthStr = "" }) {
           key={`${keyPrefix}-out`}
           style={{
             ...baseCell,
-            fontFamily: '"Ubuntu Sans", sans-serif',
+            fontFamily: "var(--font-family-en)",
             fontSize: "8.5px",
             fontWeight: rec.checkOutStatus === "Early" ? 900 : 600,
           }}
@@ -505,16 +505,16 @@ export function NonResidentialKhataReport({ teachers = [], monthStr = "" }) {
       <td
         colSpan={6}
         style={{
-          border: "1px solid #000000",
-          borderLeft: "2px solid #000000",
-          borderTop: "2px solid #000000",
+          border: "1px solid var(--color-text-body)",
+          borderLeft: "2px solid var(--color-text-body)",
+          borderTop: "2px solid var(--color-text-body)",
           padding: "1.5px 4px",
           textAlign: "left",
           verticalAlign: "middle",
           fontSize: "8.5px",
           fontWeight: 700,
-          color: "#000000",
-          background: "#ffffff",
+          color: "var(--color-text-body)",
+          background: "var(--color-surface-card)",
           height: "6mm",
         }}
       >
@@ -535,7 +535,7 @@ export function NonResidentialKhataReport({ teachers = [], monthStr = "" }) {
             <span
               style={{
                 fontWeight: 900,
-                border: "1.5px solid #000000",
+                border: "1.5px solid var(--color-text-body)",
                 padding: "0 3px",
               }}
             >
@@ -565,7 +565,7 @@ export function NonResidentialKhataReport({ teachers = [], monthStr = "" }) {
   };
 
   return (
-    <div style={{ background: "#ffffff", color: "#000000" }}>
+    <div style={{ background: "var(--color-surface-card)", color: "var(--color-text-body)" }}>
       {pairs.map(([teacher1, teacher2], pageIdx) => {
         const dayMap1 = teacher1 ? buildDayMap(teacher1.days) : new Map();
         const dayMap2 = teacher2 ? buildDayMap(teacher2.days) : new Map();
@@ -579,14 +579,14 @@ export function NonResidentialKhataReport({ teachers = [], monthStr = "" }) {
               height: "196mm",
               margin: "0 auto 14px auto",
               padding: "2mm",
-              background: "#ffffff",
-              color: "#000000",
-              border: "1px solid #000000",
+              background: "var(--color-surface-card)",
+              color: "var(--color-text-body)",
+              border: "1px solid var(--color-text-body)",
               display: "flex",
               flexDirection: "column",
               justifyContent: "space-between",
               boxSizing: "border-box",
-              fontFamily: '"Bornomala", "Ubuntu Sans", sans-serif',
+              fontFamily: "var(--font-family-bn)",
             }}
           >
             <div>
@@ -668,7 +668,7 @@ export function NonResidentialKhataReport({ teachers = [], monthStr = "" }) {
                     <td
                       style={{
                         ...baseCell,
-                        borderTop: "2px solid #000000",
+                        borderTop: "2px solid var(--color-text-body)",
                         fontWeight: 900,
                         fontSize: "9px",
                         height: "6mm",
@@ -692,7 +692,7 @@ export function NonResidentialKhataReport({ teachers = [], monthStr = "" }) {
                 paddingTop: "4mm",
                 fontSize: "9px",
                 fontWeight: 800,
-                color: "#000000",
+                color: "var(--color-text-body)",
               }}
             >
               <div />
@@ -703,10 +703,10 @@ export function NonResidentialKhataReport({ teachers = [], monthStr = "" }) {
                   paddingRight: "4mm",
                 }}
               >
-                <span style={{ borderTop: "1px solid #000000", paddingTop: "1mm", minWidth: "38mm", textAlign: "center" }}>
+                <span style={{ borderTop: "1px solid var(--color-text-body)", paddingTop: "1mm", minWidth: "38mm", textAlign: "center" }}>
                   শিক্ষকের স্বাক্ষর
                 </span>
-                <span style={{ borderTop: "1px solid #000000", paddingTop: "1mm", minWidth: "38mm", textAlign: "center" }}>
+                <span style={{ borderTop: "1px solid var(--color-text-body)", paddingTop: "1mm", minWidth: "38mm", textAlign: "center" }}>
                   {siteConfig.roles.principal}
                 </span>
               </div>
@@ -717,10 +717,10 @@ export function NonResidentialKhataReport({ teachers = [], monthStr = "" }) {
                   paddingLeft: "4mm",
                 }}
               >
-                <span style={{ borderTop: "1px solid #000000", paddingTop: "1mm", minWidth: "38mm", textAlign: "center" }}>
+                <span style={{ borderTop: "1px solid var(--color-text-body)", paddingTop: "1mm", minWidth: "38mm", textAlign: "center" }}>
                   শিক্ষকের স্বাক্ষর
                 </span>
-                <span style={{ borderTop: "1px solid #000000", paddingTop: "1mm", minWidth: "38mm", textAlign: "center" }}>
+                <span style={{ borderTop: "1px solid var(--color-text-body)", paddingTop: "1mm", minWidth: "38mm", textAlign: "center" }}>
                   {siteConfig.roles.principal}
                 </span>
               </div>
@@ -755,12 +755,12 @@ export function ResidentialKhataReport({ teachers = [], monthStr = "" }) {
   }
 
   const baseCell = {
-    border: "1px solid #000000",
+    border: "1px solid var(--color-text-body)",
     padding: "0.5px 2px",
     textAlign: "center",
     verticalAlign: "middle",
-    color: "#000000",
-    background: "#ffffff",
+    color: "var(--color-text-body)",
+    background: "var(--color-surface-card)",
     fontSize: "9px",
     lineHeight: 1.05,
     height: "4.4mm",
@@ -782,7 +782,7 @@ export function ResidentialKhataReport({ teachers = [], monthStr = "" }) {
   };
 
   const renderShiftCells = (shiftObj, dayRec, includeReason, isGroupStart) => {
-    const startBorder = isGroupStart ? { borderLeft: "2px solid #000000" } : {};
+    const startBorder = isGroupStart ? { borderLeft: "2px solid var(--color-text-body)" } : {};
 
     if (!dayRec || dayRec.status === "FUTURE") {
       return (
@@ -851,7 +851,7 @@ export function ResidentialKhataReport({ teachers = [], monthStr = "" }) {
         <td
           style={{
             ...baseCell,
-            fontFamily: '"Ubuntu Sans", sans-serif',
+            fontFamily: "var(--font-family-en)",
             fontSize: "8.5px",
             fontWeight: shiftObj?.checkOutStatus === "Early" ? 900 : 600,
           }}
@@ -864,7 +864,7 @@ export function ResidentialKhataReport({ teachers = [], monthStr = "" }) {
             ...baseCell,
             fontSize: "8.5px",
             ...(isAbsent
-              ? { border: "2px solid #000000", fontWeight: 900 }
+              ? { border: "2px solid var(--color-text-body)", fontWeight: 900 }
               : {}),
           }}
         >
@@ -879,7 +879,7 @@ export function ResidentialKhataReport({ teachers = [], monthStr = "" }) {
   };
 
   return (
-    <div style={{ background: "#ffffff", color: "#000000" }}>
+    <div style={{ background: "var(--color-surface-card)", color: "var(--color-text-body)" }}>
       {teachers.map((teacher, pageIdx) => {
         const dayMap = buildDayMap(teacher.days);
         const sum = teacher.summary || {};
@@ -893,14 +893,14 @@ export function ResidentialKhataReport({ teachers = [], monthStr = "" }) {
               height: "196mm",
               margin: "0 auto 14px auto",
               padding: "2mm",
-              background: "#ffffff",
-              color: "#000000",
-              border: "1px solid #000000",
+              background: "var(--color-surface-card)",
+              color: "var(--color-text-body)",
+              border: "1px solid var(--color-text-body)",
               display: "flex",
               flexDirection: "column",
               justifyContent: "space-between",
               boxSizing: "border-box",
-              fontFamily: '"Bornomala", "Ubuntu Sans", sans-serif',
+              fontFamily: "var(--font-family-bn)",
             }}
           >
             <div>
@@ -916,13 +916,13 @@ export function ResidentialKhataReport({ teachers = [], monthStr = "" }) {
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "center",
-                  border: "1.5px solid #000000",
+                  border: "1.5px solid var(--color-text-body)",
                   padding: "1.2mm 3mm",
                   marginBottom: "1.5mm",
                   fontSize: "9.5px",
                   fontWeight: 700,
-                  background: "#ffffff",
-                  color: "#000000",
+                  background: "var(--color-surface-card)",
+                  color: "var(--color-text-body)",
                 }}
               >
                 <span>
@@ -937,7 +937,7 @@ export function ResidentialKhataReport({ teachers = [], monthStr = "" }) {
                     {teacher.designation || teacher.podobi}
                   </strong>
                 </span>
-                <span style={{ fontFamily: '"Ubuntu Sans", sans-serif' }}>
+                <span style={{ fontFamily: "var(--font-family-en)" }}>
                   আইডি: <strong style={{ fontWeight: 900 }}>{teacher.teacherId}</strong>
                 </span>
                 <span>
@@ -969,7 +969,7 @@ export function ResidentialKhataReport({ teachers = [], monthStr = "" }) {
                       colSpan={4}
                       style={{
                         ...thCell,
-                        borderLeft: "2px solid #000000",
+                        borderLeft: "2px solid var(--color-text-body)",
                         fontSize: "9px",
                       }}
                     >
@@ -979,7 +979,7 @@ export function ResidentialKhataReport({ teachers = [], monthStr = "" }) {
                       colSpan={3}
                       style={{
                         ...thCell,
-                        borderLeft: "2px solid #000000",
+                        borderLeft: "2px solid var(--color-text-body)",
                         fontSize: "9px",
                       }}
                     >
@@ -989,7 +989,7 @@ export function ResidentialKhataReport({ teachers = [], monthStr = "" }) {
                       colSpan={4}
                       style={{
                         ...thCell,
-                        borderLeft: "2px solid #000000",
+                        borderLeft: "2px solid var(--color-text-body)",
                         fontSize: "9px",
                       }}
                     >
@@ -1000,7 +1000,7 @@ export function ResidentialKhataReport({ teachers = [], monthStr = "" }) {
                       style={{
                         ...thCell,
                         width: "40mm",
-                        borderLeft: "2px solid #000000",
+                        borderLeft: "2px solid var(--color-text-body)",
                         fontSize: "9px",
                       }}
                     >
@@ -1010,7 +1010,7 @@ export function ResidentialKhataReport({ teachers = [], monthStr = "" }) {
 
                   <tr>
                     {/* Group 1: Morning (84mm) */}
-                    <th style={{ ...thCell, width: "16mm", borderLeft: "2px solid #000000" }}>
+                    <th style={{ ...thCell, width: "16mm", borderLeft: "2px solid var(--color-text-body)" }}>
                       আগমন
                     </th>
                     <th style={{ ...thCell, width: "24mm" }}>বিলম্বের কারণ</th>
@@ -1018,14 +1018,14 @@ export function ResidentialKhataReport({ teachers = [], monthStr = "" }) {
                     <th style={{ ...thCell, width: "28mm" }}>অবস্থা</th>
 
                     {/* Group 2: Noon (68mm) */}
-                    <th style={{ ...thCell, width: "18mm", borderLeft: "2px solid #000000" }}>
+                    <th style={{ ...thCell, width: "18mm", borderLeft: "2px solid var(--color-text-body)" }}>
                       আগমন
                     </th>
                     <th style={{ ...thCell, width: "18mm" }}>প্রস্থান</th>
                     <th style={{ ...thCell, width: "32mm" }}>অবস্থা</th>
 
                     {/* Group 3: Evening (84mm) */}
-                    <th style={{ ...thCell, width: "16mm", borderLeft: "2px solid #000000" }}>
+                    <th style={{ ...thCell, width: "16mm", borderLeft: "2px solid var(--color-text-body)" }}>
                       আগমন
                     </th>
                     <th style={{ ...thCell, width: "24mm" }}>বিলম্বের কারণ</th>
@@ -1078,7 +1078,7 @@ export function ResidentialKhataReport({ teachers = [], monthStr = "" }) {
                             colSpan={3}
                             style={{
                               ...baseCell,
-                              borderLeft: "2px solid #000000",
+                              borderLeft: "2px solid var(--color-text-body)",
                               fontWeight: 800,
                               fontSize: "8.5px",
                               letterSpacing: "0.2px",
@@ -1097,7 +1097,7 @@ export function ResidentialKhataReport({ teachers = [], monthStr = "" }) {
                         <td
                           style={{
                             ...baseCell,
-                            borderLeft: "2px solid #000000",
+                            borderLeft: "2px solid var(--color-text-body)",
                             textAlign: "left",
                             padding: "0.5px 3px",
                             fontSize: "8.5px",
@@ -1119,7 +1119,7 @@ export function ResidentialKhataReport({ teachers = [], monthStr = "" }) {
                     <td
                       style={{
                         ...baseCell,
-                        borderTop: "2px solid #000000",
+                        borderTop: "2px solid var(--color-text-body)",
                         fontWeight: 900,
                         fontSize: "9px",
                         height: "6mm",
@@ -1130,14 +1130,14 @@ export function ResidentialKhataReport({ teachers = [], monthStr = "" }) {
                     <td
                       colSpan={12}
                       style={{
-                        border: "1px solid #000000",
-                        borderLeft: "2px solid #000000",
-                        borderTop: "2px solid #000000",
+                        border: "1px solid var(--color-text-body)",
+                        borderLeft: "2px solid var(--color-text-body)",
+                        borderTop: "2px solid var(--color-text-body)",
                         padding: "1.5px 6px",
                         fontSize: "9px",
                         fontWeight: 700,
-                        color: "#000000",
-                        background: "#ffffff",
+                        color: "var(--color-text-body)",
+                        background: "var(--color-surface-card)",
                         height: "6mm",
                       }}
                     >
@@ -1164,7 +1164,7 @@ export function ResidentialKhataReport({ teachers = [], monthStr = "" }) {
                         <span
                           style={{
                             fontWeight: 900,
-                            border: "2px solid #000000",
+                            border: "2px solid var(--color-text-body)",
                             padding: "0 5px",
                           }}
                         >
@@ -1191,12 +1191,12 @@ export function ResidentialKhataReport({ teachers = [], monthStr = "" }) {
                 paddingRight: "10mm",
                 fontSize: "9px",
                 fontWeight: 800,
-                color: "#000000",
+                color: "var(--color-text-body)",
               }}
             >
               <span
                 style={{
-                  borderTop: "1px solid #000000",
+                  borderTop: "1px solid var(--color-text-body)",
                   paddingTop: "1mm",
                   minWidth: "48mm",
                   textAlign: "center",
@@ -1206,7 +1206,7 @@ export function ResidentialKhataReport({ teachers = [], monthStr = "" }) {
               </span>
               <span
                 style={{
-                  borderTop: "1px solid #000000",
+                  borderTop: "1px solid var(--color-text-body)",
                   paddingTop: "1mm",
                   minWidth: "48mm",
                   textAlign: "center",
@@ -1216,7 +1216,7 @@ export function ResidentialKhataReport({ teachers = [], monthStr = "" }) {
               </span>
               <span
                 style={{
-                  borderTop: "1px solid #000000",
+                  borderTop: "1px solid var(--color-text-body)",
                   paddingTop: "1mm",
                   minWidth: "48mm",
                   textAlign: "center",

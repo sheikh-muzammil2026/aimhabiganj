@@ -1,5 +1,6 @@
 "use client";
 
+import { serverRequest } from "@/lib/serverActionClient";
 import React, { useState } from "react";
 import { toast } from "react-toastify";
 import {
@@ -82,7 +83,7 @@ export default function PreviousDayAbsenceModal({
 
     try {
       setSubmitting(true);
-      const res = await fetch(`${API_BASE}/api/attendance/resolve-absence`, {
+      const res = await serverRequest(`${API_BASE}/api/attendance/resolve-absence`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -127,14 +128,14 @@ export default function PreviousDayAbsenceModal({
       aria-modal="true"
       aria-labelledby="absence-lock-modal-title"
     >
-      <div className="bg-white rounded-2xl w-full max-w-lg border-2 border-[#0D47A1] shadow-2xl overflow-hidden">
+      <div className="bg-white rounded-2xl w-full max-w-lg border-2 border-primary shadow-2xl overflow-hidden">
         {/* Blocking Header (No Close Button — Must Resolve to Unlock) */}
-        <div className="px-5 py-4 bg-gradient-to-r from-[#0D47A1] to-[#1565C0] text-white flex items-start gap-3">
-          <div className="p-2.5 rounded-xl bg-white/15 border border-[#90CAF9]/40 shrink-0 mt-0.5">
+        <div className="px-5 py-4 bg-gradient-to-r from-primary to-accent-hover text-white flex items-start gap-3">
+          <div className="p-2.5 rounded-xl bg-white/15 border border-border-soft/40 shrink-0 mt-0.5">
             <Lock className="w-5 h-5 text-white" />
           </div>
           <div>
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#E3F2FD]">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-surface-tint">
               <ShieldAlert className="w-3.5 h-3.5" />
               <span>
                 {isEn
@@ -150,7 +151,7 @@ export default function PreviousDayAbsenceModal({
                 ? "Previous Working Day Absence Resolution"
                 : "পূর্ববর্তী কার্যদিবসের অনুপস্থিতির তথ্য দিন"}
             </h2>
-            <p className="text-xs text-[#E3F2FD]/90 mt-1">
+            <p className="text-xs text-surface-tint/90 mt-1">
               {isEn
                 ? "Today's check-in is locked until you submit your leave application details for the missed working day(s) below."
                 : "নিম্নোক্ত অনুপস্থিত কার্যদিবসগুলোর ছুটির আবেদন তথ্য জমা না দেওয়া পর্যন্ত আজকের হাজিরা প্রদান করা যাবে না।"}
@@ -161,13 +162,13 @@ export default function PreviousDayAbsenceModal({
         {/* Body & Form */}
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           {/* Absent Dates Display */}
-          <div className="p-3.5 rounded-xl bg-[#E3F2FD] border border-[#90CAF9] space-y-2">
-            <div className="flex items-center justify-between text-xs font-black text-[#0D47A1]">
+          <div className="p-3.5 rounded-xl bg-surface-tint border border-border-soft space-y-2">
+            <div className="flex items-center justify-between text-xs font-black text-primary">
               <span className="inline-flex items-center gap-1.5">
                 <CalendarX2 className="w-4 h-4 text-rose-700" />
                 {isEn ? "Unresolved Absent Date(s):" : "অনুপস্থিত তারিখসমূহ:"}
               </span>
-              <span className="px-2 py-0.5 rounded-md bg-[#0D47A1] text-white font-bold">
+              <span className="px-2 py-0.5 rounded-md bg-primary text-white font-bold">
                 {isEn
                   ? `${missingCount} day(s)`
                   : `মোট ${toBengaliNumber(missingCount)} দিন`}
@@ -191,10 +192,10 @@ export default function PreviousDayAbsenceModal({
           <div>
             <label
               htmlFor="resolve-app-no"
-              className="block text-xs font-black text-[#0D47A1] mb-1"
+              className="block text-xs font-black text-primary mb-1"
             >
               <span className="inline-flex items-center gap-1">
-                <FileText className="w-3.5 h-3.5 text-[#2196F3]" />
+                <FileText className="w-3.5 h-3.5 text-accent" />
                 {isEn
                   ? "Leave Application No. *"
                   : "ছুটির আবেদন নং (Leave Application No.) *"}
@@ -223,7 +224,7 @@ export default function PreviousDayAbsenceModal({
             <div>
               <label
                 htmlFor="resolve-approved-days"
-                className="block text-xs font-black text-[#0D47A1] mb-1"
+                className="block text-xs font-black text-primary mb-1"
               >
                 {isEn
                   ? "Approved Leave Days (LEAVE) *"
@@ -267,7 +268,7 @@ export default function PreviousDayAbsenceModal({
           <div
             className={`px-3 py-2 rounded-lg text-xs font-bold flex items-center justify-between border ${
               sumMatches
-                ? "bg-[#E3F2FD]/70 border-[#90CAF9] text-[#0D47A1]"
+                ? "bg-surface-tint/70 border-border-soft text-primary"
                 : "bg-rose-50 border-rose-400 text-rose-800"
             }`}
           >
@@ -286,7 +287,7 @@ export default function PreviousDayAbsenceModal({
           <div>
             <label
               htmlFor="resolve-remarks"
-              className="block text-xs font-bold text-[#0D47A1] mb-1"
+              className="block text-xs font-bold text-primary mb-1"
             >
               {isEn ? "Short Note / Reason (Optional)" : "সংক্ষিপ্ত মন্তব্য / কারণ (ঐচ্ছিক)"}
             </label>

@@ -19,24 +19,24 @@ export default function Features({ data }) {
     <div className="site-container">
       <div className="text-center mb-12">
         <h2 className="heading-primary flex items-center justify-center gap-3">
-          <span className="hidden sm:inline text-[#2196F3]">❖</span>
+          <span className="hidden sm:inline text-accent">❖</span>
           {featureData.title}
-          <span className="hidden sm:inline text-[#2196F3]">❖</span>
+          <span className="hidden sm:inline text-accent">❖</span>
         </h2>
-        <p className="text-sm text-[#1E293B] mt-2">{featureData.subtitle}</p>
-        <div className="w-24 h-1 bg-[#2196F3] mx-auto mt-4 rounded-full relative">
-          <div className="absolute -top-1 left-1/2 transform -translate-x-1/2 w-3 h-3 bg-[#0D47A1] rotate-45 border border-[#90CAF9]"></div>
+        <p className="text-sm text-text-body mt-2">{featureData.subtitle}</p>
+        <div className="w-24 h-1 bg-accent mx-auto mt-4 rounded-full relative">
+          <div className="absolute -top-1 left-1/2 transform -translate-x-1/2 w-3 h-3 bg-primary rotate-45 border border-border-soft"></div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         {featureData.items?.map((item, index) => (
-          <div key={item.id || index} className="bg-white border border-[#90CAF9] border-t-4 border-t-[#2196F3] rounded-2xl p-6 shadow-md hover:shadow-xl transition-all duration-300">
-            <div className="text-4xl mb-4 bg-[#E3F2FD] w-14 h-14 rounded-full flex items-center justify-center border border-[#90CAF9]">
+          <div key={item.id || index} className="bg-white border border-border-soft border-t-4 border-t-accent rounded-2xl p-6 shadow-md hover:shadow-xl transition-all duration-300">
+            <div className="text-4xl mb-4 bg-surface-tint w-14 h-14 rounded-full flex items-center justify-center border border-border-soft">
               {item.icon}
             </div>
-            <h4 className="text-lg font-bold text-[#0D47A1] mb-2">{item.title}</h4>
-            <p className="text-sm text-[#1E293B] leading-relaxed text-justify">{item.desc}</p>
+            <h4 className="text-lg font-bold text-primary mb-2">{item.title}</h4>
+            <p className="text-sm text-text-body leading-relaxed text-justify">{item.desc}</p>
           </div>
         ))}
       </div>

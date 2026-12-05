@@ -21,7 +21,7 @@ export default function PrintSignatures({
         <div className="text-center flex flex-col items-center">
           <div className="relative w-28 sm:w-36 h-10 flex items-end justify-center mb-1">
             <Image
-              src={controllerSignatureSrc || "/anarul.png"}
+              src={controllerSignatureSrc || siteConfig.assets.controllerSignature}
               alt="Exam Controller Signature"
               width={90}
               height={34}
@@ -38,7 +38,7 @@ export default function PrintSignatures({
         <div className="text-center flex flex-col items-center">
           <div className="relative w-28 sm:w-36 h-10 flex items-end justify-center mb-1">
             <Image
-              src={principalSignatureSrc || "/principle's_signature.jpg"}
+              src={principalSignatureSrc || siteConfig.assets.principalSignature}
               alt="Principal Signature"
               width={90}
               height={34}
@@ -65,7 +65,7 @@ export default function PrintSignatures({
       <div className="text-center flex flex-col items-center print:mt-auto relative">
         <div className="relative w-28 h-5">
           <Image
-            src={controllerSignatureSrc || "/anarul.png"}
+            src={controllerSignatureSrc || siteConfig.assets.controllerSignature}
             alt="Controller Signature"
             width={100}
             height={40}
@@ -83,7 +83,7 @@ export default function PrintSignatures({
       <div className="text-center flex flex-col items-center">
         <div className="relative w-28 h-5 print:mt-auto relative">
           <Image
-            src={principalSignatureSrc || "/principle's_signature.jpg"}
+            src={principalSignatureSrc || siteConfig.assets.principalSignature}
             alt="Principal Signature"
             width={100}
             height={40}

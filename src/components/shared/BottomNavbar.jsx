@@ -194,7 +194,7 @@ export default function BottomNavbar() {
     {
       name: t("menu.fatwa"),
       href: "/fatwa",
-      icon: <BookOpen className="w-4 h-4 text-[#2196F3]" />,
+      icon: <BookOpen className="w-4 h-4 text-accent" />,
     },
     {
       name: t("menu.contact"),
@@ -242,7 +242,7 @@ export default function BottomNavbar() {
   return (
     <>
       {/* ১. মূল বটম নেভিগেশন বার (মোবাইল ভিউ) */}
-      <div className="fixed bottom-0 left-0 right-0 z-[70] bg-[#0D47A1] border-t border-[#90CAF9]/40 shadow-xl rounded-t-xl md:hidden pb-safe print:hidden transition-colors duration-300 text-white">
+      <div className="fixed bottom-0 left-0 right-0 z-[70] bg-primary border-t border-border-soft/40 shadow-xl rounded-t-xl md:hidden pb-safe print:hidden transition-colors duration-300 text-white">
         <div className="flex justify-around items-center h-16 px-2">
           {primaryItems.map((item, idx) => {
             const isActive = pathname === item.href;
@@ -254,15 +254,15 @@ export default function BottomNavbar() {
                 onClick={(e) => handleSubmenuClick(e, item.href)}
                 className={`flex flex-col items-center justify-center flex-1 h-full transition-all duration-300 relative group ${isActive
                   ? "text-white font-bold"
-                  : "text-[#E3F2FD]/70 hover:text-white"
+                  : "text-surface-tint/70 hover:text-white"
                   }`}
               >
                 {isActive && (
-                  <span className="absolute top-0 w-8 h-1 bg-[#2196F3] rounded-full shadow-[0_2px_10px_rgba(33,150,243,0.6)]" />
+                  <span className="absolute top-0 w-8 h-1 bg-accent rounded-full shadow-[0_2px_10px_rgba(33,150,243,0.6)]" />
                 )}
                 <div
                   className={`transition-transform duration-300 ${isActive
-                    ? "text-[#2196F3] scale-110 drop-shadow-[0_2px_6px_rgba(33,150,243,0.4)]"
+                    ? "text-accent scale-110 drop-shadow-[0_2px_6px_rgba(33,150,243,0.4)]"
                     : "group-hover:scale-105"
                     }`}
                 >
@@ -280,16 +280,16 @@ export default function BottomNavbar() {
             onClick={() => setIsMenuOpen(!isMenuOpen)}
             className={`flex flex-col items-center justify-center flex-1 h-full transition-all duration-300 relative group cursor-pointer ${isMenuOpen
               ? "text-white font-bold"
-              : "text-[#E3F2FD]/70 hover:text-white"
+              : "text-surface-tint/70 hover:text-white"
               }`}
           >
             {isMenuOpen && (
-              <span className="absolute top-0 w-8 h-1 bg-[#2196F3] rounded-full" />
+              <span className="absolute top-0 w-8 h-1 bg-accent rounded-full" />
             )}
             <div
               className={`p-1.5 rounded-xl transition-all duration-300 ${isMenuOpen
-                ? "bg-[#2196F3] text-white rotate-90"
-                : "bg-white/10 text-white border border-[#90CAF9]/30 hover:bg-white/20"
+                ? "bg-accent text-white rotate-90"
+                : "bg-white/10 text-white border border-border-soft/30 hover:bg-white/20"
                 }`}
             >
               {isMenuOpen ? (
@@ -315,17 +315,17 @@ export default function BottomNavbar() {
             className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-xs md:hidden transition-all duration-300"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="w-16 h-1.5 bg-[#90CAF9] rounded-full mx-auto mb-4" />
+            <div className="w-16 h-1.5 bg-border-soft rounded-full mx-auto mb-4" />
 
             {/* লগইন থাকলে ইউজার ইনফো ও লগআউট বাটন */}
             {isLoggedIn && (
-              <div className="bg-[#0D47A1] border border-[#90CAF9]/40 text-white p-3.5 rounded-xl mb-4 flex items-center justify-between shadow-md">
+              <div className="bg-primary border border-border-soft/40 text-white p-3.5 rounded-xl mb-4 flex items-center justify-between shadow-md">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-full bg-[#2196F3] text-white font-bold flex items-center justify-center text-sm shadow-sm">
+                  <div className="w-9 h-9 rounded-full bg-accent text-white font-bold flex items-center justify-center text-sm shadow-sm">
                     {userRole ? userRole[0].toUpperCase() : "U"}
                   </div>
                   <div>
-                    <p className="text-xs text-[#90CAF9] capitalize font-medium">
+                    <p className="text-xs text-border-soft capitalize font-medium">
                       {userRole || "User"}
                     </p>
                     <p className="text-sm font-semibold truncate max-w-[150px]">
@@ -344,9 +344,9 @@ export default function BottomNavbar() {
               </div>
             )}
 
-            <div className="flex items-center justify-center gap-2 mb-4 border-b border-[#90CAF9]/40 pb-3">
-              <School className="w-5 h-5 text-[#2196F3]" />
-              <h3 className="text-center font-bold text-[#0D47A1] text-base">
+            <div className="flex items-center justify-center gap-2 mb-4 border-b border-border-soft/40 pb-3">
+              <School className="w-5 h-5 text-accent" />
+              <h3 className="text-center font-bold text-primary text-base">
                 {t("menu.menu_title")}
               </h3>
             </div>
@@ -359,7 +359,7 @@ export default function BottomNavbar() {
                 return (
                   <div
                     key={idx}
-                    className="bg-white rounded-xl border border-[#90CAF9] shadow-xs overflow-hidden transition-all"
+                    className="bg-white rounded-xl border border-border-soft shadow-xs overflow-hidden transition-all"
                   >
                     {hasDropdown ? (
                       <div>
@@ -367,15 +367,15 @@ export default function BottomNavbar() {
                           type="button"
                           onClick={() => toggleDropdown(idx)}
                           className={`w-full flex justify-between items-center p-3.5 text-left font-medium transition-colors cursor-pointer ${isDropdownOpen
-                            ? "bg-[#E3F2FD] text-[#0D47A1]"
-                            : "text-[#1E293B] hover:bg-[#E3F2FD]/50 hover:text-[#0D47A1]"
+                            ? "bg-surface-tint text-primary"
+                            : "text-text-body hover:bg-surface-tint/50 hover:text-primary"
                             }`}
                         >
                           <div className="flex items-center gap-3">
                             <div
                               className={`p-1.5 rounded-lg ${isDropdownOpen
-                                ? "bg-[#2196F3] text-white"
-                                : "bg-[#E3F2FD] text-[#0D47A1] border border-[#90CAF9]/40"
+                                ? "bg-accent text-white"
+                                : "bg-surface-tint text-primary border border-border-soft/40"
                                 }`}
                             >
                               {item.icon}
@@ -385,13 +385,13 @@ export default function BottomNavbar() {
                             </span>
                           </div>
                           <ChevronRight
-                            className={`w-4 h-4 text-[#90CAF9] transition-transform duration-300 ${isDropdownOpen ? "rotate-90 text-[#2196F3]" : ""
+                            className={`w-4 h-4 text-border-soft transition-transform duration-300 ${isDropdownOpen ? "rotate-90 text-accent" : ""
                               }`}
                           />
                         </button>
 
                         {isDropdownOpen && (
-                          <div className="bg-[#E3F2FD]/40 border-t border-[#90CAF9]/40 divide-y divide-[#90CAF9]/30">
+                          <div className="bg-surface-tint/40 border-t border-border-soft/40 divide-y divide-border-soft/30">
                             {item.dropdown.map((subItem, subIdx) => (
                               <Link
                                 key={subIdx}
@@ -399,9 +399,9 @@ export default function BottomNavbar() {
                                 onClick={(e) =>
                                   handleSubmenuClick(e, subItem.href)
                                 }
-                                className="flex items-center gap-2.5 p-3.5 pl-12 text-xs font-medium text-[#1E293B] hover:text-[#0D47A1] hover:bg-white/80 transition-colors"
+                                className="flex items-center gap-2.5 p-3.5 pl-12 text-xs font-medium text-text-body hover:text-primary hover:bg-white/80 transition-colors"
                               >
-                                <span className="w-1.5 h-1.5 rotate-45 bg-[#2196F3]" />
+                                <span className="w-1.5 h-1.5 rotate-45 bg-accent" />
                                 <span>{subItem.name}</span>
                               </Link>
                             ))}
@@ -412,9 +412,9 @@ export default function BottomNavbar() {
                       <Link
                         href={item.href || "#"}
                         onClick={(e) => handleSubmenuClick(e, item.href)}
-                        className="flex items-center gap-3 p-3.5 text-sm font-semibold text-[#1E293B] hover:bg-[#E3F2FD]/60 hover:text-[#0D47A1] transition-colors"
+                        className="flex items-center gap-3 p-3.5 text-sm font-semibold text-text-body hover:bg-surface-tint/60 hover:text-primary transition-colors"
                       >
-                        <div className="p-1.5 rounded-lg bg-[#E3F2FD] text-[#0D47A1] border border-[#90CAF9]/40">
+                        <div className="p-1.5 rounded-lg bg-surface-tint text-primary border border-border-soft/40">
                           {item.icon}
                         </div>
                         <span>{item.name}</span>

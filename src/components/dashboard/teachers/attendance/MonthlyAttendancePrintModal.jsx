@@ -1,5 +1,6 @@
 "use client";
 
+import { serverRequest } from "@/lib/serverActionClient";
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useReactToPrint } from "react-to-print";
 import {
@@ -47,7 +48,7 @@ export default function MonthlyAttendancePrintModal({
     let active = true;
     const controller = new AbortController();
 
-    fetch(
+    serverRequest(
       `${API_BASE}/api/admin/teachers-attendance/monthly-sheet?month=${encodeURIComponent(
         selectedMonth
       )}`,
@@ -125,11 +126,11 @@ export default function MonthlyAttendancePrintModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/75 backdrop-blur-xs">
-      <div className="bg-white rounded-2xl w-full max-w-[96vw] max-h-[94vh] flex flex-col border-2 border-[#0D47A1] shadow-2xl overflow-hidden">
+      <div className="bg-white rounded-2xl w-full max-w-[96vw] max-h-[94vh] flex flex-col border-2 border-primary shadow-2xl overflow-hidden">
         {/* Top Modal Control Header */}
-        <div className="px-4 sm:px-6 py-4 bg-[#0D47A1] text-white flex flex-wrap items-center justify-between gap-3">
+        <div className="px-4 sm:px-6 py-4 bg-primary text-white flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-white/15 border border-[#90CAF9]/40">
+            <div className="p-2 rounded-xl bg-white/15 border border-border-soft/40">
               <Printer className="w-5 h-5 text-white" />
             </div>
             <div>
@@ -142,7 +143,7 @@ export default function MonthlyAttendancePrintModal({
                     ? "Non-Residential Teachers Monthly Print Register (B&W)"
                     : "অনাবাসিক শিক্ষক মাসিক হাজিরা খাতা (সাদা-কালো প্রিন্ট)"}
               </h2>
-              <p className="text-xs text-[#E3F2FD]">
+              <p className="text-xs text-surface-tint">
                 {isEn
                   ? "A4 Landscape • Pure Black & White Laser/Inkjet Optimized"
                   : `A4 ল্যান্ডস্কেপ • সাদা-কালো প্রিন্টের উপযোগী • ${formattedMonth}`}
@@ -161,10 +162,10 @@ export default function MonthlyAttendancePrintModal({
         </div>
 
         {/* Toolbar: Switch Report Type, Month, Teacher Filter, Print Trigger */}
-        <div className="px-4 sm:px-6 py-3 bg-[#E3F2FD] border-b border-[#90CAF9] flex flex-wrap items-center justify-between gap-3">
+        <div className="px-4 sm:px-6 py-3 bg-surface-tint border-b border-border-soft flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
             {/* Report Type Switch */}
-            <div className="inline-flex p-1 rounded-xl bg-white border border-[#90CAF9]">
+            <div className="inline-flex p-1 rounded-xl bg-white border border-border-soft">
               <button
                 type="button"
                 onClick={() => {
@@ -173,8 +174,8 @@ export default function MonthlyAttendancePrintModal({
                 }}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   reportType === "non-residential"
-                    ? "bg-[#0D47A1] text-white"
-                    : "text-[#0D47A1] hover:bg-[#E3F2FD]"
+                    ? "bg-primary text-white"
+                    : "text-primary hover:bg-surface-tint"
                 }`}
               >
                 <Users className="w-3.5 h-3.5" />
@@ -190,8 +191,8 @@ export default function MonthlyAttendancePrintModal({
                 }}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   reportType === "residential"
-                    ? "bg-[#0D47A1] text-white"
-                    : "text-[#0D47A1] hover:bg-[#E3F2FD]"
+                    ? "bg-primary text-white"
+                    : "text-primary hover:bg-surface-tint"
                 }`}
               >
                 <Layers className="w-3.5 h-3.5" />
@@ -202,23 +203,23 @@ export default function MonthlyAttendancePrintModal({
             </div>
 
             {/* Month Picker */}
-            <div className="inline-flex items-center gap-2 bg-white border border-[#90CAF9] px-3 py-1.5 rounded-xl">
-              <Calendar className="w-4 h-4 text-[#0D47A1]" />
+            <div className="inline-flex items-center gap-2 bg-white border border-border-soft px-3 py-1.5 rounded-xl">
+              <Calendar className="w-4 h-4 text-primary" />
               <input
                 type="month"
                 value={selectedMonth}
                 onChange={(e) => handleMonthChange(e.target.value)}
-                className="text-xs font-bold font-ubuntu text-[#0D47A1] bg-transparent focus:outline-none cursor-pointer"
+                className="text-xs font-bold font-ubuntu text-primary bg-transparent focus:outline-none cursor-pointer"
               />
             </div>
 
             {/* Optional Single Teacher Filter */}
-            <div className="inline-flex items-center gap-1.5 bg-white border border-[#90CAF9] px-3 py-1.5 rounded-xl">
-              <Filter className="w-3.5 h-3.5 text-[#0D47A1]" />
+            <div className="inline-flex items-center gap-1.5 bg-white border border-border-soft px-3 py-1.5 rounded-xl">
+              <Filter className="w-3.5 h-3.5 text-primary" />
               <select
                 value={selectedTeacherId}
                 onChange={(e) => setSelectedTeacherId(e.target.value)}
-                className="text-xs font-bold text-[#0D47A1] bg-transparent focus:outline-none cursor-pointer max-w-[200px]"
+                className="text-xs font-bold text-primary bg-transparent focus:outline-none cursor-pointer max-w-[200px]"
               >
                 <option value="all">
                   {isEn
@@ -238,7 +239,7 @@ export default function MonthlyAttendancePrintModal({
           </div>
 
           <div className="flex items-center gap-2.5">
-            <span className="text-xs font-bold text-[#0D47A1]">
+            <span className="text-xs font-bold text-primary">
               {isEn
                 ? `${teachersToPrint.length} teachers • ${pageCount} A4 page(s)`
                 : `${toBengaliNumber(teachersToPrint.length)} জন শিক্ষক • ${toBengaliNumber(pageCount)} পৃষ্ঠা`}
@@ -273,8 +274,8 @@ export default function MonthlyAttendancePrintModal({
         {/* Scrollable Pure Black & White A4 Landscape Preview */}
         <div className="flex-1 overflow-auto bg-slate-200 p-4 sm:p-6">
           {loading ? (
-            <div className="py-20 text-center text-sm font-bold text-[#0D47A1] flex flex-col items-center gap-3">
-              <RefreshCw className="w-7 h-7 animate-spin text-[#2196F3]" />
+            <div className="py-20 text-center text-sm font-bold text-primary flex flex-col items-center gap-3">
+              <RefreshCw className="w-7 h-7 animate-spin text-accent" />
               <span>
                 {isEn
                   ? "Generating monthly register sheets..."

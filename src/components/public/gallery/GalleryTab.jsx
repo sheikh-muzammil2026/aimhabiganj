@@ -17,19 +17,14 @@ import {
 import { useLanguage } from "@/context/LanguageContext";
 import { getVideoPlaybackInfo } from "@/components/public/gallery/galleryMediaUtils";
 
-const API_BASE =
-  process.env.NEXT_PUBLIC_SERVER_API ||
-  process.env.NEXT_PUBLIC_SERVER_URL ||
-  "http://localhost:5000";
-
-export default function GalleryTab() {
+export default function GalleryTab({ initialGallery = { photos: [], videos: [] } }) {
   const { language } = useLanguage();
   const [activeTab, setActiveTab] = useState("all"); // all | photos | videos
   const [selectedTag, setSelectedTag] = useState("all");
-  const [photos, setPhotos] = useState([]);
-  const [videos, setVideos] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const photos = Array.isArray(initialGallery?.photos) ? initialGallery.photos : [];
+  const videos = Array.isArray(initialGallery?.videos) ? initialGallery.videos : [];
+  const loading = false;
+  const error = false;
 
   const [lightboxIndex, setLightboxIndex] = useState(null);
   const [activeVideo, setActiveVideo] = useState(null);
@@ -98,36 +93,6 @@ export default function GalleryTab() {
   };
 
   const t = content[language] || content.bn;
-
-  useEffect(() => {
-    let active = true;
-    const fetchGallery = async () => {
-      try {
-        setLoading(true);
-        setError(false);
-        const res = await fetch(`${API_BASE}/api/gallery`, {
-          cache: "no-store",
-        });
-        const data = await res.json();
-        if (active && res.ok && data?.success) {
-          setPhotos(Array.isArray(data.photos) ? data.photos : []);
-          setVideos(Array.isArray(data.videos) ? data.videos : []);
-        } else if (active) {
-          setError(true);
-        }
-      } catch (err) {
-        console.error("Gallery page fetch error:", err);
-        if (active) setError(true);
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-
-    fetchGallery();
-    return () => {
-      active = false;
-    };
-  }, []);
 
   const photoTags = useMemo(() => {
     const tags = new Set();
@@ -204,24 +169,24 @@ export default function GalleryTab() {
       {/* হেডার সেকশন */}
       <div className="text-center mb-10 space-y-3">
         <h1 className="heading-primary flex items-center justify-center gap-2">
-          <span className="text-[#2196F3]">❖</span> {t.title}{" "}
-          <span className="text-[#2196F3]">❖</span>
+          <span className="text-accent">❖</span> {t.title}{" "}
+          <span className="text-accent">❖</span>
         </h1>
-        <p className="text-sm text-[#1E293B] max-w-xl mx-auto leading-relaxed">
+        <p className="text-sm text-text-body max-w-xl mx-auto leading-relaxed">
           {t.subtitle}
         </p>
       </div>
 
       {/* ফটো ও ভিডিও সুইচিং ট্যাব বাটন */}
       <div className="flex flex-col items-center gap-4 mb-10">
-        <div className="bg-white p-1.5 rounded-2xl flex flex-wrap justify-center gap-1 border border-[#90CAF9] shadow-xs">
+        <div className="bg-white p-1.5 rounded-2xl flex flex-wrap justify-center gap-1 border border-border-soft shadow-xs">
           <button
             type="button"
             onClick={() => setActiveTab("all")}
             className={`flex items-center gap-2 text-xs sm:text-sm font-bold px-5 py-2.5 rounded-xl transition-all cursor-pointer ${
               activeTab === "all"
-                ? "bg-[#0D47A1] text-white shadow-sm"
-                : "text-[#1E293B] hover:text-[#0D47A1] hover:bg-[#E3F2FD]"
+                ? "bg-primary text-white shadow-sm"
+                : "text-text-body hover:text-primary hover:bg-surface-tint"
             }`}
           >
             <Sparkles className="w-4 h-4" />
@@ -234,8 +199,8 @@ export default function GalleryTab() {
             onClick={() => setActiveTab("photos")}
             className={`flex items-center gap-2 text-xs sm:text-sm font-bold px-5 py-2.5 rounded-xl transition-all cursor-pointer ${
               activeTab === "photos"
-                ? "bg-[#2196F3] text-white shadow-sm"
-                : "text-[#1E293B] hover:text-[#0D47A1] hover:bg-[#E3F2FD]"
+                ? "bg-accent text-white shadow-sm"
+                : "text-text-body hover:text-primary hover:bg-surface-tint"
             }`}
           >
             <Images className="w-4 h-4" />
@@ -248,8 +213,8 @@ export default function GalleryTab() {
             onClick={() => setActiveTab("videos")}
             className={`flex items-center gap-2 text-xs sm:text-sm font-bold px-5 py-2.5 rounded-xl transition-all cursor-pointer ${
               activeTab === "videos"
-                ? "bg-[#2196F3] text-white shadow-sm"
-                : "text-[#1E293B] hover:text-[#0D47A1] hover:bg-[#E3F2FD]"
+                ? "bg-accent text-white shadow-sm"
+                : "text-text-body hover:text-primary hover:bg-surface-tint"
             }`}
           >
             <Video className="w-4 h-4" />
@@ -267,8 +232,8 @@ export default function GalleryTab() {
               onClick={() => setSelectedTag("all")}
               className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer ${
                 selectedTag === "all"
-                  ? "bg-[#0D47A1] text-white border-[#0D47A1]"
-                  : "bg-white text-[#0D47A1] border-[#90CAF9] hover:bg-[#E3F2FD]"
+                  ? "bg-primary text-white border-primary"
+                  : "bg-white text-primary border-border-soft hover:bg-surface-tint"
               }`}
             >
               {t.allTags}
@@ -280,8 +245,8 @@ export default function GalleryTab() {
                 onClick={() => setSelectedTag(tag)}
                 className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer ${
                   selectedTag === tag
-                    ? "bg-[#2196F3] text-white border-[#2196F3]"
-                    : "bg-white text-[#0D47A1] border-[#90CAF9] hover:bg-[#E3F2FD]"
+                    ? "bg-accent text-white border-accent"
+                    : "bg-white text-primary border-border-soft hover:bg-surface-tint"
                 }`}
               >
                 {tag}
@@ -297,22 +262,22 @@ export default function GalleryTab() {
           {Array.from({ length: 6 }).map((_, idx) => (
             <div
               key={idx}
-              className="bg-white rounded-2xl p-3 border border-[#90CAF9]/50 shadow-xs animate-pulse"
+              className="bg-white rounded-2xl p-3 border border-border-soft/50 shadow-xs animate-pulse"
             >
-              <div className="w-full h-56 rounded-xl bg-[#E3F2FD]" />
-              <div className="h-4 bg-[#E3F2FD] rounded w-3/4 mt-4" />
+              <div className="w-full h-56 rounded-xl bg-surface-tint" />
+              <div className="h-4 bg-surface-tint rounded w-3/4 mt-4" />
             </div>
           ))}
         </div>
       ) : error ? (
-        <div className="text-center py-14 px-6 bg-white rounded-2xl border border-[#90CAF9] shadow-xs max-w-xl mx-auto">
-          <p className="text-sm font-bold text-[#0D47A1]">{t.errorText}</p>
+        <div className="text-center py-14 px-6 bg-white rounded-2xl border border-border-soft shadow-xs max-w-xl mx-auto">
+          <p className="text-sm font-bold text-primary">{t.errorText}</p>
         </div>
       ) : activeTab === "photos" ? (
         filteredPhotos.length === 0 ? (
-          <div className="text-center py-16 px-6 bg-white rounded-2xl border border-dashed border-[#90CAF9] max-w-xl mx-auto space-y-2">
-            <Camera className="w-10 h-10 text-[#2196F3] mx-auto opacity-80" />
-            <h3 className="text-base font-black text-[#0D47A1]">
+          <div className="text-center py-16 px-6 bg-white rounded-2xl border border-dashed border-border-soft max-w-xl mx-auto space-y-2">
+            <Camera className="w-10 h-10 text-accent mx-auto opacity-80" />
+            <h3 className="text-base font-black text-primary">
               {t.emptyTitle}
             </h3>
             <p className="text-xs sm:text-sm text-slate-600">
@@ -326,29 +291,29 @@ export default function GalleryTab() {
                 key={photo._id}
                 type="button"
                 onClick={() => setLightboxIndex(idx)}
-                className="text-left bg-white rounded-2xl p-3 border border-[#90CAF9] shadow-sm group hover:shadow-lg hover:border-[#2196F3] transition-all cursor-pointer"
+                className="text-left bg-white rounded-2xl p-3 border border-border-soft shadow-sm group hover:shadow-lg hover:border-accent transition-all cursor-pointer"
               >
-                <div className="w-full h-56 bg-[#E3F2FD] rounded-xl relative overflow-hidden border border-[#90CAF9]/40">
+                <div className="w-full h-56 bg-surface-tint rounded-xl relative overflow-hidden border border-border-soft/40">
                   <img
                     src={photo.url}
                     alt={photo.title || "Gallery photo"}
                     loading="lazy"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0D47A1]/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-3">
+                  <div className="absolute inset-0 bg-gradient-to-t from-primary/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-3">
                     <span className="inline-flex items-center gap-1.5 text-xs font-bold text-white">
                       <ZoomIn className="w-4 h-4" />
                       {t.viewPhoto}
                     </span>
                   </div>
                   {photo.tag && (
-                    <span className="absolute top-3 left-3 bg-[#2196F3] text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full shadow-xs">
+                    <span className="absolute top-3 left-3 bg-accent text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full shadow-xs">
                       {photo.tag}
                     </span>
                   )}
                 </div>
                 <div className="pt-3 px-1">
-                  <h2 className="text-xs sm:text-sm font-bold text-[#0D47A1] line-clamp-2 leading-snug group-hover:text-[#2196F3] transition-colors">
+                  <h2 className="text-xs sm:text-sm font-bold text-primary line-clamp-2 leading-snug group-hover:text-accent transition-colors">
                     {photo.title}
                   </h2>
                 </div>
@@ -358,9 +323,9 @@ export default function GalleryTab() {
         )
       ) : activeTab === "videos" ? (
         videos.length === 0 ? (
-          <div className="text-center py-16 px-6 bg-white rounded-2xl border border-dashed border-[#90CAF9] max-w-xl mx-auto space-y-2">
-            <Video className="w-10 h-10 text-[#2196F3] mx-auto opacity-80" />
-            <h3 className="text-base font-black text-[#0D47A1]">
+          <div className="text-center py-16 px-6 bg-white rounded-2xl border border-dashed border-border-soft max-w-xl mx-auto space-y-2">
+            <Video className="w-10 h-10 text-accent mx-auto opacity-80" />
+            <h3 className="text-base font-black text-primary">
               {t.emptyTitle}
             </h3>
             <p className="text-xs sm:text-sm text-slate-600">
@@ -376,9 +341,9 @@ export default function GalleryTab() {
                   key={video._id}
                   type="button"
                   onClick={() => setActiveVideo(video)}
-                  className="text-left bg-white rounded-2xl p-4 border border-[#90CAF9] shadow-sm group hover:shadow-lg hover:border-[#2196F3] transition-all flex flex-col justify-between cursor-pointer"
+                  className="text-left bg-white rounded-2xl p-4 border border-border-soft shadow-sm group hover:shadow-lg hover:border-accent transition-all flex flex-col justify-between cursor-pointer"
                 >
-                  <div className="w-full h-56 sm:h-64 bg-[#0D47A1] rounded-xl flex flex-col items-center justify-center text-white relative overflow-hidden border border-[#90CAF9]/40">
+                  <div className="w-full h-56 sm:h-64 bg-primary rounded-xl flex flex-col items-center justify-center text-white relative overflow-hidden border border-border-soft/40">
                     {info.thumbnailUrl && (
                       <img
                         src={info.thumbnailUrl}
@@ -387,7 +352,7 @@ export default function GalleryTab() {
                         className="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:scale-105 transition-transform duration-500"
                       />
                     )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0D47A1]/85 via-black/30 to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-primary/85 via-black/30 to-transparent" />
                     <div className="relative z-10 w-14 h-14 bg-red-600 rounded-full flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform ring-4 ring-white/25">
                       <Play className="w-6 h-6 text-white fill-white ml-0.5" />
                     </div>
@@ -406,7 +371,7 @@ export default function GalleryTab() {
                   </div>
 
                   <div className="pt-4">
-                    <h2 className="text-xs sm:text-sm font-bold text-[#0D47A1] line-clamp-2 leading-snug group-hover:text-[#2196F3] transition-colors">
+                    <h2 className="text-xs sm:text-sm font-bold text-primary line-clamp-2 leading-snug group-hover:text-accent transition-colors">
                       {video.title}
                     </h2>
                   </div>
@@ -416,9 +381,9 @@ export default function GalleryTab() {
           </div>
         )
       ) : combinedItems.length === 0 ? (
-        <div className="text-center py-16 px-6 bg-white rounded-2xl border border-dashed border-[#90CAF9] max-w-xl mx-auto space-y-2">
-          <Camera className="w-10 h-10 text-[#2196F3] mx-auto opacity-80" />
-          <h3 className="text-base font-black text-[#0D47A1]">{t.emptyTitle}</h3>
+        <div className="text-center py-16 px-6 bg-white rounded-2xl border border-dashed border-border-soft max-w-xl mx-auto space-y-2">
+          <Camera className="w-10 h-10 text-accent mx-auto opacity-80" />
+          <h3 className="text-base font-black text-primary">{t.emptyTitle}</h3>
           <p className="text-xs sm:text-sm text-slate-600">{t.emptySubtitle}</p>
         </div>
       ) : (
@@ -430,29 +395,29 @@ export default function GalleryTab() {
                   key={item._id}
                   type="button"
                   onClick={() => setLightboxIndex(item.photoIndex)}
-                  className="text-left bg-white rounded-2xl p-3 border border-[#90CAF9] shadow-sm group hover:shadow-lg hover:border-[#2196F3] transition-all cursor-pointer"
+                  className="text-left bg-white rounded-2xl p-3 border border-border-soft shadow-sm group hover:shadow-lg hover:border-accent transition-all cursor-pointer"
                 >
-                  <div className="w-full h-56 bg-[#E3F2FD] rounded-xl relative overflow-hidden border border-[#90CAF9]/40">
+                  <div className="w-full h-56 bg-surface-tint rounded-xl relative overflow-hidden border border-border-soft/40">
                     <img
                       src={item.url}
                       alt={item.title || "Gallery photo"}
                       loading="lazy"
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0D47A1]/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-3">
+                    <div className="absolute inset-0 bg-gradient-to-t from-primary/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-3">
                       <span className="inline-flex items-center gap-1.5 text-xs font-bold text-white">
                         <ZoomIn className="w-4 h-4" />
                         {t.viewPhoto}
                       </span>
                     </div>
                     {item.tag && (
-                      <span className="absolute top-3 left-3 bg-[#2196F3] text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full shadow-xs">
+                      <span className="absolute top-3 left-3 bg-accent text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full shadow-xs">
                         {item.tag}
                       </span>
                     )}
                   </div>
                   <div className="pt-3 px-1">
-                    <h2 className="text-xs sm:text-sm font-bold text-[#0D47A1] line-clamp-2 leading-snug group-hover:text-[#2196F3] transition-colors">
+                    <h2 className="text-xs sm:text-sm font-bold text-primary line-clamp-2 leading-snug group-hover:text-accent transition-colors">
                       {item.title}
                     </h2>
                   </div>
@@ -466,9 +431,9 @@ export default function GalleryTab() {
                 key={item._id}
                 type="button"
                 onClick={() => setActiveVideo(item)}
-                className="text-left bg-white rounded-2xl p-3 border border-[#90CAF9] shadow-sm group hover:shadow-lg hover:border-[#2196F3] transition-all cursor-pointer"
+                className="text-left bg-white rounded-2xl p-3 border border-border-soft shadow-sm group hover:shadow-lg hover:border-accent transition-all cursor-pointer"
               >
-                <div className="w-full h-56 bg-[#0D47A1] rounded-xl flex flex-col items-center justify-center text-white relative overflow-hidden border border-[#90CAF9]/40">
+                <div className="w-full h-56 bg-primary rounded-xl flex flex-col items-center justify-center text-white relative overflow-hidden border border-border-soft/40">
                   {info.thumbnailUrl && (
                     <img
                       src={info.thumbnailUrl}
@@ -477,7 +442,7 @@ export default function GalleryTab() {
                       className="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:scale-105 transition-transform duration-500"
                     />
                   )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0D47A1]/85 via-black/30 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-primary/85 via-black/30 to-transparent" />
                   <div className="relative z-10 w-14 h-14 bg-red-600 rounded-full flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform ring-4 ring-white/25">
                     <Play className="w-6 h-6 text-white fill-white ml-0.5" />
                   </div>
@@ -495,7 +460,7 @@ export default function GalleryTab() {
                   </span>
                 </div>
                 <div className="pt-3 px-1">
-                  <h2 className="text-xs sm:text-sm font-bold text-[#0D47A1] line-clamp-2 leading-snug group-hover:text-[#2196F3] transition-colors">
+                  <h2 className="text-xs sm:text-sm font-bold text-primary line-clamp-2 leading-snug group-hover:text-accent transition-colors">
                     {item.title}
                   </h2>
                 </div>
@@ -512,13 +477,13 @@ export default function GalleryTab() {
           onClick={() => setLightboxIndex(null)}
         >
           <div
-            className="relative w-full max-w-4xl bg-white rounded-2xl overflow-hidden shadow-2xl border border-[#90CAF9]/40"
+            className="relative w-full max-w-4xl bg-white rounded-2xl overflow-hidden shadow-2xl border border-border-soft/40"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-4 sm:px-5 py-3 bg-[#0D47A1] text-white">
+            <div className="flex items-center justify-between px-4 sm:px-5 py-3 bg-primary text-white">
               <div className="flex items-center gap-2 min-w-0">
                 {activePhoto.tag && (
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#2196F3] text-[10px] font-bold shrink-0">
+                  <span className="px-2.5 py-0.5 rounded-full bg-accent text-[10px] font-bold shrink-0">
                     {activePhoto.tag}
                   </span>
                 )}
@@ -548,7 +513,7 @@ export default function GalleryTab() {
                   <button
                     type="button"
                     onClick={handlePrevPhoto}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 hover:bg-[#2196F3] text-white flex items-center justify-center transition-colors cursor-pointer"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 hover:bg-accent text-white flex items-center justify-center transition-colors cursor-pointer"
                     aria-label="Previous photo"
                   >
                     <ChevronLeft className="w-5 h-5" />
@@ -556,7 +521,7 @@ export default function GalleryTab() {
                   <button
                     type="button"
                     onClick={handleNextPhoto}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 hover:bg-[#2196F3] text-white flex items-center justify-center transition-colors cursor-pointer"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 hover:bg-accent text-white flex items-center justify-center transition-colors cursor-pointer"
                     aria-label="Next photo"
                   >
                     <ChevronRight className="w-5 h-5" />
@@ -567,7 +532,7 @@ export default function GalleryTab() {
 
             <div className="px-5 py-3 bg-white flex items-center justify-between text-xs text-slate-500 font-semibold">
               <span className="truncate pr-4">{activePhoto.title}</span>
-              <span className="shrink-0 text-[#0D47A1] font-bold">
+              <span className="shrink-0 text-primary font-bold">
                 {lightboxIndex + 1} / {filteredPhotos.length}
               </span>
             </div>
@@ -585,9 +550,9 @@ export default function GalleryTab() {
             className="relative w-full max-w-4xl bg-slate-950 rounded-2xl overflow-hidden shadow-2xl border border-white/15"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-4 sm:px-5 py-3 bg-[#0D47A1] text-white">
+            <div className="flex items-center justify-between px-4 sm:px-5 py-3 bg-primary text-white">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="px-2.5 py-0.5 rounded-full bg-[#2196F3] text-[10px] font-bold uppercase shrink-0">
+                <span className="px-2.5 py-0.5 rounded-full bg-accent text-[10px] font-bold uppercase shrink-0">
                   {activeVideoInfo.platformLabel}
                 </span>
                 <h3 className="text-xs sm:text-sm font-bold truncate">
@@ -632,7 +597,7 @@ export default function GalleryTab() {
                     href={activeVideoInfo.originalUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#2196F3] hover:bg-[#1976D2] text-white text-xs font-bold transition-colors"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-accent hover:bg-accent-hover text-white text-xs font-bold transition-colors"
                   >
                     <ExternalLink className="w-4 h-4" />
                     <span>{t.openExternal}</span>

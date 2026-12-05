@@ -18,24 +18,24 @@ export default function Policies({ data }) {
     <div className="site-container">
       <div className="text-center mb-12">
         <h2 className="heading-primary flex items-center justify-center gap-3">
-          <span className="hidden sm:inline text-[#2196F3]">❖</span>
+          <span className="hidden sm:inline text-accent">❖</span>
           {policyData.title}
-          <span className="hidden sm:inline text-[#2196F3]">❖</span>
+          <span className="hidden sm:inline text-accent">❖</span>
         </h2>
-        <p className="text-sm text-[#1E293B] mt-2">{policyData.subtitle}</p>
-        <div className="w-24 h-1 bg-[#2196F3] mx-auto mt-4 rounded-full relative">
-          <div className="absolute -top-1 left-1/2 transform -translate-x-1/2 w-3 h-3 bg-[#0D47A1] rotate-45 border border-[#90CAF9]"></div>
+        <p className="text-sm text-text-body mt-2">{policyData.subtitle}</p>
+        <div className="w-24 h-1 bg-accent mx-auto mt-4 rounded-full relative">
+          <div className="absolute -top-1 left-1/2 transform -translate-x-1/2 w-3 h-3 bg-primary rotate-45 border border-border-soft"></div>
         </div>
       </div>
 
       <div className="space-y-4">
         {policyData.rules?.map((rule, index) => (
-          <div key={rule.id || index} className="bg-white border border-[#90CAF9] rounded-xl p-6 shadow-sm hover:border-[#2196F3] transition-colors">
-            <h4 className="text-lg font-bold text-[#0D47A1] flex items-center gap-3 mb-2">
-              <span className="w-2 h-2 rounded-full bg-[#2196F3]"></span>
+          <div key={rule.id || index} className="bg-white border border-border-soft rounded-xl p-6 shadow-sm hover:border-accent transition-colors">
+            <h4 className="text-lg font-bold text-primary flex items-center gap-3 mb-2">
+              <span className="w-2 h-2 rounded-full bg-accent"></span>
               {rule.title}
             </h4>
-            <p className="text-sm text-[#1E293B] leading-relaxed text-justify pl-5">
+            <p className="text-sm text-text-body leading-relaxed text-justify pl-5">
               {rule.detail || rule.desc}
             </p>
           </div>

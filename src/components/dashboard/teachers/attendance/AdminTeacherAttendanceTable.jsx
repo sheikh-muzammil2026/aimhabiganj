@@ -95,7 +95,7 @@ export default function AdminTeacherAttendanceTable({
   return (
     <>
       {/* Mobile & Tablet Cards (< lg) */}
-      <div className="block lg:hidden divide-y divide-[#90CAF9]/40">
+      <div className="block lg:hidden divide-y divide-border-soft/40">
         {attendanceList.map((item) => {
           const teacherKey = item.teacherId || item.teacherEmail || item.mongoId;
           const isExpanded = expandedKey === teacherKey;
@@ -124,10 +124,10 @@ export default function AdminTeacherAttendanceTable({
                 : "";
 
           return (
-            <div key={teacherKey} className="p-4 space-y-3 hover:bg-[#E3F2FD]/30 transition-colors">
+            <div key={teacherKey} className="p-4 space-y-3 hover:bg-surface-tint/30 transition-colors">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-[#0D47A1] text-white font-bold flex items-center justify-center shrink-0 text-xs overflow-hidden border border-[#90CAF9]">
+                  <div className="w-10 h-10 rounded-xl bg-primary text-white font-bold flex items-center justify-center shrink-0 text-xs overflow-hidden border border-border-soft">
                     {item.profileImage ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
@@ -140,14 +140,14 @@ export default function AdminTeacherAttendanceTable({
                     )}
                   </div>
                   <div className="min-w-0">
-                    <p className="font-black text-sm text-[#0D47A1] leading-snug truncate">
+                    <p className="font-black text-sm text-primary leading-snug truncate">
                       {item.teacherName}
                     </p>
                     <p className="text-[11px] font-ubuntu text-slate-500">
                       {item.teacherId}
                     </p>
                     <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#E3F2FD] text-[#0D47A1] border border-[#90CAF9]">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-surface-tint text-primary border border-border-soft">
                         {item.designation}
                       </span>
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-300">
@@ -175,14 +175,14 @@ export default function AdminTeacherAttendanceTable({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5 bg-[#E3F2FD]/50 p-3 rounded-xl border border-[#90CAF9]/70 text-xs">
+              <div className="grid grid-cols-2 gap-2.5 bg-surface-tint/50 p-3 rounded-xl border border-border-soft/70 text-xs">
                 <div>
-                  <span className="text-[10px] font-bold text-[#0D47A1]/70 block">
+                  <span className="text-[10px] font-bold text-primary/70 block">
                     {isEn ? "Check-In" : "প্রবেশ (আগমন)"}
                   </span>
                   {item.hasCheckedIn ? (
                     <span className="font-ubuntu font-bold text-slate-900 inline-flex items-center gap-1 mt-0.5">
-                      <Clock3 className="w-3.5 h-3.5 text-[#2196F3]" />
+                      <Clock3 className="w-3.5 h-3.5 text-accent" />
                       {formatTime(item.checkInTime)}
                     </span>
                   ) : (
@@ -190,8 +190,8 @@ export default function AdminTeacherAttendanceTable({
                   )}
                 </div>
 
-                <div className="border-l border-[#90CAF9]/60 pl-2.5">
-                  <span className="text-[10px] font-bold text-[#0D47A1]/70 block">
+                <div className="border-l border-border-soft/60 pl-2.5">
+                  <span className="text-[10px] font-bold text-primary/70 block">
                     {isEn ? "Check-Out" : "প্রস্থান"}
                   </span>
                   {item.hasCheckedOut ? (
@@ -203,7 +203,7 @@ export default function AdminTeacherAttendanceTable({
                         className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${
                           item.checkOutStatus === "Early"
                             ? "bg-amber-50 text-amber-900 border-amber-400"
-                            : "bg-[#E3F2FD] text-[#0D47A1] border-[#90CAF9]"
+                            : "bg-surface-tint text-primary border-border-soft"
                         }`}
                       >
                         {item.checkOutStatus === "Early"
@@ -223,7 +223,7 @@ export default function AdminTeacherAttendanceTable({
 
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="text-slate-600">
-                  <strong className="text-[#0D47A1]">
+                  <strong className="text-primary">
                     {isEn ? "Duration:" : "কর্মঘণ্টা:"}
                   </strong>{" "}
                   {calculateWorkDuration(item.checkInTime, item.checkOutTime) || "—"}
@@ -233,7 +233,7 @@ export default function AdminTeacherAttendanceTable({
                   <button
                     type="button"
                     onClick={() => setExpandedKey(isExpanded ? null : teacherKey)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#E3F2FD] text-[#0D47A1] border border-[#90CAF9] hover:bg-[#2196F3] hover:text-white transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-surface-tint text-primary border border-border-soft hover:bg-accent hover:text-white transition-colors cursor-pointer"
                   >
                     <Layers className="w-3.5 h-3.5" />
                     <span>
@@ -252,7 +252,7 @@ export default function AdminTeacherAttendanceTable({
                 <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs space-y-1">
                   {comments.map((c, idx) => (
                     <div key={idx} className="text-slate-700">
-                      <strong className="text-[#0D47A1]">{c.label}:</strong> {c.comment}
+                      <strong className="text-primary">{c.label}:</strong> {c.comment}
                     </div>
                   ))}
                 </div>
@@ -312,7 +312,7 @@ export default function AdminTeacherAttendanceTable({
                   <tr>
                     <td>
                       <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-[#0D47A1] text-white font-bold flex items-center justify-center shrink-0 text-xs overflow-hidden border border-[#90CAF9]">
+                        <div className="w-9 h-9 rounded-xl bg-primary text-white font-bold flex items-center justify-center shrink-0 text-xs overflow-hidden border border-border-soft">
                           {item.profileImage ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
@@ -325,11 +325,11 @@ export default function AdminTeacherAttendanceTable({
                           )}
                         </div>
                         <div className="min-w-0">
-                          <p className="font-black text-[#0D47A1] leading-snug">
+                          <p className="font-black text-primary leading-snug">
                             {item.teacherName}
                           </p>
                           <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
-                            <span className="text-[11px] font-bold text-slate-700 bg-[#E3F2FD] px-1.5 py-0.5 rounded border border-[#90CAF9]">
+                            <span className="text-[11px] font-bold text-slate-700 bg-surface-tint px-1.5 py-0.5 rounded border border-border-soft">
                               {item.designation}
                             </span>
                             <span className="text-[11px] font-ubuntu text-slate-500">
@@ -345,8 +345,8 @@ export default function AdminTeacherAttendanceTable({
                         <span
                           className={`text-[11px] font-bold px-2 py-0.5 rounded-md border ${
                             isMultiShift
-                              ? "bg-[#0D47A1] text-white border-[#0D47A1]"
-                              : "bg-white text-[#0D47A1] border-[#90CAF9]"
+                              ? "bg-primary text-white border-primary"
+                              : "bg-white text-primary border-border-soft"
                           }`}
                         >
                           {item.category === "hifz"
@@ -367,7 +367,7 @@ export default function AdminTeacherAttendanceTable({
                             onClick={() =>
                               setExpandedKey(isExpanded ? null : teacherKey)
                             }
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-[#E3F2FD] text-[#0D47A1] border border-[#90CAF9] hover:bg-[#2196F3] hover:text-white transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-surface-tint text-primary border border-border-soft hover:bg-accent hover:text-white transition-colors cursor-pointer"
                           >
                             <Layers className="w-3 h-3" />
                             <span>
@@ -394,7 +394,7 @@ export default function AdminTeacherAttendanceTable({
                     <td className="font-ubuntu text-xs whitespace-nowrap">
                       {item.hasCheckedIn ? (
                         <span className="inline-flex items-center gap-1 font-bold text-slate-900">
-                          <Clock3 className="w-3.5 h-3.5 text-[#2196F3]" />
+                          <Clock3 className="w-3.5 h-3.5 text-accent" />
                           {formatTime(item.checkInTime)}
                         </span>
                       ) : (
@@ -412,7 +412,7 @@ export default function AdminTeacherAttendanceTable({
                             className={`text-[10px] font-bold w-fit px-1.5 py-0.5 rounded border ${
                               item.checkOutStatus === "Early"
                                 ? "bg-amber-50 text-amber-900 border-amber-400"
-                                : "bg-[#E3F2FD] text-[#0D47A1] border-[#90CAF9]"
+                                : "bg-surface-tint text-primary border-border-soft"
                             }`}
                           >
                             {item.checkOutStatus === "Early"
@@ -436,12 +436,12 @@ export default function AdminTeacherAttendanceTable({
                     <td className="text-xs text-slate-700 max-w-xs">
                       <div className="space-y-1">
                         {item.attendanceStatus === "OFF_DAY" && item.offDayTitle && (
-                          <div className="font-bold text-[#0D47A1]">
+                          <div className="font-bold text-primary">
                             ◆ {item.offDayTitle}
                           </div>
                         )}
                         {item.leaveApplicationNo && (
-                          <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#E3F2FD] border border-[#90CAF9] text-[#0D47A1] font-bold text-[11px]">
+                          <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-tint border border-border-soft text-primary font-bold text-[11px]">
                             <FileText className="w-3 h-3" />
                             <span>
                               {isEn ? "App No:" : "আবেদন নং:"} {item.leaveApplicationNo}
@@ -450,7 +450,7 @@ export default function AdminTeacherAttendanceTable({
                         )}
                         {comments.map((c, idx) => (
                           <div key={idx} className="leading-snug break-words">
-                            <strong className="text-[#0D47A1]">{c.label}:</strong>{" "}
+                            <strong className="text-primary">{c.label}:</strong>{" "}
                             {c.comment}
                           </div>
                         ))}
@@ -468,7 +468,7 @@ export default function AdminTeacherAttendanceTable({
                           href={`https://maps.google.com/?q=${item.checkInLocation.lat},${item.checkInLocation.lng}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[#0D47A1] hover:text-[#2196F3] hover:underline font-ubuntu font-semibold"
+                          className="inline-flex items-center gap-1 text-primary hover:text-accent hover:underline font-ubuntu font-semibold"
                         >
                           <MapPin className="w-3.5 h-3.5" />
                           <span>
@@ -484,7 +484,7 @@ export default function AdminTeacherAttendanceTable({
                   </tr>
 
                   {isExpanded && isMultiShift && (
-                    <tr className="!bg-[#E3F2FD]/40">
+                    <tr className="!bg-surface-tint/40">
                       <td colSpan={8} className="!p-4">
                         <ShiftBreakdownPanel
                           item={item}
@@ -510,11 +510,11 @@ function ShiftBreakdownPanel({ item, disabledShifts = [], isEn, onClose }) {
     item.category === "hifz" ? HIFZ_ATTENDANCE_RULES : RESIDENTIAL_ATTENDANCE_RULES;
 
   return (
-    <div className="space-y-3 bg-white border border-[#90CAF9] rounded-xl p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#90CAF9]/50 pb-2">
+    <div className="space-y-3 bg-white border border-border-soft rounded-xl p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-soft/50 pb-2">
         <div className="flex items-center gap-2">
-          <Layers className="w-4 h-4 text-[#0D47A1]" />
-          <h4 className="text-xs sm:text-sm font-black text-[#0D47A1]">
+          <Layers className="w-4 h-4 text-primary" />
+          <h4 className="text-xs sm:text-sm font-black text-primary">
             {item.teacherName} ({item.designation}) —{" "}
             {isEn ? "Daily Shift Breakdown" : "দৈনিক শিফট বিস্তারিত"}
           </h4>
@@ -522,7 +522,7 @@ function ShiftBreakdownPanel({ item, disabledShifts = [], isEn, onClose }) {
         <button
           type="button"
           onClick={onClose}
-          className="text-xs font-bold text-slate-500 hover:text-[#0D47A1] cursor-pointer"
+          className="text-xs font-bold text-slate-500 hover:text-primary cursor-pointer"
         >
           {isEn ? "Close ✕" : "বন্ধ করুন ✕"}
         </button>
@@ -548,12 +548,12 @@ function ShiftBreakdownPanel({ item, disabledShifts = [], isEn, onClose }) {
               className={`p-3 rounded-xl border text-xs space-y-2 ${
                 isDisabled
                   ? "bg-slate-100 border-dashed border-slate-400 opacity-85"
-                  : "bg-[#E3F2FD]/25 border-[#90CAF9]"
+                  : "bg-surface-tint/25 border-border-soft"
               }`}
             >
-              <div className="flex items-center justify-between border-b border-[#90CAF9]/40 pb-1.5">
+              <div className="flex items-center justify-between border-b border-border-soft/40 pb-1.5">
                 <div>
-                  <p className="font-black text-[#0D47A1]">{rule?.name}</p>
+                  <p className="font-black text-primary">{rule?.name}</p>
                   <p className="text-[10px] text-slate-500">{rule?.nameEnglish}</p>
                 </div>
                 <AttendanceStatusBadge
@@ -594,7 +594,7 @@ function ShiftBreakdownPanel({ item, disabledShifts = [], isEn, onClose }) {
                     </p>
                   )}
                   {sRec?.checkOutComment && (
-                    <p className="text-[11px] text-[#0D47A1] bg-[#E3F2FD] border border-[#90CAF9] rounded px-2 py-1">
+                    <p className="text-[11px] text-primary bg-surface-tint border border-border-soft rounded px-2 py-1">
                       <strong>{isEn ? "Early Reason:" : "আর্লি কারণ:"}</strong>{" "}
                       {sRec.checkOutComment}
                     </p>

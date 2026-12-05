@@ -1,5 +1,6 @@
 "use client";
 
+import siteConfig from "@/config/siteConfig";
 import Image from "next/image";
 import PrintInstitutionalHeader from "@/components/shared/print/PrintInstitutionalHeader";
 
@@ -59,7 +60,7 @@ export default function RoutinePreview({ routine }) {
         <div>
           {/* Header with separate Logo and Banner */}
           <PrintInstitutionalHeader
-            bannerSrc="/banner_routine.png"
+            bannerSrc={siteConfig.assets.bannerRoutine}
             containerClassName="flex items-center justify-center gap-0 mb-2 border-b-4 border-double border-gray-800 pb-1 pl-2"
             logoWrapperClassName="w-20 h-20 md:w-28 md:h-28 rounded-full overflow-hidden flex-shrink-0 bg-transparent relative flex items-center justify-center -mr-3"
             logoWidth={200}
@@ -145,7 +146,7 @@ export default function RoutinePreview({ routine }) {
         <div className="mt-6 pt-4 flex justify-end items-end print:mt-auto relative">
           <div className="text-center w-48">
             <Image
-              src="/principle's_signature.jpg"
+              src={siteConfig.assets.principalSignature}
               alt="Principal Signature"
               width={150}
               height={60}
@@ -168,8 +169,8 @@ export default function RoutinePreview({ routine }) {
           }
 
           body {
-            background-color: #ffffff !important;
-            color: #000000 !important;
+            background-color: var(--color-surface-card) !important;
+            color: var(--color-text-body) !important;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
           }

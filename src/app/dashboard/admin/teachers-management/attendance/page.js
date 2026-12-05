@@ -1,42 +1,32 @@
-import React from "react";
 import AdminTeacherAttendanceClient from "@/components/dashboard/teachers/attendance/AdminTeacherAttendanceClient";
 import { getDhakaTime } from "@/lib/attendance-config";
+import { expressGet, getServerAuthUser } from "@/lib/expressApi";
 
 export const dynamic = "force-dynamic";
 
-const API_BASE =
-  process.env.NEXT_PUBLIC_SERVER_API ||
-  process.env.SERVER_API_URL ||
-  "http://localhost:5000";
-
-async function safeFetchJson(url) {
-  try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 8000);
-    const res = await fetch(url, {
-      cache: "no-store",
-      signal: controller.signal,
-    });
-    clearTimeout(timeoutId);
-    if (!res.ok) return null;
-    return await res.json();
-  } catch {
-    return null;
-  }
-}
-
 export default async function AdminTeachersAttendancePage() {
+  const user = await getServerAuthUser();
   const { dateStr: todayStr } = getDhakaTime();
   const currentYear = Number(todayStr.slice(0, 4)) || new Date().getFullYear();
 
   const [attendanceRes, teachersRes, offDaysRes] = await Promise.all([
-    safeFetchJson(
-      `${API_BASE}/api/admin/teachers-attendance?date=${encodeURIComponent(todayStr)}`
-    ),
-    safeFetchJson(`${API_BASE}/api/admin/teachers`),
-    safeFetchJson(
-      `${API_BASE}/api/admin/attendance/off-days?year=${encodeURIComponent(currentYear)}`
-    ),
+    expressGet("/api/admin/teachers-attendance", {
+      params: { date: todayStr },
+      user,
+      cache: "no-store",
+      fallback: null,
+    }),
+    expressGet("/api/admin/teachers", {
+      user,
+      cache: "no-store",
+      fallback: null,
+    }),
+    expressGet("/api/admin/attendance/off-days", {
+      params: { year: currentYear },
+      user,
+      cache: "no-store",
+      fallback: null,
+    }),
   ]);
 
   const initialAttendanceData = attendanceRes?.success

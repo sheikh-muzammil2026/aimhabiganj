@@ -66,16 +66,16 @@ export default function RegisterPage({ onClose }) {
   };
 
   return (
-    <div className="min-h-[820px] bg-[#E3F2FD] flex items-center justify-center py-12 sm:py-16">
+    <div className="min-h-[820px] bg-surface-tint flex items-center justify-center py-12 sm:py-16">
       <div className="site-container flex items-center justify-center w-full">
-        <div className="relative max-w-md w-full space-y-6 bg-white p-6 sm:p-8 rounded-2xl shadow-xl border border-[#90CAF9] text-[#1E293B]">
+        <div className="relative max-w-md w-full space-y-6 bg-white p-6 sm:p-8 rounded-2xl shadow-xl border border-border-soft text-text-body">
           {/* হোম / ক্লোজ বাটন */}
           <Link
             href="/"
             onClick={() => {
               if (typeof onClose === "function") onClose();
             }}
-            className="absolute top-4 right-4 text-slate-400 hover:text-[#0D47A1] transition-colors p-1.5 rounded-full hover:bg-[#E3F2FD] cursor-pointer"
+            className="absolute top-4 right-4 text-slate-400 hover:text-primary transition-colors p-1.5 rounded-full hover:bg-surface-tint cursor-pointer"
             title="হোম পেজে ফিরে যান"
             aria-label="হোম পেজে ফিরে যান"
           >
@@ -92,7 +92,7 @@ export default function RegisterPage({ onClose }) {
               className="inline-block group focus:outline-none"
               title="হোম পেজে ফিরে যান"
             >
-              <div className="mx-auto w-16 h-16 sm:w-20 sm:h-20 rounded-full p-1 bg-white shadow-md border-2 border-[#0D47A1] flex items-center justify-center transition-transform duration-200 group-hover:scale-105 group-hover:shadow-lg">
+              <div className="mx-auto w-16 h-16 sm:w-20 sm:h-20 rounded-full p-1 bg-white shadow-md border-2 border-primary flex items-center justify-center transition-transform duration-200 group-hover:scale-105 group-hover:shadow-lg">
                 <Image
                   src={siteConfig.assets.logo}
                   alt={`${siteConfig.name.short} Logo`}
@@ -103,7 +103,7 @@ export default function RegisterPage({ onClose }) {
                 />
               </div>
             </Link>
-            <h2 className="mt-4 text-2xl font-black text-[#0D47A1]">
+            <h2 className="mt-4 text-2xl font-black text-primary">
               নতুন অ্যাকাউন্ট তৈরি করুন
             </h2>
             <p className="mt-1 text-xs sm:text-sm text-slate-600 font-medium">
@@ -122,7 +122,7 @@ export default function RegisterPage({ onClose }) {
             <div className="space-y-3">
               {/* নাম ইনপুট */}
               <div>
-                <label className="block text-xs font-bold text-[#0D47A1] mb-1">
+                <label className="block text-xs font-bold text-primary mb-1">
                   পূর্ণ নাম (বাংলা অথবা ইংরেজি)
                 </label>
                 <input
@@ -132,13 +132,13 @@ export default function RegisterPage({ onClose }) {
                   value={formData.name}
                   onChange={handleChange}
                   placeholder="MD. Anik Hasan"
-                  className="w-full px-3.5 py-2 border border-[#90CAF9] rounded-xl bg-white text-[#1E293B] focus:outline-none focus:ring-2 focus:ring-[#2196F3] focus:border-[#2196F3] text-sm"
+                  className="w-full px-3.5 py-2 border border-border-soft rounded-xl bg-white text-text-body focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent text-sm"
                 />
               </div>
 
               {/* ইমেইল ইনপুট */}
               <div>
-                <label className="block text-xs font-bold text-[#0D47A1] mb-1">
+                <label className="block text-xs font-bold text-primary mb-1">
                   ইমেইল ঠিকানা
                 </label>
                 <input
@@ -148,20 +148,20 @@ export default function RegisterPage({ onClose }) {
                   value={formData.email}
                   onChange={handleChange}
                   placeholder="name@example.com"
-                  className="w-full px-3.5 py-2 border border-[#90CAF9] rounded-xl bg-white text-[#1E293B] focus:outline-none focus:ring-2 focus:ring-[#2196F3] focus:border-[#2196F3] text-sm"
+                  className="w-full px-3.5 py-2 border border-border-soft rounded-xl bg-white text-text-body focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent text-sm"
                 />
               </div>
 
               {/* রোল সিলেকশন */}
               <div>
-                <label className="block text-xs font-bold text-[#0D47A1] mb-1">
+                <label className="block text-xs font-bold text-primary mb-1">
                   আপনি কোন রোলে যুক্ত হতে চান?
                 </label>
                 <select
                   name="role"
                   value={formData.role}
                   onChange={handleChange}
-                  className="w-full px-3.5 py-2 border border-[#90CAF9] rounded-xl bg-white text-[#1E293B] focus:outline-none focus:ring-2 focus:ring-[#2196F3] focus:border-[#2196F3] text-sm cursor-pointer"
+                  className="w-full px-3.5 py-2 border border-border-soft rounded-xl bg-white text-text-body focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent text-sm cursor-pointer"
                 >
                   <option value="teacher">শিক্ষক</option>
                   <option value="parent">অভিভাবক</option>
@@ -171,7 +171,7 @@ export default function RegisterPage({ onClose }) {
 
               {/* পাসওয়ার্ড */}
               <div>
-                <label className="block text-xs font-bold text-[#0D47A1] mb-1">
+                <label className="block text-xs font-bold text-primary mb-1">
                   পাসওয়ার্ড তৈরি করুন
                 </label>
                 <div className="relative">
@@ -182,12 +182,12 @@ export default function RegisterPage({ onClose }) {
                     value={formData.password}
                     onChange={handleChange}
                     placeholder="••••••••"
-                    className="w-full px-3.5 py-2 border border-[#90CAF9] rounded-xl bg-white text-[#1E293B] focus:outline-none focus:ring-2 focus:ring-[#2196F3] focus:border-[#2196F3] text-sm pr-12 font-mono"
+                    className="w-full px-3.5 py-2 border border-border-soft rounded-xl bg-white text-text-body focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent text-sm pr-12 font-mono"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-xs font-bold text-[#2196F3] hover:text-[#0D47A1] cursor-pointer"
+                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-xs font-bold text-accent hover:text-primary cursor-pointer"
                   >
                     {showPassword ? "লুকান" : "দেখুন"}
                   </button>
@@ -196,7 +196,7 @@ export default function RegisterPage({ onClose }) {
 
               {/* কনফার্ম পাসওয়ার্ড */}
               <div>
-                <label className="block text-xs font-bold text-[#0D47A1] mb-1">
+                <label className="block text-xs font-bold text-primary mb-1">
                   পাসওয়ার্ডটি পুনরায় নিশ্চিত করুন
                 </label>
                 <div className="relative">
@@ -207,12 +207,12 @@ export default function RegisterPage({ onClose }) {
                     value={formData.confirmPassword}
                     onChange={handleChange}
                     placeholder="••••••••"
-                    className="w-full px-3.5 py-2 border border-[#90CAF9] rounded-xl bg-white text-[#1E293B] focus:outline-none focus:ring-2 focus:ring-[#2196F3] focus:border-[#2196F3] text-sm pr-12 font-mono"
+                    className="w-full px-3.5 py-2 border border-border-soft rounded-xl bg-white text-text-body focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent text-sm pr-12 font-mono"
                   />
                   <button
                     type="button"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-xs font-bold text-[#2196F3] hover:text-[#0D47A1] cursor-pointer"
+                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-xs font-bold text-accent hover:text-primary cursor-pointer"
                   >
                     {showConfirmPassword ? "লুকান" : "দেখুন"}
                   </button>
@@ -227,7 +227,7 @@ export default function RegisterPage({ onClose }) {
                 name="terms"
                 type="checkbox"
                 required
-                className="mt-0.5 h-4 w-4 text-[#2196F3] focus:ring-[#2196F3] border-[#90CAF9] rounded cursor-pointer"
+                className="mt-0.5 h-4 w-4 text-accent focus:ring-accent border-border-soft rounded cursor-pointer"
               />
               <label
                 htmlFor="terms"
@@ -236,7 +236,7 @@ export default function RegisterPage({ onClose }) {
                 আমি মাদ্রাসার সমস্ত ডিজিটাল ব্যবহারের{" "}
                 <Link
                   href="/about#policies"
-                  className="text-[#2196F3] font-bold hover:underline"
+                  className="text-accent font-bold hover:underline"
                 >
                   নীতিমালা ও শর্তাবলী
                 </Link>{" "}
@@ -249,7 +249,7 @@ export default function RegisterPage({ onClose }) {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-2.5 px-4 text-sm font-bold rounded-xl text-white bg-[#2196F3] hover:bg-[#1976D2] shadow-md transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50"
+                className="w-full py-2.5 px-4 text-sm font-bold rounded-xl text-white bg-accent hover:bg-accent-hover shadow-md transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50"
               >
                 {loading ? "নিবন্ধন হচ্ছে..." : "নিবন্ধন সম্পন্ন করুন (Register)"}
               </button>
@@ -257,12 +257,12 @@ export default function RegisterPage({ onClose }) {
           </form>
 
           {/* লগইন লিংক */}
-          <div className="text-center pt-2 border-t border-[#90CAF9]/40">
+          <div className="text-center pt-2 border-t border-border-soft/40">
             <p className="text-xs sm:text-sm text-slate-600">
               পূর্বেই অ্যাকাউন্ট তৈরি করা আছে?{" "}
               <Link
                 href="/login"
-                className="font-bold text-[#2196F3] hover:text-[#0D47A1] hover:underline ml-1"
+                className="font-bold text-accent hover:text-primary hover:underline ml-1"
               >
                 এখানে লগইন করুন
               </Link>

@@ -18,20 +18,20 @@ export default function EducationLevels({ data }) {
     <div className="site-container">
       <div className="text-center mb-10 space-y-3">
         <h2 className="heading-primary flex items-center justify-center gap-2">
-          <span className="text-[#2196F3]">❖</span> {currentData.title} <span className="text-[#2196F3]">❖</span>
+          <span className="text-accent">❖</span> {currentData.title} <span className="text-accent">❖</span>
         </h2>
-        <p className="text-sm text-[#1E293B] max-w-xl mx-auto leading-relaxed">{currentData.subtitle}</p>
+        <p className="text-sm text-text-body max-w-xl mx-auto leading-relaxed">{currentData.subtitle}</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         {currentData.list?.map((level, index) => (
-          <div key={level.id || index} className="bg-white border border-[#90CAF9] p-6 rounded-2xl relative shadow-md text-center group">
-            <div className="w-12 h-12 bg-[#2196F3] text-white font-bold rounded-full flex items-center justify-center mx-auto -mt-12 shadow-md border-2 border-white">
+          <div key={level.id || index} className="bg-white border border-border-soft p-6 rounded-2xl relative shadow-md text-center group">
+            <div className="w-12 h-12 bg-accent text-white font-bold rounded-full flex items-center justify-center mx-auto -mt-12 shadow-md border-2 border-white">
               {index + 1}
             </div>
-            <h4 className="text-lg font-bold text-[#0D47A1] mt-4">{level.name}</h4>
-            <span className="text-xs font-semibold text-[#2196F3] block mt-1">🕒 মেয়াদ: {level.duration}</span>
-            <p className="text-xs text-[#1E293B] mt-3 leading-relaxed">{level.desc}</p>
+            <h4 className="text-lg font-bold text-primary mt-4">{level.name}</h4>
+            <span className="text-xs font-semibold text-accent block mt-1">🕒 মেয়াদ: {level.duration}</span>
+            <p className="text-xs text-text-body mt-3 leading-relaxed">{level.desc}</p>
           </div>
         ))}
       </div>

@@ -17,21 +17,21 @@ export function Syllabus({ data }) {
     <div className="site-container">
       <div className="text-center mb-10 space-y-3">
         <h2 className="heading-primary flex items-center justify-center gap-2">
-          <span className="text-[#2196F3]">❖</span> {currentData.title} <span className="text-[#2196F3]">❖</span>
+          <span className="text-accent">❖</span> {currentData.title} <span className="text-accent">❖</span>
         </h2>
-        <p className="text-sm text-[#1E293B] max-w-xl mx-auto leading-relaxed">{currentData.subtitle}</p>
+        <p className="text-sm text-text-body max-w-xl mx-auto leading-relaxed">{currentData.subtitle}</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         {currentData.books?.map((box, idx) => (
-          <div key={idx} className="bg-white border border-[#90CAF9] p-6 rounded-2xl shadow-sm">
-            <h4 className="text-base font-bold text-[#0D47A1] border-b border-[#90CAF9]/40 pb-2 mb-4">
+          <div key={idx} className="bg-white border border-border-soft p-6 rounded-2xl shadow-sm">
+            <h4 className="text-base font-bold text-primary border-b border-border-soft/40 pb-2 mb-4">
               📚 {box.dept}
             </h4>
-            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-medium text-[#1E293B]">
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-medium text-text-body">
               {box.items?.map((item, i) => (
-                <li key={i} className="flex items-center gap-1.5 bg-[#E3F2FD]/50 p-2.5 rounded-xl border border-[#90CAF9]/40">
-                  <span className="text-[#2196F3] font-bold">✔</span> {item}
+                <li key={i} className="flex items-center gap-1.5 bg-surface-tint/50 p-2.5 rounded-xl border border-border-soft/40">
+                  <span className="text-accent font-bold">✔</span> {item}
                 </li>
               ))}
             </ul>
@@ -55,18 +55,18 @@ export function CoCurricular({ data }) {
     <div className="site-container">
       <div className="text-center mb-10 space-y-3">
         <h2 className="heading-primary flex items-center justify-center gap-2">
-          <span className="text-[#2196F3]">❖</span> {currentData.title} <span className="text-[#2196F3]">❖</span>
+          <span className="text-accent">❖</span> {currentData.title} <span className="text-accent">❖</span>
         </h2>
-        <p className="text-sm text-[#1E293B] max-w-xl mx-auto leading-relaxed">{currentData.subtitle}</p>
+        <p className="text-sm text-text-body max-w-xl mx-auto leading-relaxed">{currentData.subtitle}</p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {currentData.activities?.map((act, index) => (
-          <div key={index} className="bg-white border border-[#90CAF9] p-5 rounded-2xl shadow-sm text-center">
-            <span className="w-8 h-8 rounded-full bg-[#E3F2FD] text-[#0D47A1] font-bold text-xs flex items-center justify-center mx-auto mb-3 border border-[#90CAF9]">
+          <div key={index} className="bg-white border border-border-soft p-5 rounded-2xl shadow-sm text-center">
+            <span className="w-8 h-8 rounded-full bg-surface-tint text-primary font-bold text-xs flex items-center justify-center mx-auto mb-3 border border-border-soft">
               {index + 1}
             </span>
-            <p className="text-xs sm:text-sm font-bold text-[#0D47A1] leading-relaxed">
+            <p className="text-xs sm:text-sm font-bold text-primary leading-relaxed">
               {act}
             </p>
           </div>

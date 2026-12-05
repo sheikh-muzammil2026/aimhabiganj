@@ -12,7 +12,7 @@ const PARENTS_PAGE_STYLE = `
       margin: 8mm 6mm 10mm 6mm;
     }
     html, body {
-      background: #ffffff !important;
+      background: var(--color-surface-card) !important;
       margin: 0 !important;
       padding: 0 !important;
       -webkit-print-color-adjust: exact !important;

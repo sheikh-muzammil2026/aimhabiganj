@@ -37,16 +37,16 @@ export default function HomeCtaBanner() {
   return (
     <section className="section-padding bg-white">
       <div className="site-container">
-        <div className="relative rounded-2xl bg-[#0D47A1] text-white p-8 sm:p-12 md:p-16 border border-[#90CAF9]/40 shadow-xl shadow-[#0D47A1]/20 overflow-hidden text-center">
+        <div className="relative rounded-2xl bg-primary text-white p-8 sm:p-12 md:p-16 border border-border-soft/40 shadow-xl shadow-primary/20 overflow-hidden text-center">
           {/* ব্যাকগ্রাউন্ড ডেকোরেশন */}
-          <div className="pointer-events-none absolute -top-24 -right-24 w-80 h-80 rounded-full bg-[#2196F3]/20 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-[#90CAF9]/20 blur-3xl" />
+          <div className="pointer-events-none absolute -top-24 -right-24 w-80 h-80 rounded-full bg-accent/20 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-border-soft/20 blur-3xl" />
 
           <div className="relative z-10 max-w-3xl mx-auto space-y-5">
             {/* ব্যাজ */}
-            <div className="inline-flex items-center gap-2 bg-white/10 border border-[#90CAF9]/40 px-4 py-1.5 rounded-full">
-              <Sparkles className="w-3.5 h-3.5 text-[#90CAF9]" />
-              <span className="text-[#E3F2FD] font-bold text-xs uppercase tracking-wider">
+            <div className="inline-flex items-center gap-2 bg-white/10 border border-border-soft/40 px-4 py-1.5 rounded-full">
+              <Sparkles className="w-3.5 h-3.5 text-border-soft" />
+              <span className="text-surface-tint font-bold text-xs uppercase tracking-wider">
                 {active.badge}
               </span>
             </div>
@@ -57,7 +57,7 @@ export default function HomeCtaBanner() {
             </h2>
 
             {/* সাবটাইটেল */}
-            <p className="text-sm sm:text-base text-[#E3F2FD]/90 max-w-2xl mx-auto leading-relaxed">
+            <p className="text-sm sm:text-base text-surface-tint/90 max-w-2xl mx-auto leading-relaxed">
               {active.subtitle}
             </p>
 
@@ -74,9 +74,9 @@ export default function HomeCtaBanner() {
 
               <Link
                 href="/contact"
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-lg border-2 border-[#90CAF9] bg-white/10 hover:bg-white/20 text-white font-semibold text-sm sm:text-base transition-all duration-300 hover:-translate-y-0.5 cursor-pointer"
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-lg border-2 border-border-soft bg-white/10 hover:bg-white/20 text-white font-semibold text-sm sm:text-base transition-all duration-300 hover:-translate-y-0.5 cursor-pointer"
               >
-                <PhoneCall className="w-4 h-4 text-[#90CAF9]" />
+                <PhoneCall className="w-4 h-4 text-border-soft" />
                 <span>{active.secondaryBtn}</span>
               </Link>
             </div>

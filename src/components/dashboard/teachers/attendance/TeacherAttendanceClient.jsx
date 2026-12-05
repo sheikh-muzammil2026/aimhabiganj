@@ -1,5 +1,6 @@
 "use client";
 
+import { serverRequest } from "@/lib/serverActionClient";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { authClient } from "@/lib/auth-client";
 import { toast } from "react-toastify";
@@ -106,11 +107,11 @@ export default function TeacherAttendanceClient({
       setLoadingToday(true);
       setLoadingHistory(true);
       const [todayRes, histRes] = await Promise.all([
-        fetch(
+        serverRequest(
           `${API_BASE}/api/attendance/today?email=${encodeURIComponent(targetEmail)}`,
           { cache: "no-store", headers: { "x-user-email": targetEmail } }
         ),
-        fetch(
+        serverRequest(
           `${API_BASE}/api/attendance/history?email=${encodeURIComponent(targetEmail)}&limit=15`,
           { cache: "no-store", headers: { "x-user-email": targetEmail } }
         ),
@@ -141,7 +142,7 @@ export default function TeacherAttendanceClient({
     const controller = new AbortController();
 
     Promise.all([
-      fetch(
+      serverRequest(
         `${API_BASE}/api/attendance/today?email=${encodeURIComponent(effectiveEmail)}`,
         {
           cache: "no-store",
@@ -149,7 +150,7 @@ export default function TeacherAttendanceClient({
           signal: controller.signal,
         }
       ).then((r) => r.json()),
-      fetch(
+      serverRequest(
         `${API_BASE}/api/attendance/history?email=${encodeURIComponent(effectiveEmail)}&limit=15`,
         {
           cache: "no-store",
@@ -258,7 +259,7 @@ export default function TeacherAttendanceClient({
 
     try {
       setSubmittingAction(actionKey);
-      const res = await fetch(endpoint, {
+      const res = await serverRequest(endpoint, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -342,18 +343,18 @@ export default function TeacherAttendanceClient({
   return (
     <div className="space-y-6 pb-12 max-w-6xl mx-auto">
       {/* 1. Institutional Blue Hero Header */}
-      <div className="relative rounded-2xl bg-gradient-to-r from-[#0D47A1] via-[#1565C0] to-[#0D47A1] p-6 sm:p-7 text-white border border-[#90CAF9]/40 shadow-md overflow-hidden">
-        <div className="absolute -top-20 -right-16 w-64 h-64 bg-[#2196F3]/25 rounded-full blur-3xl pointer-events-none" />
+      <div className="relative rounded-2xl bg-gradient-to-r from-primary via-accent-hover to-primary p-6 sm:p-7 text-white border border-border-soft/40 shadow-md overflow-hidden">
+        <div className="absolute -top-20 -right-16 w-64 h-64 bg-accent/25 rounded-full blur-3xl pointer-events-none" />
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 border border-[#90CAF9]/40 text-xs font-bold text-[#E3F2FD]">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 border border-border-soft/40 text-xs font-bold text-surface-tint">
                 <Clock className="w-3.5 h-3.5" />
                 {isEn
                   ? `${siteConfig.name.short} Teacher Attendance Portal`
                   : `${siteConfig.name.bn} — শিক্ষক হাজিরা পোর্টাল`}
               </span>
-              <span className="px-2.5 py-1 rounded-full bg-[#2196F3] text-white text-[11px] font-black">
+              <span className="px-2.5 py-1 rounded-full bg-accent text-white text-[11px] font-black">
                 {category === "hifz"
                   ? isEn
                     ? "Hifz (3 Shifts)"
@@ -372,7 +373,7 @@ export default function TeacherAttendanceClient({
               {isEn ? "Daily Teacher Attendance" : "দৈনিক শিক্ষক হাজিরা ও ছুটি ব্যবস্থাপনা"}
             </h1>
 
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-[#E3F2FD]">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-surface-tint">
               <span>
                 <strong>{isEn ? "Name:" : "নাম:"}</strong> {teacherUser.name}
               </span>
@@ -388,14 +389,14 @@ export default function TeacherAttendanceClient({
           </div>
 
           {/* Live BST Clock */}
-          <div className="bg-white/10 border border-[#90CAF9]/40 rounded-2xl px-5 py-3.5 text-left lg:text-right shrink-0">
-            <p className="text-[11px] font-bold text-[#E3F2FD]/85 uppercase tracking-wider">
+          <div className="bg-white/10 border border-border-soft/40 rounded-2xl px-5 py-3.5 text-left lg:text-right shrink-0">
+            <p className="text-[11px] font-bold text-surface-tint/85 uppercase tracking-wider">
               {isEn ? "Bangladesh Standard Time (BST)" : "বাংলাদেশ সময় (BST)"}
             </p>
             <p className="text-2xl sm:text-3xl font-black font-ubuntu text-white tracking-tight mt-0.5">
               {formatDhakaTimeWithSeconds(currentTime)}
             </p>
-            <p className="text-xs font-semibold text-[#E3F2FD] mt-0.5">
+            <p className="text-xs font-semibold text-surface-tint mt-0.5">
               {formatDhakaDateBangla(currentTime)}
             </p>
           </div>
@@ -422,7 +423,7 @@ export default function TeacherAttendanceClient({
       )}
 
       {isOffDay && offDayInfo && (
-        <div className="flex items-start gap-3 p-4 rounded-xl bg-[#E3F2FD] border-2 border-[#0D47A1] text-[#0D47A1]">
+        <div className="flex items-start gap-3 p-4 rounded-xl bg-surface-tint border-2 border-primary text-primary">
           <CalendarDays className="w-5 h-5 shrink-0 mt-0.5" />
           <div className="text-xs sm:text-sm">
             <p className="font-black">
@@ -443,8 +444,8 @@ export default function TeacherAttendanceClient({
 
       {/* Friday 2-Term UI Feedback for Residential & Hifz Teachers */}
       {isFriday && isMultiShift && !isOffDay && (
-        <div className="flex items-start gap-3 p-4 rounded-xl bg-[#E3F2FD] border-2 border-[#2196F3] text-[#0D47A1]">
-          <Info className="w-5 h-5 shrink-0 mt-0.5 text-[#0D47A1]" />
+        <div className="flex items-start gap-3 p-4 rounded-xl bg-surface-tint border-2 border-accent text-primary">
+          <Info className="w-5 h-5 shrink-0 mt-0.5 text-primary" />
           <div className="text-xs sm:text-sm">
             <p className="font-black">
               {isEn
@@ -462,8 +463,8 @@ export default function TeacherAttendanceClient({
 
       {/* Saturday 09:00 AM UI Feedback for Non-Residential Teachers */}
       {isSaturday && !isMultiShift && !isOffDay && (
-        <div className="flex items-start gap-3 p-4 rounded-xl bg-[#E3F2FD] border-2 border-[#2196F3] text-[#0D47A1]">
-          <Clock className="w-5 h-5 shrink-0 mt-0.5 text-[#0D47A1]" />
+        <div className="flex items-start gap-3 p-4 rounded-xl bg-surface-tint border-2 border-accent text-primary">
+          <Clock className="w-5 h-5 shrink-0 mt-0.5 text-primary" />
           <div className="text-xs sm:text-sm">
             <p className="font-black">
               {isEn
@@ -485,7 +486,7 @@ export default function TeacherAttendanceClient({
           <div
             className={`p-2.5 rounded-xl shrink-0 border ${
               geofenceStatus?.isInside
-                ? "bg-[#E3F2FD] text-[#0D47A1] border-[#0D47A1]"
+                ? "bg-surface-tint text-primary border-primary"
                 : "bg-amber-50 text-amber-800 border-amber-400"
             }`}
           >
@@ -493,15 +494,15 @@ export default function TeacherAttendanceClient({
           </div>
           <div className="space-y-1 text-xs sm:text-sm">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-black text-[#0D47A1]">
+              <h2 className="font-black text-primary">
                 {isEn ? "Campus Geofence Verification" : "মাদরাসা ক্যাম্পাস জিওফেন্স যাচাই"}
               </h2>
               {isLocating ? (
-                <span className="px-2 py-0.5 rounded-full bg-[#E3F2FD] text-[#0D47A1] text-[11px] font-bold">
+                <span className="px-2 py-0.5 rounded-full bg-surface-tint text-primary text-[11px] font-bold">
                   {isEn ? "Locating..." : "অবস্থান খোঁজা হচ্ছে..."}
                 </span>
               ) : geofenceStatus?.isInside ? (
-                <span className="px-2.5 py-0.5 rounded-full bg-[#0D47A1] text-white text-[11px] font-bold">
+                <span className="px-2.5 py-0.5 rounded-full bg-primary text-white text-[11px] font-bold">
                   ■ {isEn ? "Inside Campus" : "ক্যাম্পাসের ভেতরে আছেন"}
                 </span>
               ) : (
@@ -549,16 +550,16 @@ export default function TeacherAttendanceClient({
 
       {/* 4. Check-In & Check-Out Controls */}
       {loadingToday && !todayPayload ? (
-        <div className="card-institutional py-14 text-center text-sm text-[#0D47A1] flex flex-col items-center gap-2">
-          <RefreshCw className="w-6 h-6 animate-spin text-[#2196F3]" />
+        <div className="card-institutional py-14 text-center text-sm text-primary flex flex-col items-center gap-2">
+          <RefreshCw className="w-6 h-6 animate-spin text-accent" />
           <span>{isEn ? "Loading attendance status..." : "আজকের হাজিরা তথ্য লোড হচ্ছে..."}</span>
         </div>
       ) : isMultiShift && shiftRules ? (
         /* Multi-Shift (Residential & Hifz — 3 Terms, Term 2 disabled on Friday) */
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base sm:text-lg font-black text-[#0D47A1] flex items-center gap-2">
-              <Layers className="w-5 h-5 text-[#2196F3]" />
+            <h2 className="text-base sm:text-lg font-black text-primary flex items-center gap-2">
+              <Layers className="w-5 h-5 text-accent" />
               <span>
                 {category === "hifz"
                   ? isEn
@@ -601,14 +602,14 @@ export default function TeacherAttendanceClient({
                     isDisabledToday
                       ? "!bg-slate-100 !border-dashed !border-slate-400 opacity-85"
                       : isActiveNow
-                        ? "ring-2 ring-[#2196F3]"
+                        ? "ring-2 ring-accent"
                         : ""
                   }`}
                 >
                   <div className="space-y-3">
-                    <div className="flex items-start justify-between gap-2 border-b border-[#90CAF9]/50 pb-2.5">
+                    <div className="flex items-start justify-between gap-2 border-b border-border-soft/50 pb-2.5">
                       <div>
-                        <p className="font-black text-[#0D47A1] text-sm">
+                        <p className="font-black text-primary text-sm">
                           {rule?.name}
                         </p>
                         <p className="text-[11px] text-slate-500">
@@ -624,7 +625,7 @@ export default function TeacherAttendanceClient({
                           compact
                         />
                       ) : isActiveNow ? (
-                        <span className="px-2 py-0.5 rounded-md bg-[#2196F3] text-white text-[10px] font-bold">
+                        <span className="px-2 py-0.5 rounded-md bg-accent text-white text-[10px] font-bold">
                           {isEn ? "Active" : "চলমান"}
                         </span>
                       ) : null}
@@ -638,12 +639,12 @@ export default function TeacherAttendanceClient({
                       </div>
                     ) : (
                       <div className="space-y-2 text-xs">
-                        <div className="p-2.5 rounded-lg bg-[#E3F2FD]/60 border border-[#90CAF9]/60 space-y-1">
+                        <div className="p-2.5 rounded-lg bg-surface-tint/60 border border-border-soft/60 space-y-1">
                           <div className="flex justify-between">
                             <span className="text-slate-600">
                               {isEn ? "In Window:" : "প্রবেশ সময়:"}
                             </span>
-                            <span className="font-bold text-[#0D47A1]">
+                            <span className="font-bold text-primary">
                               {rule?.checkInWindowLabel}
                             </span>
                           </div>
@@ -651,7 +652,7 @@ export default function TeacherAttendanceClient({
                             <span className="text-slate-600">
                               {isEn ? "Out Window:" : "প্রস্থান সময়:"}
                             </span>
-                            <span className="font-bold text-[#0D47A1]">
+                            <span className="font-bold text-primary">
                               {rule?.checkOutWindowLabel}
                             </span>
                           </div>
@@ -680,7 +681,7 @@ export default function TeacherAttendanceClient({
                   </div>
 
                   {/* Shift Action Buttons */}
-                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#90CAF9]/40">
+                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border-soft/40">
                     <button
                       type="button"
                       disabled={
@@ -760,7 +761,7 @@ export default function TeacherAttendanceClient({
             <div className="space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h2 className="text-lg font-black text-[#0D47A1]">
+                  <h2 className="text-lg font-black text-primary">
                     {isEn ? "Morning Check-In" : "প্রবেশ হাজিরা (Check-In)"}
                   </h2>
                   <p className="text-xs text-slate-600 mt-0.5">
@@ -788,12 +789,12 @@ export default function TeacherAttendanceClient({
                 ) : null}
               </div>
 
-              <div className="p-3.5 rounded-xl bg-[#E3F2FD]/60 border border-[#90CAF9] space-y-1.5 text-xs">
+              <div className="p-3.5 rounded-xl bg-surface-tint/60 border border-border-soft space-y-1.5 text-xs">
                 <div className="flex justify-between">
                   <span className="text-slate-600">
                     {isEn ? "Today's Deadline:" : "আজকের শেষ সময়:"}
                   </span>
-                  <span className="font-black text-[#0D47A1]">
+                  <span className="font-black text-primary">
                     {isEn ? effectiveCutoff.labelEn : effectiveCutoff.labelBn}
                     {isSaturday ? (isEn ? " (Saturday)" : " (শনিবার)") : ""}
                   </span>
@@ -809,7 +810,7 @@ export default function TeacherAttendanceClient({
                   </span>
                 </div>
                 {todayAttendance?.checkInComment && (
-                  <p className="pt-1 border-t border-[#90CAF9]/50 text-amber-900">
+                  <p className="pt-1 border-t border-border-soft/50 text-amber-900">
                     <strong>{isEn ? "Late Reason:" : "দেরির কারণ:"}</strong>{" "}
                     {todayAttendance.checkInComment}
                   </p>
@@ -857,7 +858,7 @@ export default function TeacherAttendanceClient({
             <div className="space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h2 className="text-lg font-black text-[#0D47A1]">
+                  <h2 className="text-lg font-black text-primary">
                     {isEn ? "Departure Check-Out" : "প্রস্থান হাজিরা (Check-Out)"}
                   </h2>
                   <p className="text-xs text-slate-600 mt-0.5">
@@ -871,7 +872,7 @@ export default function TeacherAttendanceClient({
                     className={`px-2.5 py-1 rounded-lg text-xs font-bold border ${
                       todayAttendance.checkOutStatus === "Early"
                         ? "bg-amber-50 text-amber-900 border-amber-500"
-                        : "bg-[#E3F2FD] text-[#0D47A1] border-[#0D47A1]"
+                        : "bg-surface-tint text-primary border-primary"
                     }`}
                   >
                     {todayAttendance.checkOutStatus === "Early"
@@ -885,12 +886,12 @@ export default function TeacherAttendanceClient({
                 )}
               </div>
 
-              <div className="p-3.5 rounded-xl bg-[#E3F2FD]/60 border border-[#90CAF9] space-y-1.5 text-xs">
+              <div className="p-3.5 rounded-xl bg-surface-tint/60 border border-border-soft space-y-1.5 text-xs">
                 <div className="flex justify-between">
                   <span className="text-slate-600">
                     {isEn ? "Scheduled Departure:" : "নির্ধারিত প্রস্থান:"}
                   </span>
-                  <span className="font-black text-[#0D47A1]">
+                  <span className="font-black text-primary">
                     {isEn ? "12:30 PM or Later" : "দুপুর ১২:৩০ টা বা পরে"}
                   </span>
                 </div>
@@ -905,7 +906,7 @@ export default function TeacherAttendanceClient({
                   </span>
                 </div>
                 {todayAttendance?.checkOutComment && (
-                  <p className="pt-1 border-t border-[#90CAF9]/50 text-amber-900">
+                  <p className="pt-1 border-t border-border-soft/50 text-amber-900">
                     <strong>{isEn ? "Early Reason:" : "আর্লি প্রস্থানের কারণ:"}</strong>{" "}
                     {todayAttendance.checkOutComment}
                   </p>
@@ -960,9 +961,9 @@ export default function TeacherAttendanceClient({
       <AttendanceStatusLegend language={language} />
 
       <div className="card-institutional !p-0 overflow-hidden">
-        <div className="px-5 py-4 bg-[#E3F2FD]/70 border-b border-[#90CAF9] flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm sm:text-base font-black text-[#0D47A1] flex items-center gap-2">
-            <History className="w-4 h-4 text-[#2196F3]" />
+        <div className="px-5 py-4 bg-surface-tint/70 border-b border-border-soft flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm sm:text-base font-black text-primary flex items-center gap-2">
+            <History className="w-4 h-4 text-accent" />
             <span>
               {isEn ? "Your Recent Attendance Log" : "আপনার সাম্প্রতিক হাজিরা ও ছুটির লগ"}
             </span>
@@ -1007,9 +1008,9 @@ export default function TeacherAttendanceClient({
                   return (
                     <React.Fragment key={rowKey}>
                       <tr>
-                        <td className="font-ubuntu font-bold text-[#0D47A1] whitespace-nowrap">
+                        <td className="font-ubuntu font-bold text-primary whitespace-nowrap">
                           <div className="flex items-center gap-2">
-                            <Calendar className="w-3.5 h-3.5 text-[#2196F3]" />
+                            <Calendar className="w-3.5 h-3.5 text-accent" />
                             <span>{row.date}</span>
                           </div>
                         </td>
@@ -1033,14 +1034,14 @@ export default function TeacherAttendanceClient({
                         <td className="text-xs text-slate-700">
                           <div className="flex flex-wrap items-center gap-2">
                             {row.leaveApplicationNo && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#E3F2FD] border border-[#90CAF9] text-[#0D47A1] font-bold text-[11px]">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-tint border border-border-soft text-primary font-bold text-[11px]">
                                 <FileText className="w-3 h-3" />
                                 {row.leaveApplicationNo}
                               </span>
                             )}
                             {row.checkInComment && (
                               <span>
-                                <strong className="text-[#0D47A1]">
+                                <strong className="text-primary">
                                   {isEn ? "Late:" : "দেরি:"}
                                 </strong>{" "}
                                 {row.checkInComment}
@@ -1048,7 +1049,7 @@ export default function TeacherAttendanceClient({
                             )}
                             {row.checkOutComment && (
                               <span>
-                                <strong className="text-[#0D47A1]">
+                                <strong className="text-primary">
                                   {isEn ? "Early:" : "আর্লি:"}
                                 </strong>{" "}
                                 {row.checkOutComment}
@@ -1060,7 +1061,7 @@ export default function TeacherAttendanceClient({
                                 onClick={() =>
                                   setExpandedHistoryId(isExp ? null : rowKey)
                                 }
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#E3F2FD] text-[#0D47A1] border border-[#90CAF9] font-bold text-[10px] cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-tint text-primary border border-border-soft font-bold text-[10px] cursor-pointer"
                               >
                                 <span>{isEn ? "Shifts" : "শিফট"}</span>
                                 <ChevronDown
@@ -1079,7 +1080,7 @@ export default function TeacherAttendanceClient({
                       </tr>
 
                       {isExp && hasShifts && (
-                        <tr className="!bg-[#E3F2FD]/40">
+                        <tr className="!bg-surface-tint/40">
                           <td colSpan={5} className="!p-3">
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
                               {["shift1", "shift2", "shift3"].map((sKey) => {
@@ -1087,9 +1088,9 @@ export default function TeacherAttendanceClient({
                                 return (
                                   <div
                                     key={sKey}
-                                    className="p-2.5 rounded-lg bg-white border border-[#90CAF9] space-y-1"
+                                    className="p-2.5 rounded-lg bg-white border border-border-soft space-y-1"
                                   >
-                                    <p className="font-black text-[#0D47A1]">
+                                    <p className="font-black text-primary">
                                       {sRec?.name ||
                                         (sKey === "shift1"
                                           ? "১ম শিফট"
@@ -1126,8 +1127,8 @@ export default function TeacherAttendanceClient({
       {/* 7. Late Check-In / Early Check-Out Reason Modal */}
       {commentModal.open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl w-full max-w-md border-2 border-[#0D47A1] shadow-2xl overflow-hidden">
-            <div className="px-5 py-4 bg-[#0D47A1] text-white flex items-center justify-between">
+          <div className="bg-white rounded-2xl w-full max-w-md border-2 border-primary shadow-2xl overflow-hidden">
+            <div className="px-5 py-4 bg-primary text-white flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <MessageSquare className="w-5 h-5" />
                 <h3 className="font-black text-base">
@@ -1158,13 +1159,13 @@ export default function TeacherAttendanceClient({
 
             <form onSubmit={handleCommentModalSubmit} className="p-5 space-y-4">
               {commentModal.promptMessage && (
-                <p className="text-xs font-bold text-[#0D47A1] bg-[#E3F2FD] border border-[#90CAF9] p-3 rounded-xl">
+                <p className="text-xs font-bold text-primary bg-surface-tint border border-border-soft p-3 rounded-xl">
                   {commentModal.promptMessage}
                 </p>
               )}
 
               <div>
-                <label className="block text-xs font-bold text-[#0D47A1] mb-1">
+                <label className="block text-xs font-bold text-primary mb-1">
                   {isEn ? "Reason / Remarks *" : "কারণ / মন্তব্য লিখুন *"}
                 </label>
                 <textarea

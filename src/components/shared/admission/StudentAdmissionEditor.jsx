@@ -1,5 +1,6 @@
 "use client";
 
+import { serverRequest } from "@/lib/serverActionClient";
 import React, { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
@@ -170,7 +171,7 @@ export default function StudentAdmissionEditor({
     const fetchStudentData = async () => {
       try {
         setIsLoading(true);
-        const res = await fetch(
+        const res = await serverRequest(
           `${process.env.NEXT_PUBLIC_SERVER_API}${apiEndpoint}/${id}`
         );
         const result = await res.json();
@@ -318,7 +319,7 @@ export default function StudentAdmissionEditor({
     e.preventDefault();
     try {
       setIsSaving(true);
-      const response = await fetch(
+      const response = await serverRequest(
         `${process.env.NEXT_PUBLIC_SERVER_API}${apiEndpoint}/${id}`,
         {
           method: "PUT",
@@ -354,12 +355,12 @@ export default function StudentAdmissionEditor({
           margin: 0 !important;
         }
         html, body {
-          background: #ffffff !important;
+          background: var(--color-surface-card) !important;
           margin: 0 !important;
           padding: 0 !important;
           -webkit-print-color-adjust: exact !important;
           print-color-adjust: exact !important;
-          font-family: 'Bornomala', 'Ubuntu Sans', sans-serif !important;
+          font-family: var(--font-family-bn) !important;
         }
         .page-break-after {
           page-break-after: always !important;

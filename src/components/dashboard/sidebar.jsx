@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import siteConfig from "@/config/siteConfig";
 import {
@@ -23,10 +23,9 @@ import {
 } from "lucide-react";
 import { IoNotificationsCircle } from "react-icons/io5";
 
-const API_BASE = process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:5000";
-
-export default function Sidebar() {
+export default function Sidebar({ initialUser = null }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [openDropdown, setOpenDropdown] = useState(null);
   const [openNestedSubmenus, setOpenNestedSubmenus] = useState({});
 
@@ -69,41 +68,10 @@ export default function Sidebar() {
   // বটম মেনুর ড্রয়ার স্টেট ট্র্যাকিং
   const [activeMobileDrawer, setActiveMobileDrawer] = useState(null); // 'full' (অন্যান্য) অথবা নির্দিষ্ট item object
 
-  // Better Auth থেকে সেশন ডেটা
+  // Better Auth সেশন ও SSR-supplied initialUser (zero client-side fetch)
   const { data: session, isPending, refetch } = authClient.useSession();
-  const [liveUser, setLiveUser] = useState(null);
+  const liveUser = initialUser;
 
-  const userEmail = session?.user?.email || "";
-
-  // Sync user role and permissions from DB
-  const syncUserData = useCallback(async () => {
-    try {
-      const email = userEmail;
-      const query = email ? `?email=${encodeURIComponent(email)}` : "";
-      const res = await fetch(`${API_BASE}/api/user/me${query}`, {
-        headers: email ? { "x-user-email": email } : {},
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.success && data.user) {
-          setLiveUser(data.user);
-        }
-      }
-    } catch (e) {
-      console.warn("Failed to sync user data in sidebar:", e);
-    }
-  }, [userEmail]);
-
-  useEffect(() => {
-    if (userEmail) {
-      const timer = setTimeout(() => {
-        syncUserData();
-      }, 0);
-      return () => clearTimeout(timer);
-    }
-  }, [userEmail, syncUserData]);
-
-  // Reactive listener for permission changes across tabs and windows
   useEffect(() => {
     let channel;
     try {
@@ -113,29 +81,26 @@ export default function Sidebar() {
           event.data?.type === "PERMISSIONS_UPDATED" ||
           event.data?.type === "ROLE_UPDATED"
         ) {
-          syncUserData();
+          router.refresh();
           if (typeof refetch === "function") refetch();
         }
       };
-    } catch (_) { }
+    } catch (_) {}
 
     const handleCustomSync = () => {
-      syncUserData();
+      router.refresh();
       if (typeof refetch === "function") refetch();
     };
 
     window.addEventListener("aim-auth-sync", handleCustomSync);
     window.addEventListener("storage", handleCustomSync);
 
-    const interval = setInterval(syncUserData, 15000);
-
     return () => {
       if (channel) channel.close();
       window.removeEventListener("aim-auth-sync", handleCustomSync);
       window.removeEventListener("storage", handleCustomSync);
-      clearInterval(interval);
     };
-  }, [syncUserData, refetch]);
+  }, [router, refetch]);
 
   const user = liveUser || session?.user;
   const userRole = (
@@ -624,8 +589,8 @@ export default function Sidebar() {
             type="button"
             onClick={() => toggleNestedSubmenu(node.title, node)}
             className={`w-full flex items-center justify-between py-2 px-3 text-[11px] sm:text-xs rounded-lg transition-all duration-200 font-semibold ${isOpen || isActive
-              ? "text-white bg-[#1976D2]/50 font-bold"
-              : "text-[#90CAF9] hover:text-white hover:bg-[#1976D2]/20"
+              ? "text-white bg-accent-hover/50 font-bold"
+              : "text-border-soft hover:text-white hover:bg-accent-hover/20"
               }`}
             style={{ paddingLeft: `${12 + level * 8}px` }}
           >
@@ -639,7 +604,7 @@ export default function Sidebar() {
           </button>
 
           {isOpen && (
-            <div className="pl-3 space-y-1 ml-2 overflow-hidden transition-all duration-200 border-l border-[#90CAF9]/40">
+            <div className="pl-3 space-y-1 ml-2 overflow-hidden transition-all duration-200 border-l border-border-soft/40">
               {node.submenu.map((child, childIdx) =>
                 renderDesktopSubmenu(child, childIdx, level + 1),
               )}
@@ -655,8 +620,8 @@ export default function Sidebar() {
         key={node.href || index}
         href={node.href || "#"}
         className={`block py-1.5 px-3 text-[10px] sm:text-[11px] rounded-md transition-all duration-200 font-medium ${isChildActive
-          ? "text-white font-bold bg-[#2196F3]/50 border-l-2 border-white pl-2"
-          : "text-[#90CAF9] hover:text-white hover:bg-[#1976D2]/20 hover:pl-4"
+          ? "text-white font-bold bg-accent/50 border-l-2 border-white pl-2"
+          : "text-border-soft hover:text-white hover:bg-accent-hover/20 hover:pl-4"
           }`}
         style={{ paddingLeft: `${12 + level * 6}px` }}
       >
@@ -677,13 +642,13 @@ export default function Sidebar() {
             type="button"
             onClick={() => toggleNestedSubmenu(node.title, node)}
             className={`w-full flex items-center justify-between p-3 rounded-xl border text-xs font-bold transition-all ${isOpen || isAnyChildActive
-              ? "bg-[#2196F3] text-white border-white"
-              : "bg-[#0A3880]/50 text-[#E3F2FD] border-[#90CAF9]/30"
+              ? "bg-accent text-white border-white"
+              : "bg-primary-hover/50 text-surface-tint border-border-soft/30"
               }`}
             style={{ paddingLeft: `${12 + level * 8}px` }}
           >
             <div className="flex items-center gap-3 truncate">
-              <Sparkles className="w-3.5 h-3.5 text-[#90CAF9] flex-shrink-0" />
+              <Sparkles className="w-3.5 h-3.5 text-border-soft flex-shrink-0" />
               <span className="truncate">📂 {node.title}</span>
             </div>
             <span
@@ -695,7 +660,7 @@ export default function Sidebar() {
           </button>
 
           {isOpen && (
-            <div className="pl-4 space-y-2 py-1 border-l border-[#90CAF9]/40 ml-2">
+            <div className="pl-4 space-y-2 py-1 border-l border-border-soft/40 ml-2">
               {node.submenu.map((subChild, childIdx) =>
                 renderMobileActiveSubmenu(subChild, childIdx, level + 1),
               )}
@@ -712,8 +677,8 @@ export default function Sidebar() {
         href={node.href || "#"}
         onClick={() => setActiveMobileDrawer(null)}
         className={`flex items-center gap-3 p-2.5 rounded-lg border text-[11px] font-semibold transition-all ${isChildActive
-          ? "bg-[#2196F3] text-white border-white font-bold"
-          : "bg-[#0A3880]/40 text-[#E3F2FD] border-[#90CAF9]/30 hover:bg-[#1976D2]/30"
+          ? "bg-accent text-white border-white font-bold"
+          : "bg-primary-hover/40 text-surface-tint border-border-soft/30 hover:bg-accent-hover/30"
           }`}
         style={{ paddingLeft: `${12 + level * 8}px` }}
       >
@@ -731,13 +696,13 @@ export default function Sidebar() {
       return (
         <div
           key={node.title || index}
-          className="space-y-1 pl-4 pr-2 py-1 bg-[#0A3880]/40"
+          className="space-y-1 pl-4 pr-2 py-1 bg-primary-hover/40"
           style={{ paddingLeft: `${16 + level * 8}px` }}
         >
           <button
             type="button"
             onClick={() => toggleNestedSubmenu(node.title, node)}
-            className={`w-full flex items-center justify-between p-2 text-xs font-bold transition-colors ${isOpen || isAnyChildActive ? "text-white" : "text-[#90CAF9]"
+            className={`w-full flex items-center justify-between p-2 text-xs font-bold transition-colors ${isOpen || isAnyChildActive ? "text-white" : "text-border-soft"
               }`}
           >
             <div className="flex items-center gap-2 truncate">
@@ -752,7 +717,7 @@ export default function Sidebar() {
           </button>
 
           {isOpen && (
-            <div className="pl-4 space-y-1 pb-1 border-l border-[#90CAF9]/40 ml-1">
+            <div className="pl-4 space-y-1 pb-1 border-l border-border-soft/40 ml-1">
               {node.submenu.map((subChild, childIdx) =>
                 renderMobileFullSubmenu(subChild, childIdx, level + 1),
               )}
@@ -769,12 +734,12 @@ export default function Sidebar() {
         href={node.href || "#"}
         onClick={() => setActiveMobileDrawer(null)}
         className={`flex items-center gap-2 p-2 text-[11px] font-medium transition-colors ${isChildActive
-          ? "text-white font-bold bg-[#2196F3]/50"
-          : "text-[#90CAF9] hover:text-white"
+          ? "text-white font-bold bg-accent/50"
+          : "text-border-soft hover:text-white"
           }`}
         style={{ paddingLeft: `${16 + level * 8}px` }}
       >
-        <Sparkles className="w-2.5 h-2.5 text-[#90CAF9] flex-shrink-0" />
+        <Sparkles className="w-2.5 h-2.5 text-border-soft flex-shrink-0" />
         <span>{node.title}</span>
       </Link>
     );
@@ -813,14 +778,14 @@ export default function Sidebar() {
       {/* ========================================================= */}
       {/* 1. DESKTOP SIDEBAR (বড় স্ক্রিনে দেখাবে: lg:flex)          */}
       {/* ========================================================= */}
-      <aside className="hidden lg:flex sticky top-0 left-0 w-66 bg-[#0D47A1] text-gray-100 h-screen flex-col border-r border-[#90CAF9]/30 z-50 print:hidden">
+      <aside className="hidden lg:flex sticky top-0 left-0 w-66 bg-primary text-gray-100 h-screen flex-col border-r border-border-soft/30 z-50 print:hidden">
         {/* ব্র্যান্ড লোগো */}
-        <div className="p-4 border-b border-[#90CAF9]/30 flex items-center justify-between bg-[#0A3880]/60">
+        <div className="p-4 border-b border-border-soft/30 flex items-center justify-between bg-primary-hover/60">
           <Link
             href="/"
             className="group flex items-center gap-2.5 focus:outline-none"
           >
-            <div className="w-10 h-10 rounded-full border border-[#90CAF9] p-0.5 flex-shrink-0 flex items-center justify-center bg-white shadow-sm">
+            <div className="w-10 h-10 rounded-full border border-border-soft p-0.5 flex-shrink-0 flex items-center justify-center bg-white shadow-sm">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={siteConfig.assets.logo}
@@ -832,7 +797,7 @@ export default function Sidebar() {
               <h2 className="font-black text-sm text-white tracking-wide">
                 {siteConfig.name.bn}
               </h2>
-              <p className="text-[10px] text-[#90CAF9] font-medium tracking-wider">
+              <p className="text-[10px] text-border-soft font-medium tracking-wider">
                 {siteConfig.address.district}, {siteConfig.address.country}
               </p>
             </div>
@@ -840,13 +805,13 @@ export default function Sidebar() {
         </div>
 
         {/* মেনু আইটেমসমূহ */}
-        <div className="flex-1 overflow-y-auto p-3 space-y-1.5 scrollbar-thin scrollbar-thumb-[#1976D2]/60 scrollbar-track-transparent">
+        <div className="flex-1 overflow-y-auto p-3 space-y-1.5 scrollbar-thin scrollbar-thumb-accent-hover/60 scrollbar-track-transparent">
           {isPending ? (
             <div className="space-y-3 p-2 animate-pulse">
               {[...Array(6)].map((_, i) => (
                 <div
                   key={i}
-                  className="h-9 bg-[#1976D2]/40 rounded-xl w-full"
+                  className="h-9 bg-accent-hover/40 rounded-xl w-full"
                 ></div>
               ))}
             </div>
@@ -864,8 +829,8 @@ export default function Sidebar() {
                         setOpenDropdown(isDropdownOpen ? null : item.id)
                       }
                       className={`w-full flex items-center justify-between px-3 py-2.5 text-xs sm:text-sm rounded-xl transition-all duration-300 group/btn ${isDropdownOpen
-                        ? "bg-[#2196F3] text-white shadow-md border-l-4 border-white pl-2"
-                        : "text-[#E3F2FD]/90 hover:bg-[#1976D2]/40 hover:text-white hover:translate-x-1"
+                        ? "bg-accent text-white shadow-md border-l-4 border-white pl-2"
+                        : "text-surface-tint/90 hover:bg-accent-hover/40 hover:text-white hover:translate-x-1"
                         }`}
                     >
                       <div className="flex items-center gap-3">
@@ -877,7 +842,7 @@ export default function Sidebar() {
                         </span>
                       </div>
                       <span
-                        className={`text-[10px] text-[#90CAF9] transition-transform duration-300 ${isDropdownOpen ? "rotate-180 text-white" : ""}`}
+                        className={`text-[10px] text-border-soft transition-transform duration-300 ${isDropdownOpen ? "rotate-180 text-white" : ""}`}
                       >
                         ▼
                       </span>
@@ -886,8 +851,8 @@ export default function Sidebar() {
                     <Link
                       href={item.href || "#"}
                       className={`flex items-center gap-3 px-3 py-2.5 text-xs sm:text-sm rounded-xl transition-all duration-300 group/link ${isActive
-                        ? "bg-[#2196F3] text-white font-black shadow-md border-r-4 border-white scale-[1.02]"
-                        : "text-[#E3F2FD]/90 hover:bg-[#1976D2]/40 hover:text-white hover:translate-x-1"
+                        ? "bg-accent text-white font-black shadow-md border-r-4 border-white scale-[1.02]"
+                        : "text-surface-tint/90 hover:bg-accent-hover/40 hover:text-white hover:translate-x-1"
                         }`}
                     >
                       <span className="text-base transform group-hover/link:scale-110 transition-transform">
@@ -902,7 +867,7 @@ export default function Sidebar() {
                   {/* ড্রপডাউন মেনু */}
                   {hasDropdown && (
                     <div
-                      className={`pl-4 space-y-1 border-l-2 border-[#90CAF9]/40 ml-5 transition-all duration-300 ${isDropdownOpen
+                      className={`pl-4 space-y-1 border-l-2 border-border-soft/40 ml-5 transition-all duration-300 ${isDropdownOpen
                         ? "max-h-[2000px] opacity-100 py-1"
                         : "max-h-0 opacity-0 overflow-hidden"
                         }`}
@@ -920,13 +885,13 @@ export default function Sidebar() {
 
         {/* ইউজার প্রোফাইল কার্ড */}
         {!isPending && session && (
-          <div className="p-3 border-t border-[#90CAF9]/30 bg-[#0A3880]/60">
+          <div className="p-3 border-t border-border-soft/30 bg-primary-hover/60">
             <Link
               href="/dashboard/profile-settings"
-              className="flex items-center gap-3 px-2 py-2 rounded-xl bg-[#0D47A1]/80 border border-[#90CAF9]/30 hover:bg-[#1976D2]/50 hover:border-white/40 transition-all group"
+              className="flex items-center gap-3 px-2 py-2 rounded-xl bg-primary/80 border border-border-soft/30 hover:bg-accent-hover/50 hover:border-white/40 transition-all group"
               title="প্রোফাইল সেটিংস"
             >
-              <div className="w-8 h-8 rounded-full bg-[#2196F3] text-white flex items-center justify-center font-black text-sm group-hover:scale-105 transition-transform shadow-xs">
+              <div className="w-8 h-8 rounded-full bg-accent text-white flex items-center justify-center font-black text-sm group-hover:scale-105 transition-transform shadow-xs">
                 {user?.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -939,14 +904,14 @@ export default function Sidebar() {
                 )}
               </div>
               <div className="flex-1 min-w-0">
-                <h4 className="text-xs font-bold text-white truncate group-hover:text-[#90CAF9] transition-colors">
+                <h4 className="text-xs font-bold text-white truncate group-hover:text-border-soft transition-colors">
                   {userName}
                 </h4>
-                <span className="inline-block text-[9px] font-extrabold bg-[#2196F3]/25 text-[#90CAF9] border border-[#90CAF9]/30 px-2 py-0.5 rounded-md uppercase tracking-widest mt-0.5">
+                <span className="inline-block text-[9px] font-extrabold bg-accent/25 text-border-soft border border-border-soft/30 px-2 py-0.5 rounded-md uppercase tracking-widest mt-0.5">
                   {displayRoleName(userRole)}
                 </span>
               </div>
-              <Settings className="w-3.5 h-3.5 text-[#90CAF9] opacity-75 group-hover:opacity-100 group-hover:rotate-90 transition-all" />
+              <Settings className="w-3.5 h-3.5 text-border-soft opacity-75 group-hover:opacity-100 group-hover:rotate-90 transition-all" />
             </Link>
           </div>
         )}
@@ -956,7 +921,7 @@ export default function Sidebar() {
       {/* 2. MOBILE BOTTOM NAVBAR (ছোট স্ক্রিনে দেখাবে: lg:hidden)      */}
       {/* ========================================================= */}
 
-      <div className="fixed bottom-0 left-0 right-0 z-50 bg-[#0D47A1] border-t-2 border-[#90CAF9]/40 shadow-2xl lg:hidden pb-safe print:hidden">
+      <div className="fixed bottom-0 left-0 right-0 z-50 bg-primary border-t-2 border-border-soft/40 shadow-2xl lg:hidden pb-safe print:hidden">
         <div className="flex justify-around items-center h-16 px-1">
           {/* রোল ভিত্তিক ৪টি স্পেসিফিক ডাইনামিক মেনু */}
           {mobileBottomNavItems.map((item) => {
@@ -981,7 +946,7 @@ export default function Sidebar() {
             const Content = (
               <>
                 {(isDrawerActive || isRouteActive) && (
-                  <span className="absolute top-0 w-8 h-1 bg-[#2196F3] rounded-full shadow-md" />
+                  <span className="absolute top-0 w-8 h-1 bg-accent rounded-full shadow-md" />
                 )}
                 <div
                   className={`transition-transform duration-300 ${isDrawerActive || isRouteActive ? "scale-110" : ""}`}
@@ -1000,8 +965,8 @@ export default function Sidebar() {
                   key={item.id}
                   onClick={() => handleBottomNavItemClick(item)}
                   className={`flex flex-col items-center justify-center flex-1 h-full transition-all duration-300 relative ${isDrawerActive || isRouteActive
-                    ? "text-[#2196F3] font-bold"
-                    : "text-[#90CAF9]/80 hover:text-white"
+                    ? "text-accent font-bold"
+                    : "text-border-soft/80 hover:text-white"
                     }`}
                 >
                   {Content}
@@ -1015,8 +980,8 @@ export default function Sidebar() {
                 href={item.href || "#"}
                 onClick={() => setActiveMobileDrawer(null)}
                 className={`flex flex-col items-center justify-center flex-1 h-full transition-all duration-300 relative ${isRouteActive
-                  ? "text-[#2196F3] font-bold"
-                  : "text-[#90CAF9]/80 hover:text-white"
+                  ? "text-accent font-bold"
+                  : "text-border-soft/80 hover:text-white"
                   }`}
               >
                 {Content}
@@ -1032,15 +997,15 @@ export default function Sidebar() {
               )
             }
             className={`flex flex-col items-center justify-center flex-1 h-full transition-all duration-300 relative ${activeMobileDrawer === "full"
-              ? "text-[#2196F3] font-bold"
-              : "text-[#90CAF9]/80 hover:text-white"
+              ? "text-accent font-bold"
+              : "text-border-soft/80 hover:text-white"
               }`}
           >
             {activeMobileDrawer === "full" && (
-              <span className="absolute top-0 w-8 h-1 bg-[#2196F3] rounded-full" />
+              <span className="absolute top-0 w-8 h-1 bg-accent rounded-full" />
             )}
             <div
-              className={`p-1 rounded-lg transition-transform duration-300 ${activeMobileDrawer === "full" ? "rotate-90 text-[#2196F3]" : ""}`}
+              className={`p-1 rounded-lg transition-transform duration-300 ${activeMobileDrawer === "full" ? "rotate-90 text-accent" : ""}`}
             >
               {activeMobileDrawer === "full" ? (
                 <X className="w-5 h-5" />
@@ -1059,21 +1024,21 @@ export default function Sidebar() {
 
       {activeMobileDrawer && (
         <div
-          className="fixed inset-0 z-40 bg-[#0D47A1]/60 backdrop-blur-xs lg:hidden transition-all duration-300"
+          className="fixed inset-0 z-40 bg-primary/60 backdrop-blur-xs lg:hidden transition-all duration-300"
           onClick={() => setActiveMobileDrawer(null)}
         >
           <div
-            className="fixed bottom-16 left-0 right-0 max-h-[75vh] bg-[#0D47A1] rounded-t-3xl overflow-y-auto p-4 border-t border-[#90CAF9]/40 text-gray-100 shadow-2xl"
+            className="fixed bottom-16 left-0 right-0 max-h-[75vh] bg-primary rounded-t-3xl overflow-y-auto p-4 border-t border-border-soft/40 text-gray-100 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             {/* ড্রয়ার গ্রিপ বার */}
-            <div className="w-12 h-1.5 bg-[#90CAF9]/50 rounded-full mx-auto mb-3" />
+            <div className="w-12 h-1.5 bg-border-soft/50 rounded-full mx-auto mb-3" />
 
             {/* ৩.১ নির্দিষ্ট মেনুর নিজ ড্রয়ার (Item-Specific Drawer) */}
             {typeof activeMobileDrawer === "object" &&
               activeMobileDrawer?.dropdown && (
                 <div>
-                  <div className="flex items-center justify-between border-b border-[#90CAF9]/30 pb-3 mb-3">
+                  <div className="flex items-center justify-between border-b border-border-soft/30 pb-3 mb-3">
                     <div className="flex items-center gap-2">
                       <span className="text-xl">{activeMobileDrawer.icon}</span>
                       <h3 className="font-bold text-white text-base">
@@ -1082,7 +1047,7 @@ export default function Sidebar() {
                     </div>
                     <button
                       onClick={() => setActiveMobileDrawer(null)}
-                      className="text-[#90CAF9] hover:text-white"
+                      className="text-border-soft hover:text-white"
                     >
                       <X className="w-5 h-5" />
                     </button>
@@ -1100,16 +1065,16 @@ export default function Sidebar() {
             {activeMobileDrawer === "full" && (
               <div>
                 {!isPending && session && (
-                  <div className="bg-[#0A3880]/80 border border-[#90CAF9]/30 p-3 rounded-2xl mb-4 flex items-center justify-between shadow-inner">
+                  <div className="bg-primary-hover/80 border border-border-soft/30 p-3 rounded-2xl mb-4 flex items-center justify-between shadow-inner">
                     <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-full bg-[#2196F3] text-white font-bold flex items-center justify-center text-sm shadow-xs">
+                      <div className="w-9 h-9 rounded-full bg-accent text-white font-bold flex items-center justify-center text-sm shadow-xs">
                         {avatarLetter.toUpperCase()}
                       </div>
                       <div>
                         <p className="text-xs text-white font-semibold">
                           {userName}
                         </p>
-                        <p className="text-[10px] text-[#90CAF9] capitalize">
+                        <p className="text-[10px] text-border-soft capitalize">
                           {displayRoleName(userRole)}
                         </p>
                       </div>
@@ -1117,7 +1082,7 @@ export default function Sidebar() {
                   </div>
                 )}
 
-                <div className="text-center font-bold text-white text-sm mb-3 pb-2 border-b border-[#90CAF9]/30">
+                <div className="text-center font-bold text-white text-sm mb-3 pb-2 border-b border-border-soft/30">
                   সকল ড্যাশবোর্ড মেনুসমূহ
                 </div>
 
@@ -1130,7 +1095,7 @@ export default function Sidebar() {
                     return (
                       <div
                         key={item.id}
-                        className="bg-[#0A3880]/40 rounded-xl border border-[#90CAF9]/25 overflow-hidden"
+                        className="bg-primary-hover/40 rounded-xl border border-border-soft/25 overflow-hidden"
                       >
                         {hasDropdown ? (
                           <div>
@@ -1139,8 +1104,8 @@ export default function Sidebar() {
                                 setOpenDropdown(isDropdownOpen ? null : item.id)
                               }
                               className={`w-full flex justify-between items-center p-3 text-left font-medium transition-colors ${isDropdownOpen
-                                ? "bg-[#2196F3] text-white"
-                                : "text-[#E3F2FD]"
+                                ? "bg-accent text-white"
+                                : "text-surface-tint"
                                 }`}
                             >
                               <div className="flex items-center gap-3">
@@ -1150,12 +1115,12 @@ export default function Sidebar() {
                                 </span>
                               </div>
                               <ChevronDown
-                                className={`w-4 h-4 text-[#90CAF9] transition-transform duration-300 ${isDropdownOpen ? "rotate-180 text-white" : ""}`}
+                                className={`w-4 h-4 text-border-soft transition-transform duration-300 ${isDropdownOpen ? "rotate-180 text-white" : ""}`}
                               />
                             </button>
 
                             {isDropdownOpen && (
-                              <div className="bg-[#0D47A1]/90 border-t border-[#90CAF9]/30 divide-y divide-[#90CAF9]/20">
+                              <div className="bg-primary/90 border-t border-border-soft/30 divide-y divide-border-soft/20">
                                 {item.dropdown.map((subItem, subIdx) =>
                                   renderMobileFullSubmenu(subItem, subIdx, 0),
                                 )}
@@ -1167,8 +1132,8 @@ export default function Sidebar() {
                             href={item.href || "#"}
                             onClick={() => setActiveMobileDrawer(null)}
                             className={`flex items-center gap-3 p-3 text-xs font-semibold transition-colors ${isActive
-                              ? "text-white bg-[#2196F3]"
-                              : "text-[#E3F2FD] hover:text-white"
+                              ? "text-white bg-accent"
+                              : "text-surface-tint hover:text-white"
                               }`}
                           >
                             <span className="text-base">{item.icon}</span>

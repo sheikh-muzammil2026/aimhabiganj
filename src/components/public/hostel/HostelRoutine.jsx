@@ -22,22 +22,22 @@ export default function HostelRoutine({ data }) {
     <div className="site-container">
       <div className="text-center mb-10 space-y-3">
         <h2 className="heading-primary flex items-center justify-center gap-2">
-          <span className="text-[#2196F3]">❖</span> {currentData.title} <span className="text-[#2196F3]">❖</span>
+          <span className="text-accent">❖</span> {currentData.title} <span className="text-accent">❖</span>
         </h2>
-        <p className="text-sm text-[#1E293B] max-w-xl mx-auto leading-relaxed">{currentData.subtitle}</p>
+        <p className="text-sm text-text-body max-w-xl mx-auto leading-relaxed">{currentData.subtitle}</p>
       </div>
 
-      <div className="relative border-l border-[#90CAF9] pl-6 space-y-6 max-w-2xl mx-auto">
+      <div className="relative border-l border-border-soft pl-6 space-y-6 max-w-2xl mx-auto">
         {currentData.schedule?.map((item, idx) => (
           <div key={idx} className="relative group">
             {/* টাইমলাইন ডট */}
-            <div className="absolute -left-[31px] top-1 w-4 h-4 rounded-full bg-[#2196F3] border-4 border-white group-hover:scale-125 transition-transform"></div>
+            <div className="absolute -left-[31px] top-1 w-4 h-4 rounded-full bg-accent border-4 border-white group-hover:scale-125 transition-transform"></div>
             
-            <div className="bg-white border border-[#90CAF9] p-4 rounded-xl shadow-sm">
-              <span className="text-xs font-mono font-bold text-[#0D47A1] block mb-1">
+            <div className="bg-white border border-border-soft p-4 rounded-xl shadow-sm">
+              <span className="text-xs font-mono font-bold text-primary block mb-1">
                 ⏱ {item.time}
               </span>
-              <p className="text-xs sm:text-sm font-bold text-[#1E293B]">
+              <p className="text-xs sm:text-sm font-bold text-text-body">
                 {item.task}
               </p>
             </div>

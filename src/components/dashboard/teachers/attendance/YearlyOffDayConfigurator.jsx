@@ -1,5 +1,6 @@
 "use client";
 
+import { serverRequest } from "@/lib/serverActionClient";
 import React, { useState, useMemo, useCallback } from "react";
 import { toast } from "react-toastify";
 import {
@@ -81,7 +82,7 @@ export default function YearlyOffDayConfigurator({
     async (yr) => {
       try {
         setLoading(true);
-        const res = await fetch(
+        const res = await serverRequest(
           `${API_BASE}/api/admin/attendance/off-days?year=${yr}`,
           { cache: "no-store" }
         );
@@ -170,7 +171,7 @@ export default function YearlyOffDayConfigurator({
         : `${API_BASE}/api/admin/attendance/off-days`;
       const method = editingId ? "PUT" : "POST";
 
-      const res = await fetch(url, {
+      const res = await serverRequest(url, {
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -222,7 +223,7 @@ export default function YearlyOffDayConfigurator({
 
     try {
       setDeletingId(id);
-      const res = await fetch(`${API_BASE}/api/admin/attendance/off-days/${id}`, {
+      const res = await serverRequest(`${API_BASE}/api/admin/attendance/off-days/${id}`, {
         method: "DELETE",
       });
       const json = await res.json();
@@ -290,7 +291,7 @@ export default function YearlyOffDayConfigurator({
               {isEn ? "Yearly Holiday Calendar" : "বাৎসরিক বন্ধের দিন ক্যালেন্ডার"}
             </span>
           </div>
-          <h2 className="text-lg sm:text-xl font-black text-[#0D47A1]">
+          <h2 className="text-lg sm:text-xl font-black text-primary">
             {isEn
               ? `Institutional Off-Days Configuration (${selectedYear})`
               : `প্রতিষ্ঠানিক বন্ধের দিন নির্ধারণ (${toBengaliNumber(selectedYear)})`}
@@ -303,16 +304,16 @@ export default function YearlyOffDayConfigurator({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <div className="flex items-center gap-2 bg-[#E3F2FD] border border-[#90CAF9] px-3 py-2 rounded-xl">
-            <Calendar className="w-4 h-4 text-[#0D47A1]" />
-            <label htmlFor="offday-year-select" className="text-xs font-bold text-[#0D47A1]">
+          <div className="flex items-center gap-2 bg-surface-tint border border-border-soft px-3 py-2 rounded-xl">
+            <Calendar className="w-4 h-4 text-primary" />
+            <label htmlFor="offday-year-select" className="text-xs font-bold text-primary">
               {isEn ? "Year:" : "বছর:"}
             </label>
             <select
               id="offday-year-select"
               value={selectedYear}
               onChange={(e) => handleYearChange(Number(e.target.value))}
-              className="bg-transparent text-sm font-black text-[#0D47A1] focus:outline-none cursor-pointer"
+              className="bg-transparent text-sm font-black text-primary focus:outline-none cursor-pointer"
             >
               {yearOptions.map((yr) => (
                 <option key={yr} value={yr}>
@@ -322,7 +323,7 @@ export default function YearlyOffDayConfigurator({
             </select>
           </div>
 
-          <div className="px-3.5 py-2 rounded-xl bg-[#0D47A1] text-white text-xs font-bold">
+          <div className="px-3.5 py-2 rounded-xl bg-primary text-white text-xs font-bold">
             {isEn
               ? `${offDays.length} Entries (${totalConfiguredDates} Days)`
               : `মোট ${toBengaliNumber(offDays.length)}টি এন্ট্রি (${toBengaliNumber(totalConfiguredDates)} দিন)`}
@@ -344,16 +345,16 @@ export default function YearlyOffDayConfigurator({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Add / Edit Form */}
         <div className="lg:col-span-5 card-institutional !p-5 space-y-4">
-          <div className="flex items-center justify-between border-b border-[#90CAF9]/50 pb-3">
-            <h3 className="text-base font-black text-[#0D47A1] flex items-center gap-2">
+          <div className="flex items-center justify-between border-b border-border-soft/50 pb-3">
+            <h3 className="text-base font-black text-primary flex items-center gap-2">
               {editingId ? (
                 <>
-                  <Pencil className="w-4 h-4 text-[#2196F3]" />
+                  <Pencil className="w-4 h-4 text-accent" />
                   <span>{isEn ? "Edit Off-Day" : "বন্ধের দিন সম্পাদনা করুন"}</span>
                 </>
               ) : (
                 <>
-                  <Plus className="w-4 h-4 text-[#2196F3]" />
+                  <Plus className="w-4 h-4 text-accent" />
                   <span>{isEn ? "Add Off-Day / Holiday" : "নতুন বন্ধের দিন যুক্ত করুন"}</span>
                 </>
               )}
@@ -372,7 +373,7 @@ export default function YearlyOffDayConfigurator({
 
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Single Date vs Range Toggle */}
-            <div className="grid grid-cols-2 gap-2 p-1 bg-[#E3F2FD] rounded-xl border border-[#90CAF9]">
+            <div className="grid grid-cols-2 gap-2 p-1 bg-surface-tint rounded-xl border border-border-soft">
               <button
                 type="button"
                 onClick={() => {
@@ -381,8 +382,8 @@ export default function YearlyOffDayConfigurator({
                 }}
                 className={`py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   !isRangeMode
-                    ? "bg-[#0D47A1] text-white shadow-xs"
-                    : "text-[#0D47A1] hover:bg-white/70"
+                    ? "bg-primary text-white shadow-xs"
+                    : "text-primary hover:bg-white/70"
                 }`}
               >
                 {isEn ? "Single Date" : "একক তারিখ"}
@@ -392,8 +393,8 @@ export default function YearlyOffDayConfigurator({
                 onClick={() => setIsRangeMode(true)}
                 className={`py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   isRangeMode
-                    ? "bg-[#0D47A1] text-white shadow-xs"
-                    : "text-[#0D47A1] hover:bg-white/70"
+                    ? "bg-primary text-white shadow-xs"
+                    : "text-primary hover:bg-white/70"
                 }`}
               >
                 {isEn ? "Date Range" : "তারিখের পরিসীমা (Range)"}
@@ -402,7 +403,7 @@ export default function YearlyOffDayConfigurator({
 
             <div className={`grid gap-3 ${isRangeMode ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1"}`}>
               <div>
-                <label className="block text-xs font-bold text-[#0D47A1] mb-1">
+                <label className="block text-xs font-bold text-primary mb-1">
                   {isRangeMode
                     ? isEn
                       ? "Start Date *"
@@ -422,7 +423,7 @@ export default function YearlyOffDayConfigurator({
 
               {isRangeMode && (
                 <div>
-                  <label className="block text-xs font-bold text-[#0D47A1] mb-1">
+                  <label className="block text-xs font-bold text-primary mb-1">
                     {isEn ? "End Date *" : "শেষের তারিখ *"}
                   </label>
                   <input
@@ -438,7 +439,7 @@ export default function YearlyOffDayConfigurator({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#0D47A1] mb-1">
+              <label className="block text-xs font-bold text-primary mb-1">
                 {isEn ? "Holiday / Off-Day Title *" : "ছুটি / বন্ধের দিনের শিরোনাম *"}
               </label>
               <input
@@ -456,7 +457,7 @@ export default function YearlyOffDayConfigurator({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#0D47A1] mb-1">
+              <label className="block text-xs font-bold text-primary mb-1">
                 {isEn ? "Category" : "বন্ধের ধরন"}
               </label>
               <select
@@ -473,7 +474,7 @@ export default function YearlyOffDayConfigurator({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#0D47A1] mb-1">
+              <label className="block text-xs font-bold text-primary mb-1">
                 {isEn ? "Notes / Reason (Optional)" : "বিস্তারিত কারণ / মন্তব্য (ঐচ্ছিক)"}
               </label>
               <textarea
@@ -522,9 +523,9 @@ export default function YearlyOffDayConfigurator({
 
         {/* Right: Interactive Calendar Picker */}
         <div className="lg:col-span-7 card-institutional !p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#90CAF9]/50 pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-soft/50 pb-3">
             <div>
-              <h3 className="text-base font-black text-[#0D47A1]">
+              <h3 className="text-base font-black text-primary">
                 {BN_MONTHS[calendarMonth]} {toBengaliNumber(selectedYear)}
               </h3>
               <p className="text-xs text-slate-500">
@@ -545,7 +546,7 @@ export default function YearlyOffDayConfigurator({
                     setCalendarMonth((m) => m - 1);
                   }
                 }}
-                className="p-2 rounded-lg border border-[#90CAF9] bg-[#E3F2FD] text-[#0D47A1] hover:bg-[#2196F3] hover:text-white transition-colors cursor-pointer"
+                className="p-2 rounded-lg border border-border-soft bg-surface-tint text-primary hover:bg-accent hover:text-white transition-colors cursor-pointer"
                 aria-label="Previous Month"
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -553,7 +554,7 @@ export default function YearlyOffDayConfigurator({
               <select
                 value={calendarMonth}
                 onChange={(e) => setCalendarMonth(Number(e.target.value))}
-                className="px-2.5 py-1.5 rounded-lg border border-[#90CAF9] bg-white text-xs font-bold text-[#0D47A1]"
+                className="px-2.5 py-1.5 rounded-lg border border-border-soft bg-white text-xs font-bold text-primary"
               >
                 {BN_MONTHS.map((mName, idx) => (
                   <option key={mName} value={idx}>
@@ -571,7 +572,7 @@ export default function YearlyOffDayConfigurator({
                     setCalendarMonth((m) => m + 1);
                   }
                 }}
-                className="p-2 rounded-lg border border-[#90CAF9] bg-[#E3F2FD] text-[#0D47A1] hover:bg-[#2196F3] hover:text-white transition-colors cursor-pointer"
+                className="p-2 rounded-lg border border-border-soft bg-surface-tint text-primary hover:bg-accent hover:text-white transition-colors cursor-pointer"
                 aria-label="Next Month"
               >
                 <ChevronRight className="w-4 h-4" />
@@ -588,7 +589,7 @@ export default function YearlyOffDayConfigurator({
                   idx === 5
                     ? "bg-slate-200 text-slate-800"
                     : idx === 6
-                      ? "bg-[#E3F2FD] text-[#0D47A1]"
+                      ? "bg-surface-tint text-primary"
                       : "bg-slate-100 text-slate-700"
                 }`}
               >
@@ -616,18 +617,18 @@ export default function YearlyOffDayConfigurator({
               const isConfiguredOff = Boolean(cell.offDay);
 
               let cellStyle =
-                "bg-white border-slate-200 text-slate-800 hover:border-[#2196F3] hover:bg-[#E3F2FD]/40";
+                "bg-white border-slate-200 text-slate-800 hover:border-accent hover:bg-surface-tint/40";
               if (isSelectedStart || isSelectedEnd) {
                 cellStyle =
-                  "bg-[#0D47A1] border-[#0D47A1] text-white shadow-sm ring-2 ring-[#2196F3]/50";
+                  "bg-primary border-primary text-white shadow-sm ring-2 ring-accent/50";
               } else if (isInSelectedRange) {
-                cellStyle = "bg-[#2196F3]/20 border-[#2196F3] text-[#0D47A1]";
+                cellStyle = "bg-accent/20 border-accent text-primary";
               } else if (isConfiguredOff) {
                 cellStyle =
-                  "bg-[#E3F2FD] border-2 border-[#0D47A1] text-[#0D47A1] font-bold";
+                  "bg-surface-tint border-2 border-primary text-primary font-bold";
               } else if (cell.isFriday) {
                 cellStyle =
-                  "bg-slate-100 border-slate-300 text-slate-600 hover:border-[#2196F3]";
+                  "bg-slate-100 border-slate-300 text-slate-600 hover:border-accent";
               }
 
               return (
@@ -653,7 +654,7 @@ export default function YearlyOffDayConfigurator({
                         className={`text-[10px] leading-none ${
                           isSelectedStart || isSelectedEnd
                             ? "text-white"
-                            : "text-[#0D47A1]"
+                            : "text-primary"
                         }`}
                       >
                         ◆
@@ -666,7 +667,7 @@ export default function YearlyOffDayConfigurator({
                       className={`text-[9px] leading-tight line-clamp-1 font-bold ${
                         isSelectedStart || isSelectedEnd
                           ? "text-white/95"
-                          : "text-[#0D47A1]"
+                          : "text-primary"
                       }`}
                     >
                       {cell.offDay.title}
@@ -674,7 +675,7 @@ export default function YearlyOffDayConfigurator({
                   ) : cell.isFriday ? (
                     <span className="text-[9px] opacity-75">শুক্র</span>
                   ) : cell.isSaturday ? (
-                    <span className="text-[9px] text-[#2196F3] font-semibold">
+                    <span className="text-[9px] text-accent font-semibold">
                       ৯:০০
                     </span>
                   ) : null}
@@ -683,9 +684,9 @@ export default function YearlyOffDayConfigurator({
             })}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-[#90CAF9]/40 text-[11px] text-slate-600">
+          <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-border-soft/40 text-[11px] text-slate-600">
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-3.5 h-3.5 rounded bg-[#E3F2FD] border-2 border-[#0D47A1] inline-flex items-center justify-center text-[8px] text-[#0D47A1]">
+              <span className="w-3.5 h-3.5 rounded bg-surface-tint border-2 border-primary inline-flex items-center justify-center text-[8px] text-primary">
                 ◆
               </span>
               {isEn ? "Configured Institutional Off-Day" : "নির্ধারিত প্রতিষ্ঠানিক বন্ধ"}
@@ -697,7 +698,7 @@ export default function YearlyOffDayConfigurator({
                 : "শুক্রবার (অনাবাসিক বন্ধ / আবাসিক ও হিফজ ২ শিফট)"}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <Info className="w-3.5 h-3.5 text-[#2196F3]" />
+              <Info className="w-3.5 h-3.5 text-accent" />
               {isEn ? "Saturday: 09:00 AM Non-Res Cutoff" : "শনিবার: অনাবাসিক প্রবেশ ৯:০০ টা"}
             </span>
           </div>
@@ -706,13 +707,13 @@ export default function YearlyOffDayConfigurator({
 
       {/* Configured Off-Days Table for Selected Year */}
       <div className="card-institutional !p-0 overflow-hidden">
-        <div className="px-5 py-4 bg-[#E3F2FD]/70 border-b border-[#90CAF9] flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm sm:text-base font-black text-[#0D47A1]">
+        <div className="px-5 py-4 bg-surface-tint/70 border-b border-border-soft flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm sm:text-base font-black text-primary">
             {isEn
               ? `All Configured Off-Days in ${selectedYear}`
               : `${toBengaliNumber(selectedYear)} সালের সকল নির্ধারিত বন্ধের দিন`}
           </h3>
-          <span className="text-xs font-bold text-[#0D47A1]">
+          <span className="text-xs font-bold text-primary">
             {isEn
               ? `${offDays.length} items`
               : `মোট ${toBengaliNumber(offDays.length)}টি তালিকা`}
@@ -721,7 +722,7 @@ export default function YearlyOffDayConfigurator({
 
         {loading ? (
           <div className="py-12 text-center text-sm text-slate-500 flex flex-col items-center gap-2">
-            <RefreshCw className="w-5 h-5 animate-spin text-[#2196F3]" />
+            <RefreshCw className="w-5 h-5 animate-spin text-accent" />
             <span>{isEn ? "Loading off-days..." : "বন্ধের দিনের তালিকা লোড হচ্ছে..."}</span>
           </div>
         ) : offDays.length === 0 ? (
@@ -750,10 +751,10 @@ export default function YearlyOffDayConfigurator({
                   const isSingle = !item.endDate || item.endDate === item.startDate;
                   return (
                     <tr key={id}>
-                      <td className="text-center font-bold text-[#0D47A1]">
+                      <td className="text-center font-bold text-primary">
                         {isEn ? idx + 1 : toBengaliNumber(idx + 1)}
                       </td>
-                      <td className="font-bold text-[#0D47A1]">
+                      <td className="font-bold text-primary">
                         <span className="inline-flex items-center gap-1.5">
                           <span aria-hidden="true">◆</span>
                           <span>{item.title}</span>
@@ -765,7 +766,7 @@ export default function YearlyOffDayConfigurator({
                           : `${item.startDate} → ${item.endDate}`}
                       </td>
                       <td className="text-center">
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#E3F2FD] text-[#0D47A1] border border-[#90CAF9] text-xs font-black">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-surface-tint text-primary border border-border-soft text-xs font-black">
                           {isEn
                             ? `${item.totalDays || 1}d`
                             : `${toBengaliNumber(item.totalDays || 1)} দিন`}
@@ -782,7 +783,7 @@ export default function YearlyOffDayConfigurator({
                           <button
                             type="button"
                             onClick={() => handleStartEdit(item)}
-                            className="p-1.5 rounded-lg border border-[#90CAF9] bg-[#E3F2FD] text-[#0D47A1] hover:bg-[#2196F3] hover:text-white transition-colors cursor-pointer"
+                            className="p-1.5 rounded-lg border border-border-soft bg-surface-tint text-primary hover:bg-accent hover:text-white transition-colors cursor-pointer"
                             title={isEn ? "Edit" : "সম্পাদনা"}
                           >
                             <Pencil className="w-3.5 h-3.5" />

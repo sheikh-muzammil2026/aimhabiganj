@@ -30,7 +30,7 @@ const FIRST_SECTION_HASHES = new Set([
   "hifz",
 ]);
 
-export default function Navbar() {
+export default function Navbar({ initialTickerNotices = [] }) {
   const { language, t } = useLanguage();
   const pathname = usePathname();
   const router = useRouter();
@@ -291,12 +291,12 @@ export default function Navbar() {
       const isOpen = activeDropdown === item.id;
 
       const linkColorClass = active
-        ? "text-white border-[#2196F3] font-bold"
-        : "text-[#E3F2FD]/90 hover:text-white hover:border-[#90CAF9]/60 border-transparent font-medium";
+        ? "text-white border-accent font-bold"
+        : "text-surface-tint/90 hover:text-white hover:border-border-soft/60 border-transparent font-medium";
 
       const chevronColorClass = isOpen
-        ? "rotate-180 text-[#90CAF9]"
-        : "text-[#90CAF9]/80 group-hover:text-white group-hover:rotate-180";
+        ? "rotate-180 text-border-soft"
+        : "text-border-soft/80 group-hover:text-white group-hover:rotate-180";
 
       return (
         <div
@@ -337,16 +337,16 @@ export default function Navbar() {
                   : "opacity-0 invisible translate-y-1 pointer-events-none group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:pointer-events-auto"
                   }`}
               >
-                <div className="bg-[#0D47A1] text-white rounded-xl shadow-2xl border border-[#90CAF9]/40 p-1.5 space-y-0.5 backdrop-blur-xl">
+                <div className="bg-primary text-white rounded-xl shadow-2xl border border-border-soft/40 p-1.5 space-y-0.5 backdrop-blur-xl">
                   {item.dropdown.map((sub, i) => (
                     <Link
                       key={i}
                       href={sub.href}
                       onClick={(e) => handleSubmenuClick(e, sub.href)}
-                      className="group/sub flex items-center justify-between px-3 py-2 rounded-lg text-[13px] font-medium text-[#E3F2FD] hover:bg-[#2196F3] hover:text-white transition-colors"
+                      className="group/sub flex items-center justify-between px-3 py-2 rounded-lg text-[13px] font-medium text-surface-tint hover:bg-accent hover:text-white transition-colors"
                     >
                       <span>{sub.name}</span>
-                      <ChevronRight className="w-3.5 h-3.5 text-[#90CAF9] group-hover/sub:text-white rtl:rotate-180 transition-colors" />
+                      <ChevronRight className="w-3.5 h-3.5 text-border-soft group-hover/sub:text-white rtl:rotate-180 transition-colors" />
                     </Link>
                   ))}
                 </div>
@@ -375,7 +375,7 @@ export default function Navbar() {
         {/* Width-Synchronized Container matching HeroSection */}
         <div className="site-container relative z-30">
           <div
-            className="relative rounded-2xl px-4 sm:px-6 py-2.5 sm:py-3 transition-all duration-300 bg-[#0D47A1] border border-[#90CAF9]/40 shadow-xl shadow-[#0D47A1]/25 backdrop-blur-xl text-white"
+            className="relative rounded-2xl px-4 sm:px-6 py-2.5 sm:py-3 transition-all duration-300 bg-primary border border-border-soft/40 shadow-xl shadow-primary/25 backdrop-blur-xl text-white"
           >
             <div className="flex items-center justify-between gap-3 lg:gap-5">
               {/* 1. Left Section: Institutional Emblem & Compact Title */}
@@ -384,7 +384,7 @@ export default function Navbar() {
                 onClick={(e) => handleSubmenuClick(e, "/")}
                 className="flex items-center gap-3 flex-shrink-0 group cursor-pointer"
               >
-                <div className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-full overflow-hidden flex-shrink-0 ring-2 ring-[#90CAF9]/80 bg-white shadow-sm transition-transform duration-200 group-hover:scale-105">
+                <div className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-full overflow-hidden flex-shrink-0 ring-2 ring-border-soft/80 bg-white shadow-sm transition-transform duration-200 group-hover:scale-105">
                   <Image
                     src={siteConfig.assets.logo}
                     alt={`${siteConfig.name.short} Logo`}
@@ -414,12 +414,12 @@ export default function Navbar() {
                   onClick={toggleDarkMode}
                   title={darkMode ? "Light Mode" : "Dark Mode"}
                   aria-label="Toggle Dark Mode"
-                  className="p-2 rounded-xl border border-[#90CAF9]/30 bg-white/10 text-[#E3F2FD] hover:bg-white/20 hover:text-white transition-all cursor-pointer"
+                  className="p-2 rounded-xl border border-border-soft/30 bg-white/10 text-surface-tint hover:bg-white/20 hover:text-white transition-all cursor-pointer"
                 >
                   {darkMode ? (
                     <Sun className="w-4 h-4 text-amber-300" />
                   ) : (
-                    <Moon className="w-4 h-4 text-[#90CAF9]" />
+                    <Moon className="w-4 h-4 text-border-soft" />
                   )}
                 </button> */}
 
@@ -430,9 +430,9 @@ export default function Navbar() {
                       <Link
                         href={getDashboardPath()}
                         title={t("menu.dashboard")}
-                        className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#2196F3] hover:bg-[#1E88E5] text-white border border-[#90CAF9]/40 text-xs sm:text-sm font-semibold shadow-sm transition-all cursor-pointer"
+                        className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-accent hover:bg-accent-hover text-white border border-border-soft/40 text-xs sm:text-sm font-semibold shadow-sm transition-all cursor-pointer"
                       >
-                        <User className="w-4 h-4 text-[#E3F2FD]" />
+                        <User className="w-4 h-4 text-surface-tint" />
                         <span className="hidden xl:inline">
                           {t("menu.dashboard")}
                         </span>
@@ -447,10 +447,10 @@ export default function Navbar() {
                       </button>
 
                       {/* <div className="absolute ltr:right-0 rtl:left-0 top-full pt-2 hidden group-hover/user:block z-50">
-                        <div className="bg-[#0D47A1] text-white rounded-xl shadow-2xl border border-[#90CAF9]/40 p-1.5 w-40 text-xs overflow-hidden backdrop-blur-xl">
+                        <div className="bg-primary text-white rounded-xl shadow-2xl border border-border-soft/40 p-1.5 w-40 text-xs overflow-hidden backdrop-blur-xl">
                           <Link
                             href={getDashboardPath()}
-                            className="flex items-center gap-2 px-3 py-2 rounded-lg text-[#E3F2FD] hover:bg-[#2196F3] hover:text-white font-medium transition-colors"
+                            className="flex items-center gap-2 px-3 py-2 rounded-lg text-surface-tint hover:bg-accent hover:text-white font-medium transition-colors"
                           >
                             <LayoutDashboard className="w-3.5 h-3.5" />
                             <span>{t("menu.dashboard")}</span>
@@ -463,7 +463,7 @@ export default function Navbar() {
                     <Link
                       href="/login"
                       title={t("menu.login")}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#2196F3] hover:bg-[#1E88E5] text-white font-bold text-xs sm:text-sm shadow-md transition-all cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-accent hover:bg-accent-hover text-white font-bold text-xs sm:text-sm shadow-md transition-all cursor-pointer"
                     >
                       <LogIn className="w-4 h-4" />
                       <span className="hidden xl:inline">{t("menu.login")}</span>
@@ -482,7 +482,7 @@ export default function Navbar() {
         </div>
         {/* Notice Ticker aligned to same container width */}
         <div className="site-container pb-4">
-          <NavbarTicker />
+          <NavbarTicker initialTickerNotices={initialTickerNotices} />
         </div>
       </header>
 

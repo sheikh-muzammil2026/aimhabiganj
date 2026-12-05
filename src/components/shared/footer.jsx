@@ -91,11 +91,11 @@ export default function Footer() {
   const active = content[language] || content.bn;
 
   return (
-    <footer className="relative bg-[#0D47A1] print:hidden text-[#E3F2FD] transition-colors pb-20 md:pb-0 duration-300 overflow-hidden">
+    <footer className="relative bg-primary print:hidden text-surface-tint transition-colors pb-20 md:pb-0 duration-300 overflow-hidden">
       {/* টপ স্কাই ব্লু অ্যাকসেন্ট বর্ডার */}
-      <div className="h-[2px] w-full bg-[#90CAF9]" />
-      <div className="pointer-events-none absolute -top-24 left-1/4 w-96 h-96 bg-[#2196F3]/15 rounded-full blur-[130px]" />
-      <div className="pointer-events-none absolute -bottom-24 right-1/4 w-96 h-96 bg-[#90CAF9]/15 rounded-full blur-[130px]" />
+      <div className="h-[2px] w-full bg-border-soft" />
+      <div className="pointer-events-none absolute -top-24 left-1/4 w-96 h-96 bg-accent/15 rounded-full blur-[130px]" />
+      <div className="pointer-events-none absolute -bottom-24 right-1/4 w-96 h-96 bg-border-soft/15 rounded-full blur-[130px]" />
 
       {/* প্রধান ফুটার কন্টেইনার */}
       <div className="relative z-10 site-container py-16 md:py-20">
@@ -103,7 +103,7 @@ export default function Footer() {
           {/* ১. প্রতিষ্ঠান পরিচিতি ও লোগো সেকশন (৪ কলাম) */}
           <div className="lg:col-span-4 space-y-5">
             <Link href="/" className="inline-flex items-center gap-3.5 group">
-              <div className="relative w-12 h-12 rounded-full p-[2px] ring-2 ring-[#90CAF9]/80 shadow-md flex-shrink-0 bg-white">
+              <div className="relative w-12 h-12 rounded-full p-[2px] ring-2 ring-border-soft/80 shadow-md flex-shrink-0 bg-white">
                 <div className="relative w-full h-full rounded-full overflow-hidden">
                   <Image
                     src={siteConfig.assets.logo}
@@ -115,26 +115,26 @@ export default function Footer() {
                 </div>
               </div>
               <div className="flex flex-col">
-                <span className="font-black text-[15px] text-white tracking-wide leading-tight font-britanic">
+                <span className="font-black text-[15px] text-white tracking-wide leading-tight font-ubuntu">
                   {siteConfig.name.fullEn}
                 </span>
                 {language === "ar" ? (
                   <h2
-                    className="text-sm font-bold text-[#E3F2FD] mt-0.5 kufi-custom"
+                    className="text-sm font-bold text-surface-tint mt-0.5 kufi-custom"
                     dir="rtl"
                     lang="ar"
                   >
                     {siteConfig.name.fullAr}
                   </h2>
                 ) : (
-                  <span className="text-sm font-bold text-[#E3F2FD] mt-0.5 font-shalda">
+                  <span className="text-sm font-bold text-surface-tint mt-0.5 font-shalda">
                     {siteConfig.name.fullBn}
                   </span>
                 )}
               </div>
             </Link>
 
-            <p className="text-xs sm:text-sm text-[#E3F2FD]/80 leading-relaxed font-normal max-w-sm">
+            <p className="text-xs sm:text-sm text-surface-tint/80 leading-relaxed font-normal max-w-sm">
               {active.desc}
             </p>
 
@@ -144,7 +144,7 @@ export default function Footer() {
                 href={siteConfig.socials.facebook}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-10 h-10 rounded-lg bg-white/10 border border-[#90CAF9]/40 text-[#90CAF9] hover:bg-[#2196F3] hover:text-white hover:border-[#2196F3] flex items-center justify-center transition-all duration-300 hover:-translate-y-0.5 shadow-sm text-lg cursor-pointer"
+                className="w-10 h-10 rounded-lg bg-white/10 border border-border-soft/40 text-border-soft hover:bg-accent hover:text-white hover:border-accent flex items-center justify-center transition-all duration-300 hover:-translate-y-0.5 shadow-sm text-lg cursor-pointer"
                 title="Facebook"
               >
                 <RiFacebookCircleFill />
@@ -153,7 +153,7 @@ export default function Footer() {
                 href={siteConfig.socials.youtube}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-10 h-10 rounded-lg bg-white/10 border border-[#90CAF9]/40 text-[#90CAF9] hover:bg-[#2196F3] hover:text-white hover:border-[#2196F3] flex items-center justify-center transition-all duration-300 hover:-translate-y-0.5 shadow-sm text-base cursor-pointer"
+                className="w-10 h-10 rounded-lg bg-white/10 border border-border-soft/40 text-border-soft hover:bg-accent hover:text-white hover:border-accent flex items-center justify-center transition-all duration-300 hover:-translate-y-0.5 shadow-sm text-base cursor-pointer"
                 title="YouTube"
               >
                 <BsYoutube />
@@ -162,7 +162,7 @@ export default function Footer() {
                 href={siteConfig.contacts.website}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-10 h-10 rounded-lg bg-white/10 border border-[#90CAF9]/40 text-[#90CAF9] hover:bg-[#2196F3] hover:text-white hover:border-[#2196F3] flex items-center justify-center transition-all duration-300 hover:-translate-y-0.5 shadow-sm text-lg cursor-pointer"
+                className="w-10 h-10 rounded-lg bg-white/10 border border-border-soft/40 text-border-soft hover:bg-accent hover:text-white hover:border-accent flex items-center justify-center transition-all duration-300 hover:-translate-y-0.5 shadow-sm text-lg cursor-pointer"
                 title="Website"
               >
                 <RiGlobalFill />
@@ -172,7 +172,7 @@ export default function Footer() {
 
           {/* ২. গুরুত্বপূর্ণ লিংকসমূহ (২ কলাম) */}
           <div className="lg:col-span-2">
-            <h3 className="text-sm font-extrabold text-white uppercase tracking-wider border-b border-[#90CAF9]/30 pb-3 mb-5">
+            <h3 className="text-sm font-extrabold text-white uppercase tracking-wider border-b border-border-soft/30 pb-3 mb-5">
               {active.colLinks}
             </h3>
             <ul className="space-y-3 text-xs sm:text-sm">
@@ -180,9 +180,9 @@ export default function Footer() {
                 <li key={idx}>
                   <Link
                     href={item.href}
-                    className="group inline-flex items-center gap-1.5 text-[#E3F2FD]/85 hover:text-[#90CAF9] transition-colors duration-200"
+                    className="group inline-flex items-center gap-1.5 text-surface-tint/85 hover:text-border-soft transition-colors duration-200"
                   >
-                    <ChevronRight className="w-3.5 h-3.5 text-[#90CAF9] group-hover:translate-x-0.5 transition-transform rtl:rotate-180" />
+                    <ChevronRight className="w-3.5 h-3.5 text-border-soft group-hover:translate-x-0.5 transition-transform rtl:rotate-180" />
                     <span>{item.name}</span>
                   </Link>
                 </li>
@@ -192,7 +192,7 @@ export default function Footer() {
 
           {/* ৩. শিক্ষা ও ভর্তি কার্যক্রম (৩ কলাম) */}
           <div className="lg:col-span-3">
-            <h3 className="text-sm font-extrabold text-white uppercase tracking-wider border-b border-[#90CAF9]/30 pb-3 mb-5">
+            <h3 className="text-sm font-extrabold text-white uppercase tracking-wider border-b border-border-soft/30 pb-3 mb-5">
               {active.colAcademic}
             </h3>
             <ul className="space-y-3 text-xs sm:text-sm">
@@ -202,14 +202,14 @@ export default function Footer() {
                     href={item.href}
                     className={`group inline-flex items-center gap-1.5 transition-colors duration-200 ${
                       item.highlight
-                        ? "text-white font-bold hover:text-[#90CAF9]"
-                        : "text-[#E3F2FD]/85 hover:text-[#90CAF9]"
+                        ? "text-white font-bold hover:text-border-soft"
+                        : "text-surface-tint/85 hover:text-border-soft"
                     }`}
                   >
                     {item.highlight ? (
-                      <Sparkles className="w-3.5 h-3.5 text-[#2196F3] animate-pulse" />
+                      <Sparkles className="w-3.5 h-3.5 text-accent animate-pulse" />
                     ) : (
-                      <ChevronRight className="w-3.5 h-3.5 text-[#90CAF9] group-hover:translate-x-0.5 transition-transform rtl:rotate-180" />
+                      <ChevronRight className="w-3.5 h-3.5 text-border-soft group-hover:translate-x-0.5 transition-transform rtl:rotate-180" />
                     )}
                     <span>{item.name}</span>
                   </Link>
@@ -220,34 +220,34 @@ export default function Footer() {
 
           {/* ৪. যোগাযোগ ও ঠিকানা (৩ কলাম) */}
           <div className="lg:col-span-3">
-            <h3 className="text-sm font-extrabold text-white uppercase tracking-wider border-b border-[#90CAF9]/30 pb-3 mb-5">
+            <h3 className="text-sm font-extrabold text-white uppercase tracking-wider border-b border-border-soft/30 pb-3 mb-5">
               {active.colContact}
             </h3>
-            <ul className="space-y-3.5 text-xs sm:text-sm text-[#E3F2FD]/85">
+            <ul className="space-y-3.5 text-xs sm:text-sm text-surface-tint/85">
               <li className="flex items-start gap-3">
-                <div className="w-8 h-8 rounded-lg bg-white/10 border border-[#90CAF9]/30 flex items-center justify-center text-[#90CAF9] flex-shrink-0 mt-0.5">
+                <div className="w-8 h-8 rounded-lg bg-white/10 border border-border-soft/30 flex items-center justify-center text-border-soft flex-shrink-0 mt-0.5">
                   <MapPin className="w-4 h-4" />
                 </div>
                 <span className="leading-relaxed">{active.address}</span>
               </li>
               <li className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-white/10 border border-[#90CAF9]/30 flex items-center justify-center text-[#90CAF9] flex-shrink-0">
+                <div className="w-8 h-8 rounded-lg bg-white/10 border border-border-soft/30 flex items-center justify-center text-border-soft flex-shrink-0">
                   <Phone className="w-4 h-4" />
                 </div>
                 <a
                   href={`tel:${siteConfig.contacts.phone[0]}`}
-                  className="hover:text-[#90CAF9] transition-colors font-mono"
+                  className="hover:text-border-soft transition-colors font-mono"
                 >
                   {siteConfig.contacts.phone[0]}
                 </a>
               </li>
               <li className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-white/10 border border-[#90CAF9]/30 flex items-center justify-center text-[#90CAF9] flex-shrink-0">
+                <div className="w-8 h-8 rounded-lg bg-white/10 border border-border-soft/30 flex items-center justify-center text-border-soft flex-shrink-0">
                   <Mail className="w-4 h-4" />
                 </div>
                 <a
                   href={`mailto:${siteConfig.contacts.email}`}
-                  className="break-all hover:text-[#90CAF9] transition-colors"
+                  className="break-all hover:text-border-soft transition-colors"
                 >
                   {siteConfig.contacts.email}
                 </a>
@@ -258,25 +258,25 @@ export default function Footer() {
       </div>
 
       {/* কপিরাইট, ডেভেলপার ক্রেডিট ও আরবি নাম অংশ */}
-      <div className="relative z-10 bg-[#082c66] border-t border-[#90CAF9]/20 text-xs py-5 px-4">
+      <div className="relative z-10 bg-primary-dark border-t border-border-soft/20 text-xs py-5 px-4">
         <div className="site-container flex flex-col sm:flex-row justify-between items-center gap-3 text-center sm:text-left">
-          <div className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-[#E3F2FD]/75 font-medium">
+          <div className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-surface-tint/75 font-medium">
             <span>{active.copyright}</span>
-            <span className="hidden sm:inline text-[#90CAF9]/60">•</span>
+            <span className="hidden sm:inline text-border-soft/60">•</span>
             <span>
               {siteConfig.developer.creditText[language] || siteConfig.developer.creditText.bn}{" "}
               <a
                 href={siteConfig.developer.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[#90CAF9] hover:underline font-bold"
+                className="text-border-soft hover:underline font-bold"
               >
                 {siteConfig.developer.name}
               </a>
             </span>
           </div>
           <p
-            className="text-[#90CAF9] kufi-custom tracking-wide text-sm sm:text-base"
+            className="text-border-soft kufi-custom tracking-wide text-sm sm:text-base"
             dir="rtl"
             lang="ar"
           >

@@ -1,5 +1,6 @@
 "use client";
 
+import { serverRequest } from "@/lib/serverActionClient";
 import React, { useState } from "react";
 import { toast } from "react-toastify";
 import {
@@ -71,7 +72,7 @@ export default function AdvanceLeaveCard({
 
     try {
       setSubmitting(true);
-      const res = await fetch(`${API_BASE}/api/attendance/leave/advance`, {
+      const res = await serverRequest(`${API_BASE}/api/attendance/leave/advance`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -125,7 +126,7 @@ export default function AdvanceLeaveCard({
 
     try {
       setDeletingId(id);
-      const res = await fetch(`${API_BASE}/api/attendance/leave/${id}`, {
+      const res = await serverRequest(`${API_BASE}/api/attendance/leave/${id}`, {
         method: "DELETE",
         headers: { "x-user-email": teacherEmail },
       });
@@ -146,13 +147,13 @@ export default function AdvanceLeaveCard({
 
   return (
     <div className="card-institutional !p-5 sm:!p-6 space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#90CAF9]/60 pb-3.5">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border-soft/60 pb-3.5">
         <div>
           <span className="badge-accent mb-1.5">
             <CalendarPlus className="w-3.5 h-3.5" />
             {isEn ? "Advance Leave (Ogrim Chuti)" : "অগ্রিম ছুটি নিবন্ধন"}
           </span>
-          <h2 className="text-lg font-black text-[#0D47A1]">
+          <h2 className="text-lg font-black text-primary">
             {isEn
               ? "Submit Approved Advance Leave"
               : "অগ্রিম ছুটি (Advance Leave) জমা দিন"}
@@ -167,7 +168,7 @@ export default function AdvanceLeaveCard({
 
       <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
         <div className="md:col-span-3">
-          <label className="block text-xs font-bold text-[#0D47A1] mb-1">
+          <label className="block text-xs font-bold text-primary mb-1">
             {isEn ? "Application No. *" : "অগ্রিম ছুটির আবেদন নং *"}
           </label>
           <input
@@ -181,7 +182,7 @@ export default function AdvanceLeaveCard({
         </div>
 
         <div className="md:col-span-2">
-          <label className="block text-xs font-bold text-[#0D47A1] mb-1">
+          <label className="block text-xs font-bold text-primary mb-1">
             {isEn ? "Approved Days *" : "অনুমোদিত দিন *"}
           </label>
           <input
@@ -196,7 +197,7 @@ export default function AdvanceLeaveCard({
         </div>
 
         <div className="md:col-span-2">
-          <label className="block text-xs font-bold text-[#0D47A1] mb-1">
+          <label className="block text-xs font-bold text-primary mb-1">
             {isEn ? "Start Date *" : "শুরুর তারিখ *"}
           </label>
           <input
@@ -209,7 +210,7 @@ export default function AdvanceLeaveCard({
         </div>
 
         <div className="md:col-span-2">
-          <label className="block text-xs font-bold text-[#0D47A1] mb-1">
+          <label className="block text-xs font-bold text-primary mb-1">
             {isEn ? "End Date (Optional)" : "শেষ তারিখ (ঐচ্ছিক)"}
           </label>
           <input
@@ -261,9 +262,9 @@ export default function AdvanceLeaveCard({
 
       {/* Submitted Leaves History */}
       {recentLeaves && recentLeaves.length > 0 && (
-        <div className="pt-3 border-t border-[#90CAF9]/50 space-y-2.5">
-          <h3 className="text-xs font-black text-[#0D47A1] uppercase tracking-wide flex items-center gap-1.5">
-            <FileText className="w-3.5 h-3.5 text-[#2196F3]" />
+        <div className="pt-3 border-t border-border-soft/50 space-y-2.5">
+          <h3 className="text-xs font-black text-primary uppercase tracking-wide flex items-center gap-1.5">
+            <FileText className="w-3.5 h-3.5 text-accent" />
             <span>
               {isEn ? "Your Recent Leave Records" : "আপনার সাম্প্রতিক ছুটির রেকর্ড"}
             </span>
@@ -276,15 +277,15 @@ export default function AdvanceLeaveCard({
               return (
                 <div
                   key={id}
-                  className="p-3 rounded-xl bg-[#E3F2FD]/50 border border-[#90CAF9] flex items-start justify-between gap-2 text-xs"
+                  className="p-3 rounded-xl bg-surface-tint/50 border border-border-soft flex items-start justify-between gap-2 text-xs"
                 >
                   <div className="space-y-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#0D47A1] text-white font-bold text-[11px]">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-primary text-white font-bold text-[11px]">
                         <CheckCircle2 className="w-3 h-3" />
                         {lv.applicationNo}
                       </span>
-                      <span className="px-2 py-0.5 rounded bg-white border border-[#90CAF9] text-[#0D47A1] font-bold text-[10px]">
+                      <span className="px-2 py-0.5 rounded bg-white border border-border-soft text-primary font-bold text-[10px]">
                         {isAdvance
                           ? isEn
                             ? "Advance Leave"

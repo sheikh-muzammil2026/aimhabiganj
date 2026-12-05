@@ -9,7 +9,7 @@ export default function PrintSocialFooter({
   innerClassName = "flex flex-wrap justify-center items-center gap-x-1 gap-y-0.5 text-[8.5px] font-semibold text-gray-800",
   englishDigits = false,
 }) {
-  const phone = englishDigits ? (siteConfig.contacts.phone[0] || "01316-209201") : (siteConfig.contacts.phoneBn[0] || "০১৩১৬-২০৯২০১");
+  const phone = englishDigits ? (siteConfig.contacts.phone[0] ) : (siteConfig.contacts.phoneBn[0] );
   const whatsapp = englishDigits ? (siteConfig.contacts.whatsapp || "01748-886161") : (siteConfig.contacts.whatsappBn || "০১৭৪৮-৮৮৬১৬১");
 
   return (

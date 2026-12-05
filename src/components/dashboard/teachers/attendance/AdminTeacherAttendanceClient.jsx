@@ -1,5 +1,6 @@
 "use client";
 
+import { serverRequest } from "@/lib/serverActionClient";
 import React, { useState, useCallback, useMemo } from "react";
 import Link from "next/link";
 import siteConfig from "@/config/siteConfig";
@@ -88,7 +89,7 @@ export default function AdminTeacherAttendanceClient({
       try {
         setLoading(true);
         setError(null);
-        const res = await fetch(
+        const res = await serverRequest(
           `${API_BASE}/api/admin/teachers-attendance?date=${encodeURIComponent(targetDate)}`,
           { cache: "no-store" }
         );
@@ -175,7 +176,7 @@ export default function AdminTeacherAttendanceClient({
       sub: isEn ? "Registered Faculty" : "নথিভুক্ত শিক্ষকমণ্ডলী",
       shape: "",
       icon: Users,
-      accent: "bg-[#0D47A1] text-white",
+      accent: "bg-primary text-white",
     },
     {
       label: isEn ? "Present (On Time)" : "সময়মতো উপস্থিত",
@@ -183,7 +184,7 @@ export default function AdminTeacherAttendanceClient({
       sub: isEn ? "■ On Time Arrival" : "■ নির্ধারিত সময়ে প্রবেশ",
       shape: "■",
       icon: CheckCircle2,
-      accent: "bg-[#E3F2FD] text-[#0D47A1] border border-[#0D47A1]",
+      accent: "bg-surface-tint text-primary border border-primary",
     },
     {
       label: isEn ? "Late Arrival" : "বিলম্বিত (Late)",
@@ -199,7 +200,7 @@ export default function AdminTeacherAttendanceClient({
       sub: isEn ? "● Advance / Resolved" : "● অগ্রিম বা অনুমোদিত",
       shape: "●",
       icon: Briefcase,
-      accent: "bg-sky-50 text-[#0D47A1] border border-[#2196F3]",
+      accent: "bg-sky-50 text-primary border border-accent",
     },
     {
       label: isEn ? "Off-Day" : "বন্ধের দিন",
@@ -222,10 +223,10 @@ export default function AdminTeacherAttendanceClient({
   return (
     <div className="space-y-6 pb-12">
       {/* Top Section Navigation Tabs */}
-      <div className="flex flex-wrap items-center gap-2 p-1.5 bg-white rounded-2xl w-fit border border-[#90CAF9] shadow-xs">
+      <div className="flex flex-wrap items-center gap-2 p-1.5 bg-white rounded-2xl w-fit border border-border-soft shadow-xs">
         <Link
           href="/dashboard/admin/teachers-management/teachers-id-card"
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-[#0D47A1] hover:bg-[#E3F2FD] transition-all"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-primary hover:bg-surface-tint transition-all"
         >
           <CreditCard className="w-4 h-4" />
           <span>{isEn ? "Teacher ID Cards" : "শিক্ষক আইডি কার্ড"}</span>
@@ -236,8 +237,8 @@ export default function AdminTeacherAttendanceClient({
           onClick={() => setActiveTab("daily")}
           className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
             activeTab === "daily"
-              ? "bg-[#0D47A1] text-white shadow-sm"
-              : "text-[#0D47A1] hover:bg-[#E3F2FD]"
+              ? "bg-primary text-white shadow-sm"
+              : "text-primary hover:bg-surface-tint"
           }`}
         >
           <UserCheck className="w-4 h-4" />
@@ -249,8 +250,8 @@ export default function AdminTeacherAttendanceClient({
           onClick={() => setActiveTab("off-days")}
           className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
             activeTab === "off-days"
-              ? "bg-[#0D47A1] text-white shadow-sm"
-              : "text-[#0D47A1] hover:bg-[#E3F2FD]"
+              ? "bg-primary text-white shadow-sm"
+              : "text-primary hover:bg-surface-tint"
           }`}
         >
           <CalendarDays className="w-4 h-4" />
@@ -261,11 +262,11 @@ export default function AdminTeacherAttendanceClient({
       </div>
 
       {/* Institutional Blue Hero Header */}
-      <div className="relative rounded-2xl bg-gradient-to-r from-[#0D47A1] via-[#1565C0] to-[#0D47A1] p-6 sm:p-7 text-white border border-[#90CAF9]/40 shadow-md overflow-hidden">
-        <div className="absolute -top-20 -right-16 w-64 h-64 bg-[#2196F3]/25 rounded-full blur-3xl pointer-events-none" />
+      <div className="relative rounded-2xl bg-gradient-to-r from-primary via-accent-hover to-primary p-6 sm:p-7 text-white border border-border-soft/40 shadow-md overflow-hidden">
+        <div className="absolute -top-20 -right-16 w-64 h-64 bg-accent/25 rounded-full blur-3xl pointer-events-none" />
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-[#90CAF9]/40 text-xs font-bold text-[#E3F2FD]">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-border-soft/40 text-xs font-bold text-surface-tint">
               <Shield className="w-3.5 h-3.5" />
               <span>
                 {isEn
@@ -282,7 +283,7 @@ export default function AdminTeacherAttendanceClient({
                   ? "Teacher Attendance Management"
                   : "শিক্ষক হাজিরা ব্যবস্থাপনা ও পর্যবেক্ষণ"}
             </h1>
-            <p className="text-xs sm:text-sm text-[#E3F2FD]/90 max-w-2xl">
+            <p className="text-xs sm:text-sm text-surface-tint/90 max-w-2xl">
               {isEn
                 ? "Monitor residential (3-shift), Hifz (3-shift), and non-residential daily attendance, leaves, and institutional off-days."
                 : "আবাসিক (৩ শিফট), হিফজ (৩ শিফট) ও অনাবাসিক সকল শিক্ষকের দৈনিক হাজিরা, ছুটি এবং বাৎসরিক বন্ধের দিন পরিচালনা করুন।"}
@@ -293,9 +294,9 @@ export default function AdminTeacherAttendanceClient({
             <button
               type="button"
               onClick={() => handleOpenPrintReport("non-residential")}
-              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white text-[#0D47A1] hover:bg-[#E3F2FD] border border-[#90CAF9] text-xs font-black shadow-sm transition-all cursor-pointer"
+              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white text-primary hover:bg-surface-tint border border-border-soft text-xs font-black shadow-sm transition-all cursor-pointer"
             >
-              <Printer className="w-4 h-4 text-[#0D47A1]" />
+              <Printer className="w-4 h-4 text-primary" />
               <span>
                 {isEn
                   ? "Print Non-Residential Report"
@@ -306,7 +307,7 @@ export default function AdminTeacherAttendanceClient({
             <button
               type="button"
               onClick={() => handleOpenPrintReport("residential")}
-              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#2196F3] hover:bg-[#1976D2] text-white border border-[#90CAF9]/50 text-xs font-black shadow-sm transition-all cursor-pointer"
+              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-accent hover:bg-accent-hover text-white border border-border-soft/50 text-xs font-black shadow-sm transition-all cursor-pointer"
             >
               <Printer className="w-4 h-4 text-white" />
               <span>
@@ -318,7 +319,7 @@ export default function AdminTeacherAttendanceClient({
 
             <Link
               href="/dashboard/teacher/teachers-attendance"
-              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-[#90CAF9]/40 text-white text-xs font-bold transition-all"
+              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-border-soft/40 text-white text-xs font-bold transition-all"
             >
               <Clock className="w-4 h-4" />
               <span>{isEn ? "Teacher Portal" : "শিক্ষক পোর্টাল"}</span>
@@ -329,7 +330,7 @@ export default function AdminTeacherAttendanceClient({
                 type="button"
                 onClick={() => fetchDailyAttendance()}
                 disabled={loading}
-                className="p-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-[#90CAF9]/40 text-white transition-all disabled:opacity-50 cursor-pointer"
+                className="p-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-border-soft/40 text-white transition-all disabled:opacity-50 cursor-pointer"
                 title={isEn ? "Refresh" : "রিফ্রেশ করুন"}
               >
                 <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
@@ -344,7 +345,7 @@ export default function AdminTeacherAttendanceClient({
         <div className="space-y-5">
           {/* Active Schedule / Holiday Context Banner */}
           {dayMeta.isOffDay && dayMeta.offDayInfo ? (
-            <div className="flex items-start gap-3 p-4 rounded-xl bg-[#E3F2FD] border-2 border-[#0D47A1] text-[#0D47A1]">
+            <div className="flex items-start gap-3 p-4 rounded-xl bg-surface-tint border-2 border-primary text-primary">
               <CalendarDays className="w-5 h-5 shrink-0 mt-0.5" />
               <div className="text-xs sm:text-sm">
                 <p className="font-black">
@@ -361,8 +362,8 @@ export default function AdminTeacherAttendanceClient({
               </div>
             </div>
           ) : dayMeta.isFriday ? (
-            <div className="flex items-start gap-3 p-4 rounded-xl bg-[#E3F2FD]/80 border border-[#90CAF9] text-[#0D47A1]">
-              <Info className="w-5 h-5 shrink-0 mt-0.5 text-[#2196F3]" />
+            <div className="flex items-start gap-3 p-4 rounded-xl bg-surface-tint/80 border border-border-soft text-primary">
+              <Info className="w-5 h-5 shrink-0 mt-0.5 text-accent" />
               <div className="text-xs sm:text-sm">
                 <p className="font-black">
                   {isEn
@@ -377,8 +378,8 @@ export default function AdminTeacherAttendanceClient({
               </div>
             </div>
           ) : dayMeta.isSaturday ? (
-            <div className="flex items-start gap-3 p-4 rounded-xl bg-[#E3F2FD]/80 border border-[#90CAF9] text-[#0D47A1]">
-              <Clock className="w-5 h-5 shrink-0 mt-0.5 text-[#2196F3]" />
+            <div className="flex items-start gap-3 p-4 rounded-xl bg-surface-tint/80 border border-border-soft text-primary">
+              <Clock className="w-5 h-5 shrink-0 mt-0.5 text-accent" />
               <div className="text-xs sm:text-sm">
                 <p className="font-black">
                   {isEn
@@ -412,7 +413,7 @@ export default function AdminTeacherAttendanceClient({
                     </div>
                   </div>
                   <div>
-                    <p className="text-2xl font-black text-[#0D47A1]">
+                    <p className="text-2xl font-black text-primary">
                       {isEn ? card.value : toBengaliNumber(card.value)}
                     </p>
                     <p className="text-[11px] font-semibold text-slate-500 mt-0.5 truncate">
@@ -429,13 +430,13 @@ export default function AdminTeacherAttendanceClient({
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
               {/* Date Picker + Today Button + Teacher Type Switch */}
               <div className="flex flex-wrap items-center gap-2.5">
-                <div className="flex items-center gap-2 bg-[#E3F2FD] border border-[#90CAF9] px-3 py-2 rounded-xl">
-                  <Calendar className="w-4 h-4 text-[#0D47A1]" />
+                <div className="flex items-center gap-2 bg-surface-tint border border-border-soft px-3 py-2 rounded-xl">
+                  <Calendar className="w-4 h-4 text-primary" />
                   <input
                     type="date"
                     value={selectedDate}
                     onChange={(e) => handleDateChange(e.target.value)}
-                    className="bg-transparent text-xs sm:text-sm font-bold font-ubuntu text-[#0D47A1] focus:outline-none cursor-pointer"
+                    className="bg-transparent text-xs sm:text-sm font-bold font-ubuntu text-primary focus:outline-none cursor-pointer"
                   />
                 </div>
 
@@ -444,8 +445,8 @@ export default function AdminTeacherAttendanceClient({
                   onClick={() => handleDateChange(todayStr)}
                   className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                     selectedDate === todayStr
-                      ? "bg-[#0D47A1] text-white"
-                      : "bg-[#E3F2FD] text-[#0D47A1] border border-[#90CAF9] hover:bg-[#2196F3] hover:text-white"
+                      ? "bg-primary text-white"
+                      : "bg-surface-tint text-primary border border-border-soft hover:bg-accent hover:text-white"
                   }`}
                 >
                   {isEn ? "Today" : "আজকের তারিখ"}
@@ -454,7 +455,7 @@ export default function AdminTeacherAttendanceClient({
                 <select
                   value={teacherTypeFilter}
                   onChange={(e) => setTeacherTypeFilter(e.target.value)}
-                  className="px-3 py-2 rounded-xl text-xs font-bold bg-white border border-[#90CAF9] text-[#0D47A1] focus:outline-none focus:ring-2 focus:ring-[#2196F3]/30 cursor-pointer"
+                  className="px-3 py-2 rounded-xl text-xs font-bold bg-white border border-border-soft text-primary focus:outline-none focus:ring-2 focus:ring-accent/30 cursor-pointer"
                 >
                   <option value="all">
                     {isEn ? "All Teacher Types" : "সকল ধরন (আবাসিক ও অনাবাসিক)"}
@@ -470,7 +471,7 @@ export default function AdminTeacherAttendanceClient({
 
               {/* Search Input */}
               <div className="relative w-full md:w-80">
-                <Search className="w-4 h-4 text-[#0D47A1]/60 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-primary/60 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={searchQuery}
@@ -486,9 +487,9 @@ export default function AdminTeacherAttendanceClient({
             </div>
 
             {/* Status Filter Pills */}
-            <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-[#90CAF9]/40">
-              <span className="text-xs font-bold text-[#0D47A1] inline-flex items-center gap-1 mr-1">
-                <Filter className="w-3.5 h-3.5 text-[#2196F3]" />
+            <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-border-soft/40">
+              <span className="text-xs font-bold text-primary inline-flex items-center gap-1 mr-1">
+                <Filter className="w-3.5 h-3.5 text-accent" />
                 {isEn ? "Status:" : "ফিল্টার:"}
               </span>
               {[
@@ -505,8 +506,8 @@ export default function AdminTeacherAttendanceClient({
                   onClick={() => setStatusFilter(tab.key)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                     statusFilter === tab.key
-                      ? "bg-[#0D47A1] text-white shadow-xs"
-                      : "bg-[#E3F2FD]/60 text-[#0D47A1] border border-[#90CAF9] hover:bg-[#E3F2FD]"
+                      ? "bg-primary text-white shadow-xs"
+                      : "bg-surface-tint/60 text-primary border border-border-soft hover:bg-surface-tint"
                   }`}
                 >
                   {tab.label} ({isEn ? tab.count ?? 0 : toBengaliNumber(tab.count ?? 0)})
@@ -520,16 +521,16 @@ export default function AdminTeacherAttendanceClient({
 
           {/* Attendance Table Container */}
           <div className="card-institutional !p-0 overflow-hidden">
-            <div className="px-5 py-4 bg-[#E3F2FD]/70 border-b border-[#90CAF9] flex flex-wrap items-center justify-between gap-2">
+            <div className="px-5 py-4 bg-surface-tint/70 border-b border-border-soft flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-sm sm:text-base font-black text-[#0D47A1]">
+                <h2 className="text-sm sm:text-base font-black text-primary">
                   {isEn ? "Daily Attendance Register" : "দৈনিক শিক্ষক হাজিরা রেজিস্টার"}
                 </h2>
-                <span className="text-xs font-ubuntu font-bold px-2.5 py-0.5 rounded-md bg-white border border-[#90CAF9] text-[#0D47A1]">
+                <span className="text-xs font-ubuntu font-bold px-2.5 py-0.5 rounded-md bg-white border border-border-soft text-primary">
                   {selectedDate}
                 </span>
               </div>
-              <span className="text-xs font-bold text-[#0D47A1]">
+              <span className="text-xs font-bold text-primary">
                 {isEn
                   ? `Showing ${filteredAttendanceList.length} teachers`
                   : `মোট প্রদর্শিত: ${toBengaliNumber(filteredAttendanceList.length)} জন`}
@@ -538,7 +539,7 @@ export default function AdminTeacherAttendanceClient({
 
             {loading ? (
               <div className="py-16 text-center text-sm text-slate-500 flex flex-col items-center gap-2">
-                <RefreshCw className="w-6 h-6 animate-spin text-[#2196F3]" />
+                <RefreshCw className="w-6 h-6 animate-spin text-accent" />
                 <span>{isEn ? "Loading attendance records..." : "হাজিরা তথ্য লোড হচ্ছে..."}</span>
               </div>
             ) : error ? (

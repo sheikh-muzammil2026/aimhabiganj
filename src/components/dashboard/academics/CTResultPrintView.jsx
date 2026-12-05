@@ -19,11 +19,11 @@ export const CT_PAGE_STYLE = `
       height: auto !important;
       margin: 0 !important;
       padding: 0 !important;
-      background: #fff !important;
-      color: #000 !important;
+      background: var(--color-surface-card) !important;
+      color: var(--color-text-body) !important;
       -webkit-print-color-adjust: exact !important;
       print-color-adjust: exact !important;
-      font-family: 'Bornomala', 'Ubuntu Sans', sans-serif !important;
+      font-family: var(--font-family-bn) !important;
     }
     .no-print {
       display: none !important;
@@ -74,27 +74,27 @@ export const CT_PAGE_STYLE = `
     }
     .ct-result-table th,
     .ct-result-table td {
-      border: 1px solid #475569 !important;
+      border: 1px solid var(--color-text-muted) !important;
       padding: 3px 2px !important;
       text-align: center !important;
       vertical-align: middle !important;
     }
     .ct-result-table thead th {
-      background-color: #043e30 !important;
-      color: #fef08a !important;
+      background-color: var(--color-primary-dark) !important;
+      color: var(--color-highlight-yellow) !important;
       font-weight: 700 !important;
       -webkit-print-color-adjust: exact !important;
       print-color-adjust: exact !important;
     }
     .ct-tied-row,
     .ct-tied-row td {
-      background-color: #f0fdf4 !important;
+      background-color: var(--color-surface-tint) !important;
       -webkit-print-color-adjust: exact !important;
       print-color-adjust: exact !important;
     }
     .ct-absent-cell {
-      background-color: #fef2f2 !important;
-      color: #b91c1c !important;
+      background-color: var(--color-surface-tint) !important;
+      color: var(--color-danger) !important;
       font-weight: 700 !important;
       -webkit-print-color-adjust: exact !important;
       print-color-adjust: exact !important;
@@ -122,7 +122,7 @@ export const CT_PAGE_STYLE = `
       visibility: visible !important;
       width: 100% !important;
       padding-top: 3px !important;
-      border-top: 1px solid #cbd5e1 !important;
+      border-top: 1px solid var(--color-border-soft) !important;
       -webkit-print-color-adjust: exact !important;
       print-color-adjust: exact !important;
     }
@@ -140,8 +140,8 @@ const CTResultPrintView = forwardRef(function CTResultPrintView(
     ctMeritRankMap = new Map(),
     tiedMarksSet = new Set(),
     stats = {},
-    principalSignatureSrc = "/principle's_signature.jpg",
-    controllerSignatureSrc = "/anarul.png",
+    principalSignatureSrc = siteConfig.assets.principalSignature,
+    controllerSignatureSrc = siteConfig.assets.controllerSignature,
   },
   ref,
 ) {
@@ -198,7 +198,7 @@ const CTResultPrintView = forwardRef(function CTResultPrintView(
             {/* মাঝে ব্যানার ও বিবরণ */}
             <div className="flex-1 text-center px-1">
               <Image
-                src="/banner_routine.png"
+                src={siteConfig.assets.bannerRoutine}
                 alt="Institution Banner"
                 width={1600}
                 height={320}
@@ -207,7 +207,7 @@ const CTResultPrintView = forwardRef(function CTResultPrintView(
                 className="w-full h-auto max-h-24 object-fill mx-auto"
               />
 
-              <div className="inline-block bg-[#043e30] text-amber-300 font-extrabold px-4 py-0.5 rounded-full text-xs mt-1 tracking-wide shadow-xs">
+              <div className="inline-block bg-primary-dark text-amber-300 font-extrabold px-4 py-0.5 rounded-full text-xs mt-1 tracking-wide shadow-xs">
                 শ্রেণিভিত্তিক ক্লাস টেস্ট (সিটি) ফলাফল শিট
               </div>
 
@@ -217,7 +217,7 @@ const CTResultPrintView = forwardRef(function CTResultPrintView(
                   {selectedClass}
                 </span>{" "}
                 | পরীক্ষা:{" "}
-                <span className="font-extrabold text-[#043e30]">
+                <span className="font-extrabold text-primary-dark">
                   {getExamLabel(examType)}
                 </span>{" "}
                 | শিক্ষাবর্ষ:{" "}
@@ -234,7 +234,7 @@ const CTResultPrintView = forwardRef(function CTResultPrintView(
 
             {/* ডানে পরিচ্ছন্ন ব্যালেন্সিং তথ্য বাক্স */}
             <div className="w-24 flex-shrink-0 text-right text-[8.5px] font-semibold text-slate-700 leading-tight border border-slate-300 rounded p-1.5 bg-slate-50/70">
-              <div className="font-bold text-[#043e30] border-b border-slate-300 pb-0.5 mb-0.5">
+              <div className="font-bold text-primary-dark border-b border-slate-300 pb-0.5 mb-0.5">
                 সিটি বিবরণী
               </div>
               <div>বিষয়: {toBengaliDigits(allSubjectsList.length)}টি</div>
@@ -248,7 +248,7 @@ const CTResultPrintView = forwardRef(function CTResultPrintView(
         <div className="overflow-x-auto relative z-10 flex-1">
           <table className="ct-result-table w-full text-center border-collapse text-[9px] font-bornomala">
             <thead>
-              <tr className="bg-[#043e30] text-amber-300">
+              <tr className="bg-primary-dark text-amber-300">
                 <th className="p-1 border border-emerald-950 font-bold w-9">
                   রোল
                 </th>
@@ -401,7 +401,7 @@ const CTResultPrintView = forwardRef(function CTResultPrintView(
                           ? "-"
                           : toBengaliDigits(calc.averageCT)}
                       </td>
-                      <td className="p-1 border border-slate-400 font-black text-center text-[#043e30] font-ubuntu bg-emerald-50/40">
+                      <td className="p-1 border border-slate-400 font-black text-center text-primary-dark font-ubuntu bg-emerald-50/40">
                         {merit !== "-" ? toBengaliDigits(merit) : "-"}
                       </td>
                     </tr>
@@ -443,7 +443,7 @@ const CTResultPrintView = forwardRef(function CTResultPrintView(
           <div className="flex items-center gap-3">
             <span>
               সর্বোচ্চ সিটি মার্ক:{" "}
-              <strong className="text-[#043e30] font-black font-ubuntu">
+              <strong className="text-primary-dark font-black font-ubuntu">
                 {stats.highestMarks !== undefined
                   ? toBengaliDigits(stats.highestMarks)
                   : "-"}

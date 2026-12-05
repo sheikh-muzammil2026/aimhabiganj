@@ -14,12 +14,12 @@ export function HostelAbout({ data }) {
     <div className="site-container">
       <div className="text-center mb-10 space-y-3">
         <h2 className="heading-primary flex items-center justify-center gap-2">
-          <span className="text-[#2196F3]">❖</span> {currentData.title} <span className="text-[#2196F3]">❖</span>
+          <span className="text-accent">❖</span> {currentData.title} <span className="text-accent">❖</span>
         </h2>
-        <p className="text-sm text-[#1E293B] max-w-xl mx-auto leading-relaxed">{currentData.subtitle}</p>
+        <p className="text-sm text-text-body max-w-xl mx-auto leading-relaxed">{currentData.subtitle}</p>
       </div>
-      <div className="max-w-3xl mx-auto bg-white border border-[#90CAF9] p-6 md:p-8 rounded-2xl shadow-sm text-center">
-        <p className="text-sm md:text-base text-[#1E293B] leading-relaxed font-medium">
+      <div className="max-w-3xl mx-auto bg-white border border-border-soft p-6 md:p-8 rounded-2xl shadow-sm text-center">
+        <p className="text-sm md:text-base text-text-body leading-relaxed font-medium">
           {currentData.desc}
         </p>
       </div>
@@ -45,16 +45,16 @@ export function HostelChart({ data }) {
     <div className="site-container">
       <div className="text-center mb-10 space-y-3">
         <h2 className="heading-primary flex items-center justify-center gap-2">
-          <span className="text-[#2196F3]">❖</span> {currentData.title} <span className="text-[#2196F3]">❖</span>
+          <span className="text-accent">❖</span> {currentData.title} <span className="text-accent">❖</span>
         </h2>
-        <p className="text-sm text-[#1E293B] max-w-xl mx-auto leading-relaxed">{currentData.subtitle}</p>
+        <p className="text-sm text-text-body max-w-xl mx-auto leading-relaxed">{currentData.subtitle}</p>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 max-w-4xl mx-auto">
         {currentData.stats?.map((stat, idx) => (
-          <div key={idx} className="bg-white border border-[#90CAF9] p-5 rounded-2xl text-center shadow-xs">
-            <span className="text-xs font-bold text-[#1E293B] block mb-1">{stat.label}</span>
-            <span className="text-xl md:text-2xl font-black text-[#0D47A1]">{stat.value}</span>
+          <div key={idx} className="bg-white border border-border-soft p-5 rounded-2xl text-center shadow-xs">
+            <span className="text-xs font-bold text-text-body block mb-1">{stat.label}</span>
+            <span className="text-xl md:text-2xl font-black text-primary">{stat.value}</span>
           </div>
         ))}
       </div>

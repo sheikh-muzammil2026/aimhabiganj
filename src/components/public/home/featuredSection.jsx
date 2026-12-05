@@ -1,5 +1,6 @@
 "use client";
 
+import siteConfig from "@/config/siteConfig";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -100,7 +101,7 @@ export default function FeaturedSections() {
       headingPrefix: "Signature Academic",
       headingHighlight: "Departments",
       subtitle:
-        "Every department at AIM Habiganj is thoughtfully structured to unite authentic Quranic scholarship with contemporary academic excellence.",
+        `Every department at ${siteConfig.name.en} is thoughtfully structured to unite authentic Quranic scholarship with contemporary academic excellence.`,
       applyBtn: "Apply for Admission",
       detailsBtn: "Explore Curriculum",
       departments: [
@@ -208,12 +209,12 @@ export default function FeaturedSections() {
   return (
     <section
       ref={sectionRef}
-      className="relative py-20 md:py-28 bg-[#E3F2FD] transition-colors duration-300 overflow-hidden"
+      className="relative py-20 md:py-28 bg-surface-tint transition-colors duration-300 overflow-hidden"
     >
       {/* সূক্ষ্ম অ্যাম্বিয়েন্ট লাইট ডেকোরেশন */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute top-1/4 -left-24 w-96 h-96 bg-[#90CAF9]/25 rounded-full blur-[100px]" />
-        <div className="absolute bottom-1/4 -right-24 w-96 h-96 bg-[#2196F3]/15 rounded-full blur-[100px]" />
+        <div className="absolute top-1/4 -left-24 w-96 h-96 bg-border-soft/25 rounded-full blur-[100px]" />
+        <div className="absolute bottom-1/4 -right-24 w-96 h-96 bg-accent/15 rounded-full blur-[100px]" />
       </div>
 
       <div className="relative z-10 site-container">
@@ -222,28 +223,28 @@ export default function FeaturedSections() {
           className={`text-center max-w-3xl mx-auto mb-16 md:mb-20 space-y-4 transition-all duration-1000 ${isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"
             }`}
         >
-          <div className="inline-flex items-center gap-2 bg-white border border-[#90CAF9] px-4 py-1.5 rounded-full shadow-xs">
+          <div className="inline-flex items-center gap-2 bg-white border border-border-soft px-4 py-1.5 rounded-full shadow-xs">
 
-            <span className="text-[#0D47A1] font-bold text-xs uppercase tracking-widest">
+            <span className="text-primary font-bold text-xs uppercase tracking-widest">
               {active.badge}
             </span>
           </div>
 
-          <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-[42px] font-black text-[#0D47A1] leading-tight tracking-tight">
+          <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-[42px] font-black text-primary leading-tight tracking-tight">
             {active.headingPrefix}{" "}
-            <span className="text-[#2196F3]">
+            <span className="text-accent">
               {active.headingHighlight}
             </span>
           </h2>
 
-          <p className="text-sm sm:text-base text-[#1E293B] leading-relaxed max-w-2xl mx-auto">
+          <p className="text-sm sm:text-base text-text-body leading-relaxed max-w-2xl mx-auto">
             {active.subtitle}
           </p>
 
           <div className="flex items-center justify-center gap-2 pt-2">
-            <div className="h-[1px] w-14 bg-gradient-to-r from-transparent to-[#90CAF9]" />
-            <div className="h-2 w-2 rotate-45 bg-[#2196F3] shadow-[0_0_8px_rgba(33,150,243,0.5)]" />
-            <div className="h-[1px] w-14 bg-gradient-to-l from-transparent to-[#90CAF9]" />
+            <div className="h-[1px] w-14 bg-gradient-to-r from-transparent to-border-soft" />
+            <div className="h-2 w-2 rotate-45 bg-accent shadow-[0_0_8px_rgba(33,150,243,0.5)]" />
+            <div className="h-[1px] w-14 bg-gradient-to-l from-transparent to-border-soft" />
           </div>
         </div>
 
@@ -261,17 +262,17 @@ export default function FeaturedSections() {
               <div
                 key={dept.id}
                 id={dept.id}
-                className="group relative rounded-2xl p-[1px] bg-[#90CAF9] hover:bg-[#2196F3] transition-all duration-300 hover:-translate-y-1.5 shadow-md shadow-[#0D47A1]/5 hover:shadow-xl hover:shadow-[#0D47A1]/10 scroll-mt-28"
+                className="group relative rounded-2xl p-[1px] bg-border-soft hover:bg-accent transition-all duration-300 hover:-translate-y-1.5 shadow-md shadow-primary/5 hover:shadow-xl hover:shadow-primary/10 scroll-mt-28"
               >
                 <div
-                  className="relative h-full w-full rounded-[15px] p-7 sm:p-9 flex flex-col justify-between overflow-hidden bg-white text-[#1E293B]"
+                  className="relative h-full w-full rounded-[15px] p-7 sm:p-9 flex flex-col justify-between overflow-hidden bg-white text-text-body"
                 >
                   {/* টপ ব্লু অ্যাকসেন্ট বার */}
-                  <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-[#2196F3] via-[#90CAF9] to-[#2196F3]" />
+                  <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-accent via-border-soft to-accent" />
 
                   {/* আরবি ক্যালিগ্রাফি ওয়াটারমার্ক */}
                   <div
-                    className="pointer-events-none select-none absolute -right-4 -bottom-6 text-7xl sm:text-8xl font-bold kufi-custom transition-transform duration-700 group-hover:scale-110 text-[#0D47A1]/[0.04]"
+                    className="pointer-events-none select-none absolute -right-4 -bottom-6 text-7xl sm:text-8xl font-bold kufi-custom transition-transform duration-700 group-hover:scale-110 text-primary/[0.04]"
                     dir="rtl"
                     lang="ar"
                   >
@@ -282,14 +283,14 @@ export default function FeaturedSections() {
                     {/* কার্ড হেডার: আইকন ও ব্যাজ */}
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <span
-                        className="inline-flex items-center gap-1.5 text-[11px] font-extrabold px-3.5 py-1.5 rounded-full uppercase tracking-wider bg-[#E3F2FD] text-[#0D47A1] border border-[#90CAF9]"
+                        className="inline-flex items-center gap-1.5 text-[11px] font-extrabold px-3.5 py-1.5 rounded-full uppercase tracking-wider bg-surface-tint text-primary border border-border-soft"
                       >
 
                         <span>{dept.tag}</span>
                       </span>
 
                       <div
-                        className="w-12 h-12 rounded-xl flex items-center justify-center bg-[#0D47A1] text-white shadow-md transition-transform duration-300 group-hover:scale-105 group-hover:bg-[#2196F3]"
+                        className="w-12 h-12 rounded-xl flex items-center justify-center bg-primary text-white shadow-md transition-transform duration-300 group-hover:scale-105 group-hover:bg-accent"
                       >
                         <IconComponent className="w-6 h-6" />
                       </div>
@@ -298,12 +299,12 @@ export default function FeaturedSections() {
                     {/* টাইটেল ও সাব-টাইটেল */}
                     <div>
                       <h3
-                        className="text-2xl sm:text-3xl font-black text-[#0D47A1] tracking-tight"
+                        className="text-2xl sm:text-3xl font-black text-primary tracking-tight"
                       >
                         {dept.title}
                       </h3>
                       <p
-                        className="text-xs font-semibold text-[#2196F3] mt-1"
+                        className="text-xs font-semibold text-accent mt-1"
                       >
                         {dept.sub}
                       </p>
@@ -311,15 +312,15 @@ export default function FeaturedSections() {
 
                     {/* স্পেশাল হাইলাইট ব্যানার */}
                     <div
-                      className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl border border-[#90CAF9] bg-[#E3F2FD] text-xs sm:text-[13px] font-bold text-[#0D47A1]"
+                      className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl border border-border-soft bg-surface-tint text-xs sm:text-[13px] font-bold text-primary"
                     >
-                      <Clock className="w-4 h-4 text-[#2196F3] flex-shrink-0" />
+                      <Clock className="w-4 h-4 text-accent flex-shrink-0" />
                       <span>{dept.highlightPill}</span>
                     </div>
 
                     {/* বিবরণ */}
                     <p
-                      className="text-sm leading-relaxed text-[#1E293B]"
+                      className="text-sm leading-relaxed text-text-body"
                     >
                       {dept.description}
                     </p>
@@ -329,10 +330,10 @@ export default function FeaturedSections() {
                       {dept.points.map((pt, i) => (
                         <li
                           key={i}
-                          className="flex items-start gap-2.5 p-2.5 rounded-lg border border-[#90CAF9]/60 bg-[#E3F2FD]/50 hover:bg-[#E3F2FD] text-xs sm:text-[13px] font-medium text-[#1E293B] transition-all duration-200"
+                          className="flex items-start gap-2.5 p-2.5 rounded-lg border border-border-soft/60 bg-surface-tint/50 hover:bg-surface-tint text-xs sm:text-[13px] font-medium text-text-body transition-all duration-200"
                         >
                           <CheckCircle2
-                            className="w-4 h-4 mt-0.5 flex-shrink-0 text-[#2196F3]"
+                            className="w-4 h-4 mt-0.5 flex-shrink-0 text-accent"
                           />
                           <span className="leading-snug">{pt}</span>
                         </li>
@@ -342,11 +343,11 @@ export default function FeaturedSections() {
 
                   {/* নিচের অ্যাকশন বাটনসমূহ */}
                   <div
-                    className="relative z-10 mt-8 pt-6 border-t border-[#90CAF9]/40 flex flex-wrap items-center gap-3"
+                    className="relative z-10 mt-8 pt-6 border-t border-border-soft/40 flex flex-wrap items-center gap-3"
                   >
                     <Link
                       href={dept.primaryHref}
-                      className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold px-6 py-3 rounded-md bg-[#2196F3] hover:bg-[#1976D2] text-white shadow-sm hover:shadow-md transition-all duration-300 hover:-translate-y-0.5 cursor-pointer"
+                      className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold px-6 py-3 rounded-md bg-accent hover:bg-accent-hover text-white shadow-sm hover:shadow-md transition-all duration-300 hover:-translate-y-0.5 cursor-pointer"
                     >
                       <span>{active.applyBtn}</span>
                       <ArrowRight className="w-4 h-4 rtl:rotate-180" />
@@ -354,7 +355,7 @@ export default function FeaturedSections() {
 
                     <Link
                       href={dept.secondaryHref}
-                      className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold px-5 py-3 rounded-md border-2 border-[#90CAF9] bg-white hover:bg-[#E3F2FD] text-[#0D47A1] transition-all duration-300 hover:-translate-y-0.5 cursor-pointer"
+                      className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold px-5 py-3 rounded-md border-2 border-border-soft bg-white hover:bg-surface-tint text-primary transition-all duration-300 hover:-translate-y-0.5 cursor-pointer"
                     >
                       <span>{active.detailsBtn}</span>
                     </Link>
