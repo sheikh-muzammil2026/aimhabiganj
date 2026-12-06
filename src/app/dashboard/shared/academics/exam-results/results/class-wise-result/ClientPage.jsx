@@ -6,6 +6,17 @@ import { useState, useEffect, useCallback, useMemo, useRef, Suspense } from "rea
 import { toast } from "react-toastify";
 import { authClient } from "@/lib/auth-client";
 import { formatSubjectName } from "@/lib/subjectFormatter";
+import {
+  getOrderedSubjectsForClass,
+  sortSubjectsByClassOrder,
+} from "@/lib/subjectConfig";
+import {
+  getCTMarkState,
+  getModelTestMarkState,
+  getSemesterMarkState,
+  isModelTestOnlyRecord,
+  shouldExcludeSpokenEnglishForTerm,
+} from "@/lib/resultCalculations";
 import Pagination from "@/components/dashboard/Pagination";
 import PrintSignatures from "@/components/shared/print/PrintSignatures";
 import PrintSocialFooter from "@/components/shared/print/PrintSocialFooter";
@@ -22,7 +33,7 @@ const API_BASE_URL = (
   process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:5000"
 ).replace(/\/$/, "");
 
-function ClassWiseResultContent() {
+function ClassWiseResultContent({ initialData = null }) {
   const { currentPage, currentLimit, updatePaginationParams, resetPageToFirst } =
     useUrlPagination();
 
@@ -42,8 +53,12 @@ function ClassWiseResultContent() {
   const [year, setYear] = useState("২০২৬");
 
   // ডায়নামিক সিলেবাস স্টেট (MongoDB syllabus কালেকশন থেকে)
-  const [syllabusCategories, setSyllabusCategories] = useState({});
-  const [syllabusMap, setSyllabusMap] = useState({});
+  const [syllabusCategories, setSyllabusCategories] = useState(
+    () => initialData?.syllabus?.categories || {},
+  );
+  const [syllabusMap, setSyllabusMap] = useState(
+    () => initialData?.syllabus?.classSubjects || {},
+  );
 
   useEffect(() => {
     let isMounted = true;
@@ -72,21 +87,28 @@ function ClassWiseResultContent() {
   const [totalPages, setTotalPages] = useState(1);
   const [totalResults, setTotalResults] = useState(0);
   const [isPublished, setIsPublished] = useState(false);
+  const [isCTPublished, setIsCTPublished] = useState(false);
+  const [isModelTestPublished, setIsModelTestPublished] = useState(false);
   const [loading, setLoading] = useState(false);
   const [toggling, setToggling] = useState(false);
+  const [togglingCT, setTogglingCT] = useState(false);
+  const [togglingModelTest, setTogglingModelTest] = useState(false);
 
   const [principalSignatureSrc] = useState(siteConfig.assets.principalSignature);
   const [controllerSignatureSrc] = useState(siteConfig.assets.controllerSignature);
 
-  // ট্যাব স্টেট: 'term' (বর্তমান সাময়িক ফলাফল শিট) অথবা 'ct' (ক্লাস টেস্ট ফলাফল শিট)
+  // ট্যাব স্টেট: 'term' (সাময়িক ফলাফল), 'ct' (ক্লাস টেস্ট), 'modelTest' (স্বতন্ত্র মডেল টেস্ট)
   const [activeTab, setActiveTab] = useState("term");
+  const isModelTestTab = activeTab === "modelTest";
   const [fullClassResultsForPrint, setFullClassResultsForPrint] = useState([]);
   const [isPreparingCTPrint, setIsPreparingCTPrint] = useState(false);
   const ctPrintRef = useRef(null);
 
   const reactToPrintCT = useReactToPrint({
     contentRef: ctPrintRef,
-    documentTitle: `CT-Result-${selectedClass}-${examType}-${year}`,
+    documentTitle: isModelTestTab
+      ? `Model-Test-Result-${selectedClass}-${year}`
+      : `CT-Result-${selectedClass}-${examType}-${year}`,
     pageStyle: CT_PAGE_STYLE,
   });
 
@@ -99,6 +121,7 @@ function ClassWiseResultContent() {
         class: selectedClass,
         year: year,
         term: examType,
+        tab: activeTab,
         page: String(currentPage),
         limit: String(currentLimit),
       });
@@ -114,8 +137,11 @@ function ClassWiseResultContent() {
       );
 
       if (res.status === 403) {
+        const forbiddenData = await res.json().catch(() => ({}));
         setResults([]);
-        setIsPublished(false);
+        setIsPublished(Boolean(forbiddenData?.isPublished));
+        setIsCTPublished(Boolean(forbiddenData?.isCTPublished));
+        setIsModelTestPublished(Boolean(forbiddenData?.isModelTestPublished));
         setTotalPages(1);
         setTotalResults(0);
         return;
@@ -135,6 +161,8 @@ function ClassWiseResultContent() {
         );
         setResults(sorted);
         setIsPublished(Boolean(data.isPublished));
+        setIsCTPublished(Boolean(data.isCTPublished));
+        setIsModelTestPublished(Boolean(data.isModelTestPublished));
         setTotalPages(data.totalPages || 1);
         setTotalResults(
           data.total !== undefined
@@ -144,6 +172,8 @@ function ClassWiseResultContent() {
       } else {
         setResults([]);
         setIsPublished(Boolean(data?.isPublished));
+        setIsCTPublished(Boolean(data?.isCTPublished));
+        setIsModelTestPublished(Boolean(data?.isModelTestPublished));
         setTotalPages(1);
         setTotalResults(0);
       }
@@ -151,13 +181,15 @@ function ClassWiseResultContent() {
       console.error("Fetch Class Results Error:", error);
       setResults([]);
       setIsPublished(false);
+      setIsCTPublished(false);
+      setIsModelTestPublished(false);
       setTotalPages(1);
       setTotalResults(0);
       toast.error("ফলাফলের তথ্য লোড করতে সমস্যা হয়েছে!");
     } finally {
       setLoading(false);
     }
-  }, [selectedClass, year, examType, currentPage, currentLimit]);
+  }, [selectedClass, year, examType, activeTab, currentPage, currentLimit]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -288,6 +320,7 @@ function ClassWiseResultContent() {
           class: selectedClass,
           examType: examType,
           year: year,
+          publishTarget: "semester",
           isPublished: nextStatus,
           rollUpdates: nextStatus && rollUpdates.length > 0 ? rollUpdates : undefined,
         }),
@@ -299,12 +332,17 @@ function ClassWiseResultContent() {
 
       const data = await res.json();
       if (data.success) {
-        setIsPublished(nextStatus);
+        setIsPublished(
+          typeof data.isPublished === "boolean" ? data.isPublished : nextStatus,
+        );
+        if (typeof data.isCTPublished === "boolean") {
+          setIsCTPublished(data.isCTPublished);
+        }
         toast.success(
           data.message ||
             (nextStatus
-              ? "ফলাফল সফলভাবে প্রকাশিত হয়েছে!"
-              : "ফলাফল সফলভাবে অপ্রকাশিত করা হয়েছে!"),
+              ? "সাময়িক ফলাফল সফলভাবে প্রকাশিত হয়েছে!"
+              : "সাময়িক ফলাফল সফলভাবে অপ্রকাশিত করা হয়েছে!"),
         );
         fetchClassResults();
       } else {
@@ -315,6 +353,130 @@ function ClassWiseResultContent() {
       toast.error("সার্ভারে সমস্যা হয়েছে!");
     } finally {
       setToggling(false);
+    }
+  };
+
+  // স্বাধীন সিটি (CT) ফলাফল প্রকাশ / অপ্রকাশিত টগল হ্যান্ডলার
+  // (শুধুমাত্র সিটি পাবলিশ ফ্ল্যাগ আপডেট করে, সাময়িক ফলাফল বা রোল স্পর্শ করে না)
+  const handleToggleCTPublish = async () => {
+    if (!isAdmin) {
+      toast.error("শুধুমাত্র অ্যাডমিন সিটি ফলাফল প্রকাশ বা অপ্রকাশিত করতে পারেন।");
+      return;
+    }
+
+    setTogglingCT(true);
+    try {
+      const nextCTStatus = !isCTPublished;
+      const res = await serverRequest(`${API_BASE_URL}/api/results/publish`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "x-user-email": userRef.current?.email || "",
+          "x-user-role": userRef.current?.role || "",
+        },
+        body: JSON.stringify({
+          class: selectedClass,
+          examType: examType,
+          year: year,
+          publishTarget: "ct",
+          isPublished: nextCTStatus,
+        }),
+      });
+
+      if (!res.ok) {
+        throw new Error(`Failed to update CT publish status: ${res.status}`);
+      }
+
+      const data = await res.json();
+      if (data.success) {
+        setIsCTPublished(
+          typeof data.isCTPublished === "boolean"
+            ? data.isCTPublished
+            : nextCTStatus,
+        );
+        if (typeof data.isPublished === "boolean") {
+          setIsPublished(data.isPublished);
+        }
+        if (typeof data.isModelTestPublished === "boolean") {
+          setIsModelTestPublished(data.isModelTestPublished);
+        }
+        toast.success(
+          data.message ||
+            (nextCTStatus
+              ? "সিটি (Class Test) ফলাফল সফলভাবে প্রকাশিত হয়েছে!"
+              : "সিটি (Class Test) ফলাফল সফলভাবে অপ্রকাশিত করা হয়েছে!"),
+        );
+        fetchClassResults();
+      } else {
+        toast.error(data.message || "সিটি স্ট্যাটাস পরিবর্তন করতে ব্যর্থ হয়েছে।");
+      }
+    } catch (error) {
+      console.error("CT Publish toggle error:", error);
+      toast.error("সার্ভারে সমস্যা হয়েছে!");
+    } finally {
+      setTogglingCT(false);
+    }
+  };
+
+  // স্বাধীন মডেল টেস্ট ফলাফল প্রকাশ / অপ্রকাশিত টগল হ্যান্ডলার
+  // (শুধুমাত্র modelTest.isPublished আপডেট করে; সাময়িক বা সিটি স্পর্শ করে না)
+  const handleToggleModelTestPublish = async () => {
+    if (!isAdmin) {
+      toast.error("শুধুমাত্র অ্যাডমিন মডেল টেস্ট ফলাফল প্রকাশ বা অপ্রকাশিত করতে পারেন।");
+      return;
+    }
+
+    setTogglingModelTest(true);
+    try {
+      const nextStatus = !isModelTestPublished;
+      const res = await serverRequest(`${API_BASE_URL}/api/results/publish`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "x-user-email": userRef.current?.email || "",
+          "x-user-role": userRef.current?.role || "",
+        },
+        body: JSON.stringify({
+          class: selectedClass,
+          examType: "modelTest",
+          year: year,
+          publishTarget: "modelTest",
+          isPublished: nextStatus,
+        }),
+      });
+
+      if (!res.ok) {
+        throw new Error(`Failed to update Model Test publish status: ${res.status}`);
+      }
+
+      const data = await res.json();
+      if (data.success) {
+        setIsModelTestPublished(
+          typeof data.isModelTestPublished === "boolean"
+            ? data.isModelTestPublished
+            : nextStatus,
+        );
+        if (typeof data.isPublished === "boolean") {
+          setIsPublished(data.isPublished);
+        }
+        if (typeof data.isCTPublished === "boolean") {
+          setIsCTPublished(data.isCTPublished);
+        }
+        toast.success(
+          data.message ||
+            (nextStatus
+              ? "মডেল টেস্ট ফলাফল সফলভাবে প্রকাশিত হয়েছে!"
+              : "মডেল টেস্ট ফলাফল সফলভাবে অপ্রকাশিত করা হয়েছে!"),
+        );
+        fetchClassResults();
+      } else {
+        toast.error(data.message || "মডেল টেস্ট স্ট্যাটাস পরিবর্তন করতে ব্যর্থ হয়েছে।");
+      }
+    } catch (error) {
+      console.error("Model Test Publish toggle error:", error);
+      toast.error("সার্ভারে সমস্যা হয়েছে!");
+    } finally {
+      setTogglingModelTest(false);
     }
   };
 
@@ -340,7 +502,11 @@ function ClassWiseResultContent() {
 
   const getStudentCalculations = useCallback(
     (student) => {
-      const subjects = student.allSubjects || [];
+      const subjects = (student.allSubjects || []).filter(
+        (sub) =>
+          !isModelTestOnlyRecord(sub) &&
+          !shouldExcludeSpokenEnglishForTerm(sub, examType),
+      );
       const totalSubs = subjects.length;
 
       if (totalSubs === 0) {
@@ -362,22 +528,9 @@ function ClassWiseResultContent() {
 
       subjects.forEach((sub) => {
         const termData = sub[examType] || {};
-        const isAbsent =
-          Boolean(termData.isAbsent) ||
-          termData.exam === "A" ||
-          termData.exam === "a" ||
-          termData.exam === "ABS" ||
-          termData.exam === "Abs" ||
-          termData.exam === "অনুঃ" ||
-          termData.ct === "A" ||
-          termData.ct === "a" ||
-          termData.ct === "ABS" ||
-          termData.ct === "Abs" ||
-          termData.ct === "অনুঃ";
-
-        const ct = parseFloat(termData.ct) || 0;
-        const exam = parseFloat(termData.exam) || 0;
-        const total = isAbsent ? 0 : ct + exam;
+        const state = getSemesterMarkState(termData);
+        const isAbsent = state.status === "absent" || state.status === "empty";
+        const total = isAbsent ? 0 : state.total;
 
         if (isAbsent) {
           absentSubsCount++;
@@ -525,28 +678,55 @@ function ClassWiseResultContent() {
       ? ((passedCount / presentStudents) * 100).toFixed(2)
       : "0.00";
 
-  // ডেটাবেজ থেকে সেভ করা হুবহু বিষয়ের নামগুলো ডায়নামিকভাবে তৈরি
+  // ডেটাবেজ থেকে সেভ করা বিষয়সমূহ সেন্ট্রাল সিলেবাসের ক্রমানুসারে সাজানো
   const allSubjectsList = useMemo(() => {
     const dbSubjects = Array.from(
       new Set(
-        results.flatMap(
-          (student) =>
-            student.allSubjects?.map((s) => s.subject).filter(Boolean) || [],
-        ),
+        results.flatMap((student) => {
+          const subs = student.allSubjects || [];
+          if (isModelTestTab) {
+            return subs
+              .filter((s) => {
+                const st = getModelTestMarkState(s?.modelTest);
+                return st.status === "present" || st.status === "absent";
+              })
+              .map((s) => s.subject)
+              .filter(Boolean);
+          }
+          return subs
+            .filter(
+              (s) =>
+                !isModelTestOnlyRecord(s) &&
+                !shouldExcludeSpokenEnglishForTerm(s, examType),
+            )
+            .map((s) => s.subject)
+            .filter(Boolean);
+        }),
       ),
     );
-    if (dbSubjects.length > 0) return dbSubjects;
-    return (syllabusMap && syllabusMap[selectedClass]) || [];
-  }, [results, syllabusMap, selectedClass]);
+    if (dbSubjects.length > 0) {
+      return sortSubjectsByClassOrder(dbSubjects, selectedClass, syllabusMap);
+    }
+    return getOrderedSubjectsForClass(selectedClass, syllabusMap);
+  }, [results, syllabusMap, selectedClass, examType, isModelTestTab]);
 
   const handlePrint = () => {
     window.print();
   };
 
-  // --- ক্লাস টেস্ট (সিটি) গণনা ও মেধা তালিকা লজিক ---
+  // --- ক্লাস টেস্ট (সিটি) ও স্বতন্ত্র মডেল টেস্ট গণনা ও মেধা তালিকা লজিক ---
   const getStudentCTCalculations = useCallback(
     (student) => {
-      const subjects = student.allSubjects || [];
+      const subjects = (student.allSubjects || []).filter((sub) => {
+        if (isModelTestTab) {
+          const st = getModelTestMarkState(sub?.modelTest);
+          return st.status === "present" || st.status === "absent";
+        }
+        return (
+          !isModelTestOnlyRecord(sub) &&
+          !shouldExcludeSpokenEnglishForTerm(sub, examType)
+        );
+      });
       const totalSubs = subjects.length;
 
       if (totalSubs === 0) {
@@ -563,28 +743,15 @@ function ClassWiseResultContent() {
       let absentCount = 0;
 
       subjects.forEach((sub) => {
-        const termData = sub[examType] || {};
-        const ctVal = termData.ct;
-        const isAbsent =
-          Boolean(termData.isAbsent) ||
-          ctVal === "A" ||
-          ctVal === "a" ||
-          ctVal === "ABS" ||
-          ctVal === "Abs" ||
-          ctVal === "অনুঃ";
+        const ctState = isModelTestTab
+          ? getModelTestMarkState(sub.modelTest)
+          : getCTMarkState(sub[examType] || {});
 
-        if (isAbsent) {
+        if (ctState.status === "absent") {
           absentCount++;
-        } else if (
-          ctVal !== undefined &&
-          ctVal !== null &&
-          String(ctVal).trim() !== ""
-        ) {
-          const num = parseFloat(ctVal);
-          if (!isNaN(num)) {
-            totalCT += num;
-            validCount++;
-          }
+        } else if (ctState.status === "present") {
+          totalCT += ctState.mark;
+          validCount++;
         }
       });
 
@@ -599,7 +766,7 @@ function ClassWiseResultContent() {
         isAbsentAll,
       };
     },
-    [examType],
+    [examType, isModelTestTab],
   );
 
   const computeCTData = useCallback(
@@ -726,6 +893,7 @@ function ClassWiseResultContent() {
         class: selectedClass,
         year: year,
         term: examType,
+        tab: isModelTestTab ? "modelTest" : "ct",
         page: "1",
         limit: "1000",
       });
@@ -992,8 +1160,8 @@ function ClassWiseResultContent() {
 
       <div className="p-1 sm:p-6 bg-slate-50 min-h-screen">
         <div className="max-w-7xl mx-auto bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-7 relative print-container">
-          {/* ট্যাব সুইচ বার (সাময়িক ফলাফল বনাম ক্লাস টেস্ট ফলাফল) */}
-          <div className="flex items-center gap-2 mb-5 p-1 bg-slate-100/90 rounded-xl border border-slate-200/80 w-fit no-print">
+          {/* ট্যাব সুইচ বার (সাময়িক ফলাফল, ক্লাস টেস্ট এবং স্বতন্ত্র মডেল টেস্ট) */}
+          <div className="flex flex-wrap items-center gap-2 mb-5 p-1 bg-slate-100/90 rounded-xl border border-slate-200/80 w-fit no-print">
             <button
               type="button"
               onClick={() => setActiveTab("term")}
@@ -1018,75 +1186,176 @@ function ClassWiseResultContent() {
               <span>📝</span>
               <span>সিটি (Class Test) ফলাফল শিট</span>
             </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("modelTest")}
+              className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all duration-200 flex items-center gap-2 cursor-pointer ${
+                activeTab === "modelTest"
+                  ? "bg-primary-dark text-amber-300 shadow-sm"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
+              }`}
+            >
+              <span>📋</span>
+              <span>মডেল টেস্ট ফলাফল শিট</span>
+            </button>
           </div>
 
           <div className="border-b border-slate-100 pb-4 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 no-print">
             <div>
-              <div className="flex items-center gap-3 flex-wrap">
+              <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="text-xl sm:text-2xl font-black text-primary-dark">
-                  {activeTab === "ct"
-                    ? "শ্রেণিভিত্তিক ক্লাস টেস্ট (সিটি) ফলাফল"
-                    : "শ্রেণিভিত্তিক ফলাফল ও মেরিট তালিকা"}
+                  {activeTab === "modelTest"
+                    ? "শ্রেণিভিত্তিক মডেল টেস্ট ফলাফল"
+                    : activeTab === "ct"
+                      ? "শ্রেণিভিত্তিক ক্লাস টেস্ট (সিটি) ফলাফল"
+                      : "শ্রেণিভিত্তিক ফলাফল ও মেরিট তালিকা"}
                 </h1>
-                {activeTab === "term" && (
+                {activeTab === "modelTest" ? (
                   <span
                     className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border transition-colors ${
-                      isPublished
-                        ? "bg-emerald-50 text-emerald-700 border-emerald-300"
-                        : "bg-rose-50 text-rose-700 border-rose-300"
+                      isModelTestPublished
+                        ? "bg-indigo-50 text-indigo-700 border-indigo-300"
+                        : "bg-amber-50 text-amber-800 border-amber-300"
                     }`}
                   >
                     <span
                       className={`w-2 h-2 rounded-full ${
-                        isPublished ? "bg-emerald-500" : "bg-rose-500"
+                        isModelTestPublished ? "bg-indigo-500" : "bg-amber-500"
                       }`}
                     ></span>
-                    {isPublished ? "প্রকাশিত" : "অপ্রকাশিত"}
+                    মডেল টেস্ট: {isModelTestPublished ? "প্রকাশিত" : "অপ্রকাশিত"}
                   </span>
-                )}
-                {activeTab === "ct" && (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border bg-emerald-50 text-emerald-800 border-emerald-200">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-                    ক্লাস টেস্ট (CT)
-                  </span>
+                ) : (
+                  <>
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border transition-colors ${
+                        isPublished
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-300"
+                          : "bg-rose-50 text-rose-700 border-rose-300"
+                      }`}
+                    >
+                      <span
+                        className={`w-2 h-2 rounded-full ${
+                          isPublished ? "bg-emerald-500" : "bg-rose-500"
+                        }`}
+                      ></span>
+                      সাময়িক: {isPublished ? "প্রকাশিত" : "অপ্রকাশিত"}
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border transition-colors ${
+                        isCTPublished
+                          ? "bg-teal-50 text-teal-800 border-teal-300"
+                          : "bg-amber-50 text-amber-800 border-amber-300"
+                      }`}
+                    >
+                      <span
+                        className={`w-2 h-2 rounded-full ${
+                          isCTPublished ? "bg-teal-500" : "bg-amber-500"
+                        }`}
+                      ></span>
+                      সিটি (CT): {isCTPublished ? "প্রকাশিত" : "অপ্রকাশিত"}
+                    </span>
+                  </>
                 )}
               </div>
               <p className="text-xs text-slate-500 mt-1">
-                {activeTab === "ct"
-                  ? "শ্রেণি, পরীক্ষার ধরন এবং শিক্ষাবর্ষ অনুযায়ী ক্লাস টেস্টের নম্বর ও সিটি মেধা তালিকা।"
-                  : "শ্রেণি, পরীক্ষার ধরন এবং শিক্ষাবর্ষ অনুযায়ী সম্পূর্ণ ক্লাসের ফলাফল এক নজরে দেখুন।"}
+                {activeTab === "modelTest"
+                  ? "শ্রেণি ও শিক্ষাবর্ষ অনুযায়ী স্বতন্ত্র মডেল টেস্টের নম্বর ও মেধা তালিকা (সাময়িক/সিটি থেকে সম্পূর্ণ আলাদা)।"
+                  : activeTab === "ct"
+                    ? "শ্রেণি, পরীক্ষার ধরন এবং শিক্ষাবর্ষ অনুযায়ী ক্লাস টেস্টের নম্বর ও সিটি মেধা তালিকা।"
+                    : "শ্রেণি, পরীক্ষার ধরন এবং শিক্ষাবর্ষ অনুযায়ী সম্পূর্ণ ক্লাসের ফলাফল এক নজরে দেখুন।"}
               </p>
             </div>
 
             <div className="flex items-center gap-2.5 flex-wrap">
-              {activeTab === "term" && isAdmin && (
+              {isAdmin && activeTab === "modelTest" && (
                 <button
                   type="button"
-                  onClick={handleTogglePublish}
-                  disabled={toggling || loading}
-                  className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold shadow-sm transition-all duration-200 cursor-pointer disabled:opacity-50 flex items-center gap-1.5 ${
-                    isPublished
+                  onClick={handleToggleModelTestPublish}
+                  disabled={togglingModelTest || loading}
+                  className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold shadow-sm transition-all duration-200 cursor-pointer disabled:opacity-50 flex items-center gap-1.5 ${
+                    isModelTestPublished
                       ? "bg-rose-600 hover:bg-rose-700 text-white border border-rose-700"
-                      : "bg-primary-dark hover:bg-emerald-900 text-amber-300 border border-emerald-950"
+                      : "bg-indigo-700 hover:bg-indigo-800 text-white border border-indigo-800"
                   }`}
                 >
-                  {toggling ? (
+                  {togglingModelTest ? (
                     <>
                       <span className="inline-block animate-spin">⏳</span>
                       আপডেট...
                     </>
-                  ) : isPublished ? (
+                  ) : isModelTestPublished ? (
                     <>
                       <span>🚫</span>
-                      অপ্রকাশিত করুন
+                      মডেল টেস্ট অপ্রকাশিত করুন
                     </>
                   ) : (
                     <>
                       <span>📢</span>
-                      ফলাফল প্রকাশ করুন
+                      মডেল টেস্ট প্রকাশ করুন
                     </>
                   )}
                 </button>
+              )}
+
+              {isAdmin && activeTab !== "modelTest" && (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleToggleCTPublish}
+                    disabled={togglingCT || toggling || loading}
+                    className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold shadow-sm transition-all duration-200 cursor-pointer disabled:opacity-50 flex items-center gap-1.5 ${
+                      isCTPublished
+                        ? "bg-amber-600 hover:bg-amber-700 text-white border border-amber-700"
+                        : "bg-teal-700 hover:bg-teal-800 text-white border border-teal-800"
+                    }`}
+                  >
+                    {togglingCT ? (
+                      <>
+                        <span className="inline-block animate-spin">⏳</span>
+                        আপডেট...
+                      </>
+                    ) : isCTPublished ? (
+                      <>
+                        <span>🚫</span>
+                        CT অপ্রকাশিত করুন
+                      </>
+                    ) : (
+                      <>
+                        <span>📢</span>
+                        CT প্রকাশ করুন
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleTogglePublish}
+                    disabled={toggling || togglingCT || loading}
+                    className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold shadow-sm transition-all duration-200 cursor-pointer disabled:opacity-50 flex items-center gap-1.5 ${
+                      isPublished
+                        ? "bg-rose-600 hover:bg-rose-700 text-white border border-rose-700"
+                        : "bg-primary-dark hover:bg-emerald-900 text-amber-300 border border-emerald-950"
+                    }`}
+                  >
+                    {toggling ? (
+                      <>
+                        <span className="inline-block animate-spin">⏳</span>
+                        আপডেট...
+                      </>
+                    ) : isPublished ? (
+                      <>
+                        <span>🚫</span>
+                        সাময়িক অপ্রকাশিত করুন
+                      </>
+                    ) : (
+                      <>
+                        <span>📢</span>
+                        সাময়িক প্রকাশ করুন
+                      </>
+                    )}
+                  </button>
+                </>
               )}
 
               {activeTab === "term" && results.length > 0 && (
@@ -1098,26 +1367,31 @@ function ClassWiseResultContent() {
                 </button>
               )}
 
-              {activeTab === "ct" && results.length > 0 && (
-                <button
-                  type="button"
-                  onClick={handleCTPrintClick}
-                  disabled={isPreparingCTPrint}
-                  className="inline-flex items-center justify-center gap-2 bg-primary-dark hover:bg-primary-dark text-amber-300 px-4 py-2 rounded-xl font-bold text-xs sm:text-sm transition-all shadow-md active:scale-95 cursor-pointer disabled:opacity-60"
-                >
-                  {isPreparingCTPrint ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>প্রস্তুত হচ্ছে...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Printer className="w-4 h-4" />
-                      <span>CT ফলাফল প্রিন্ট করুন</span>
-                    </>
-                  )}
-                </button>
-              )}
+              {(activeTab === "ct" || activeTab === "modelTest") &&
+                results.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleCTPrintClick}
+                    disabled={isPreparingCTPrint}
+                    className="inline-flex items-center justify-center gap-2 bg-primary-dark hover:bg-primary-dark text-amber-300 px-4 py-2 rounded-xl font-bold text-xs sm:text-sm transition-all shadow-md active:scale-95 cursor-pointer disabled:opacity-60"
+                  >
+                    {isPreparingCTPrint ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>প্রস্তুত হচ্ছে...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Printer className="w-4 h-4" />
+                        <span>
+                          {isModelTestTab
+                            ? "মডেল টেস্ট প্রিন্ট করুন"
+                            : "CT ফলাফল প্রিন্ট করুন"}
+                        </span>
+                      </>
+                    )}
+                  </button>
+                )}
             </div>
           </div>
 
@@ -1181,18 +1455,24 @@ function ClassWiseResultContent() {
               <label className="block text-xs font-bold text-slate-700 mb-1.5">
                 পরীক্ষার ধরন
               </label>
-              <select
-                value={examType}
-                onChange={(e) => {
-                  setExamType(e.target.value);
-                  resetPageToFirst();
-                }}
-                className="w-full bg-white border border-slate-300 text-slate-800 text-xs sm:text-sm rounded-lg p-2.5 focus:ring-2 focus:ring-emerald-600 focus:outline-none"
-              >
-                <option value="term1">প্রথম সাময়িক</option>
-                <option value="term2">দ্বিতীয় সাময়িক</option>
-                <option value="annual">বার্ষিক পরীক্ষা</option>
-              </select>
+              {isModelTestTab ? (
+                <div className="w-full bg-indigo-50/70 border border-indigo-200 text-indigo-900 text-xs sm:text-sm font-bold rounded-lg p-2.5">
+                  মডেল টেস্ট (স্বতন্ত্র পরীক্ষা)
+                </div>
+              ) : (
+                <select
+                  value={examType}
+                  onChange={(e) => {
+                    setExamType(e.target.value);
+                    resetPageToFirst();
+                  }}
+                  className="w-full bg-white border border-slate-300 text-slate-800 text-xs sm:text-sm rounded-lg p-2.5 focus:ring-2 focus:ring-emerald-600 focus:outline-none"
+                >
+                  <option value="term1">প্রথম সাময়িক</option>
+                  <option value="term2">দ্বিতীয় সাময়িক</option>
+                  <option value="annual">বার্ষিক পরীক্ষা</option>
+                </select>
+              )}
             </div>
 
             <div>
@@ -1211,23 +1491,35 @@ function ClassWiseResultContent() {
             </div>
           </div>
 
-          {!isAdmin && !isPublished && !loading ? (
+          {!isAdmin &&
+          !loading &&
+          ((activeTab === "term" && !isPublished) ||
+            (activeTab === "ct" && !isCTPublished) ||
+            (activeTab === "modelTest" && !isModelTestPublished)) ? (
             <div className="py-16 px-6 text-center bg-amber-50/60 rounded-2xl border border-amber-200 text-slate-700 max-w-xl mx-auto my-8 shadow-sm no-print">
               <div className="w-16 h-16 bg-amber-100 text-amber-700 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl font-bold">
                 🔒
               </div>
               <h3 className="text-lg font-black text-slate-900 mb-2">
-                ফলাফল এখনো প্রকাশ করা হয়নি
+                {activeTab === "modelTest"
+                  ? "মডেল টেস্ট ফলাফল এখনো প্রকাশ করা হয়নি"
+                  : activeTab === "ct"
+                    ? "সিটি (Class Test) ফলাফল এখনো প্রকাশ করা হয়নি"
+                    : "সাময়িক ফলাফল এখনো প্রকাশ করা হয়নি"}
               </h3>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
                 {selectedClass} শ্রেণির{" "}
-                {examType === "term1"
-                  ? "১ম সাময়িক"
-                  : examType === "term2"
-                    ? "২য় সাময়িক"
-                    : "বার্ষিক"}{" "}
-                পরীক্ষার ফলাফল কর্তৃপক্ষ কর্তৃক আনুষ্ঠানিকভাবে এখনো প্রকাশিত
-                হয়নি। ফলাফল প্রকাশিত হলে এখানে দেখা যাবে।
+                {activeTab === "modelTest"
+                  ? "মডেল টেস্ট"
+                  : `${
+                      examType === "term1"
+                        ? "১ম সাময়িক"
+                        : examType === "term2"
+                          ? "২য় সাময়িক"
+                          : "বার্ষিক"
+                    } ${activeTab === "ct" ? "সিটি (Class Test)" : "পরীক্ষার"}`}{" "}
+                ফলাফল কর্তৃপক্ষ কর্তৃক আনুষ্ঠানিকভাবে এখনো প্রকাশিত হয়নি। ফলাফল
+                প্রকাশিত হলে এখানে দেখা যাবে।
               </p>
             </div>
           ) : loading ? (
@@ -1240,8 +1532,18 @@ function ClassWiseResultContent() {
             </div>
           ) : (
             <div className="relative">
-              {activeTab === "ct" ? (
+              {activeTab === "ct" || activeTab === "modelTest" ? (
                 <div>
+                  {isAdmin &&
+                    ((activeTab === "ct" && !isCTPublished) ||
+                      (activeTab === "modelTest" && !isModelTestPublished)) && (
+                      <div className="bg-amber-100/70 border border-amber-300 rounded-lg p-3 text-xs text-amber-900 font-bold flex items-center gap-2 mb-4 no-print">
+                        <span>⚠️</span>
+                        {isModelTestTab
+                          ? 'এটি একটি অপ্রকাশিত মডেল টেস্ট ফলাফল। অ্যাডমিন প্রিভিউ হিসেবে আপনি এটি দেখতে পাচ্ছেন। প্রকাশ করতে উপরের "মডেল টেস্ট প্রকাশ করুন" বাটনে চাপুন।'
+                          : 'এটি একটি অপ্রকাশিত সিটি (CT) ফলাফল। অ্যাডমিন প্রিভিউ হিসেবে আপনি এটি দেখতে পাচ্ছেন। প্রকাশ করতে উপরের "CT প্রকাশ করুন" বাটনে চাপুন।'}
+                      </div>
+                    )}
                   {/* মোবাইল ভিউ (স্ক্রিন অনলি) */}
                   <div className="block sm:hidden divide-y divide-slate-200 bg-white/90 no-print relative z-10">
                     {results.map((student) => {
@@ -1283,7 +1585,7 @@ function ClassWiseResultContent() {
                             </div>
                             <div className="text-right">
                               <span className="text-[10px] text-slate-500 block leading-tight">
-                                সিটি মেধাস্থান
+                                {isModelTestTab ? "মডেল টেস্ট মেধাস্থান" : "সিটি মেধাস্থান"}
                               </span>
                               <span className="font-extrabold text-primary-dark text-sm">
                                 {merit !== "-" ? toBengaliDigits(merit) : "-"}
@@ -1302,22 +1604,17 @@ function ClassWiseResultContent() {
 
                           <div>
                             <span className="text-[11px] font-semibold text-slate-500 block mb-1.5">
-                              বিষয়ভিত্তিক সিটি নম্বর
+                              {isModelTestTab ? "বিষয়ভিত্তিক মডেল টেস্ট নম্বর" : "বিষয়ভিত্তিক সিটি নম্বর"}
                             </span>
                             <div className="flex flex-wrap gap-1.5">
                               {allSubjectsList.map((subjName, idx) => {
                                 const matchedSub = student.allSubjects?.find(
                                   (s) => s.subject === subjName,
                                 );
-                                const termData = matchedSub?.[examType] || {};
-                                const ctVal = termData.ct;
-                                const isAbsent =
-                                  Boolean(termData.isAbsent) ||
-                                  ctVal === "A" ||
-                                  ctVal === "a" ||
-                                  ctVal === "ABS" ||
-                                  ctVal === "Abs" ||
-                                  ctVal === "অনুঃ";
+                                const ctState = isModelTestTab
+                                  ? getModelTestMarkState(matchedSub?.modelTest)
+                                  : getCTMarkState(matchedSub?.[examType] || {});
+                                const isAbsent = ctState.status === "absent";
 
                                 return (
                                   <span
@@ -1334,11 +1631,9 @@ function ClassWiseResultContent() {
                                     <span>
                                       {isAbsent
                                         ? "অনুঃ"
-                                        : ctVal !== undefined &&
-                                          ctVal !== null &&
-                                          String(ctVal).trim() !== ""
-                                        ? toBengaliDigits(ctVal)
-                                        : "-"}
+                                        : ctState.status === "present"
+                                          ? toBengaliDigits(ctState.mark)
+                                          : "-"}
                                     </span>
                                   </span>
                                 );
@@ -1349,7 +1644,7 @@ function ClassWiseResultContent() {
                           <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-center text-xs">
                             <div className="bg-slate-50 p-1.5 rounded">
                               <span className="text-[10px] text-slate-500 block">
-                                মোট সিটি নম্বর
+                                {isModelTestTab ? "মোট মডেল টেস্ট নম্বর" : "মোট সিটি নম্বর"}
                               </span>
                               <span className="font-bold text-slate-800">
                                 {calc.isAbsentAll
@@ -1359,7 +1654,7 @@ function ClassWiseResultContent() {
                             </div>
                             <div className="bg-slate-50 p-1.5 rounded">
                               <span className="text-[10px] text-slate-500 block">
-                                সিটি গড়
+                                {isModelTestTab ? "মডেল টেস্ট গড়" : "সিটি গড়"}
                               </span>
                               <span className="font-bold text-slate-800">
                                 {calc.isAbsentAll
@@ -1404,7 +1699,7 @@ function ClassWiseResultContent() {
                             গড়
                           </th>
                           <th className="p-2 border border-emerald-900 font-bold text-center whitespace-nowrap w-20">
-                            সিটি মেধা
+                            {isModelTestTab ? "মেধাস্থান" : "সিটি মেধা"}
                           </th>
                         </tr>
                       </thead>
@@ -1461,17 +1756,11 @@ function ClassWiseResultContent() {
                                   );
                                 }
 
-                                const termData = matchedSub[examType] || {};
-                                const ctVal = termData.ct;
-                                const isAbsent =
-                                  Boolean(termData.isAbsent) ||
-                                  ctVal === "A" ||
-                                  ctVal === "a" ||
-                                  ctVal === "ABS" ||
-                                  ctVal === "Abs" ||
-                                  ctVal === "অনুঃ";
+                                const ctState = isModelTestTab
+                                  ? getModelTestMarkState(matchedSub.modelTest)
+                                  : getCTMarkState(matchedSub[examType] || {});
 
-                                if (isAbsent) {
+                                if (ctState.status === "absent") {
                                   return (
                                     <td
                                       key={idx}
@@ -1482,11 +1771,7 @@ function ClassWiseResultContent() {
                                   );
                                 }
 
-                                if (
-                                  ctVal === undefined ||
-                                  ctVal === null ||
-                                  String(ctVal).trim() === ""
-                                ) {
+                                if (ctState.status === "empty") {
                                   return (
                                     <td
                                       key={idx}
@@ -1497,17 +1782,12 @@ function ClassWiseResultContent() {
                                   );
                                 }
 
-                                const num = parseFloat(ctVal);
-                                const displayVal = Number.isFinite(num)
-                                  ? toBengaliDigits(num)
-                                  : toBengaliDigits(ctVal);
-
                                 return (
                                   <td
                                     key={idx}
                                     className="p-1.5 border border-slate-300 text-center font-bold text-slate-800"
                                   >
-                                    {displayVal}
+                                    {toBengaliDigits(ctState.mark)}
                                   </td>
                                 );
                               })}
@@ -1562,7 +1842,9 @@ function ClassWiseResultContent() {
 
                     <div className="flex items-center gap-3">
                       <span>
-                        সর্বোচ্চ সিটি মার্ক:{" "}
+                        {isModelTestTab
+                          ? "সর্বোচ্চ মডেল টেস্ট মার্ক:"
+                          : "সর্বোচ্চ সিটি মার্ক:"}{" "}
                         <strong className="text-primary-dark font-black">
                           {toBengaliDigits(activeCTData.stats.highestMarks)}
                         </strong>
@@ -1792,23 +2074,25 @@ function ClassWiseResultContent() {
                               বিষয়ভিত্তিক নম্বর
                             </span>
                             <div className="flex flex-wrap gap-1.5">
-                              {student.allSubjects?.map((sub, idx) => {
+                              {sortSubjectsByClassOrder(
+                                (student.allSubjects || []).filter(
+                                  (s) =>
+                                    !isModelTestOnlyRecord(s) &&
+                                    !shouldExcludeSpokenEnglishForTerm(
+                                      s,
+                                      examType,
+                                    ),
+                                ),
+                                selectedClass,
+                                syllabusMap,
+                                (s) => s?.subject,
+                              ).map((sub, idx) => {
                                 const termData = sub[examType] || {};
+                                const state = getSemesterMarkState(termData);
                                 const isAbsent =
-                                  Boolean(termData.isAbsent) ||
-                                  termData.exam === "A" ||
-                                  termData.exam === "a" ||
-                                  termData.exam === "Abs" ||
-                                  termData.exam === "ABS" ||
-                                  termData.exam === "অনুঃ" ||
-                                  termData.ct === "A" ||
-                                  termData.ct === "a" ||
-                                  termData.ct === "Abs" ||
-                                  termData.ct === "ABS" ||
-                                  termData.ct === "অনুঃ";
-                                const ct = parseFloat(termData.ct) || 0;
-                                const exam = parseFloat(termData.exam) || 0;
-                                const subTotal = isAbsent ? 0 : ct + exam;
+                                  state.status === "absent" ||
+                                  state.status === "empty";
+                                const subTotal = isAbsent ? 0 : state.total;
                                 const isSubjectFailed = isAbsent || subTotal < 40;
                                 const isFailedCell =
                                   !isPublished && calc?.hasFailed && isSubjectFailed;
@@ -1817,7 +2101,7 @@ function ClassWiseResultContent() {
                                   <span
                                     key={idx}
                                     className={`inline-flex items-center gap-1 px-2 py-1 rounded text-xs border ${
-                                      isFailedCell
+                                      isFailedCell || isAbsent
                                         ? "bg-red-100 text-red-700 border-red-300 font-bold"
                                         : "bg-slate-100 text-slate-800 border-slate-200/60 font-semibold"
                                     }`}
@@ -1827,7 +2111,7 @@ function ClassWiseResultContent() {
                                     </span>
                                     <span>
                                       {isAbsent
-                                        ? "অনুঃ"
+                                        ? "অনুপস্থিত"
                                         : toBengaliDigits(subTotal)}
                                     </span>
                                   </span>
@@ -1969,22 +2253,12 @@ function ClassWiseResultContent() {
                                 }
 
                                 const termData = matchedSub[examType] || {};
+                                const state = getSemesterMarkState(termData);
                                 const isAbsent =
-                                  Boolean(termData.isAbsent) ||
-                                  termData.exam === "A" ||
-                                  termData.exam === "a" ||
-                                  termData.exam === "Abs" ||
-                                  termData.exam === "ABS" ||
-                                  termData.exam === "অনুঃ" ||
-                                  termData.ct === "A" ||
-                                  termData.ct === "a" ||
-                                  termData.ct === "Abs" ||
-                                  termData.ct === "ABS" ||
-                                  termData.ct === "অনুঃ";
+                                  state.status === "absent" ||
+                                  state.status === "empty";
 
-                                const ct = parseFloat(termData.ct) || 0;
-                                const exam = parseFloat(termData.exam) || 0;
-                                const subTotal = isAbsent ? 0 : ct + exam;
+                                const subTotal = isAbsent ? 0 : state.total;
                                 const isSubjectFailed = isAbsent || subTotal < 40;
                                 const isFailedCell =
                                   !isPublished && calc?.hasFailed && isSubjectFailed;
@@ -1993,13 +2267,14 @@ function ClassWiseResultContent() {
                                   return (
                                     <td
                                       key={idx}
-                                      className={`p-1 border border-slate-300 text-center font-bold ${
+                                      title="অনুপস্থিত"
+                                      className={`p-1 border border-slate-300 text-center font-bold text-[9.5px] sm:text-[10px] print:text-[8px] whitespace-nowrap ${
                                         isFailedCell
                                           ? "failed-subject-cell"
-                                          : "text-slate-900"
+                                          : "text-rose-600"
                                       }`}
                                     >
-                                      অনুঃ
+                                      অনুপস্থিত
                                     </td>
                                   );
                                 }
@@ -2152,6 +2427,7 @@ function ClassWiseResultContent() {
           >
             <CTResultPrintView
               ref={ctPrintRef}
+              mode={isModelTestTab ? "modelTest" : "ct"}
               results={
                 fullClassResultsForPrint.length > 0
                   ? fullClassResultsForPrint
@@ -2175,7 +2451,7 @@ function ClassWiseResultContent() {
   );
 }
 
-export default function ClassResultView() {
+export default function ClassResultView({ initialData = null }) {
   return (
     <Suspense
       fallback={
@@ -2184,7 +2460,7 @@ export default function ClassResultView() {
         </div>
       }
     >
-      <ClassWiseResultContent />
+      <ClassWiseResultContent initialData={initialData} />
     </Suspense>
   );
 }

@@ -2,6 +2,11 @@
 
 import { serverRequest } from "@/lib/serverActionClient";
 import siteConfig from "@/config/siteConfig";
+import {
+  DEFAULT_CLASS_SUBJECTS,
+  extractSubjectName,
+  getOrderedSubjectsForClass,
+} from "@/lib/subjectConfig";
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -112,20 +117,17 @@ export default function AdminParentPortalPage() {
     fetchFeedbacks();
   }, [fetchFeedbacks]);
 
-  // Dynamic Subjects Filter Options (from DB syllabus collection)
+  // Dynamic Subjects Filter Options (from DB syllabus collection, with centralized fallback)
   const subjectOptions = useMemo(() => {
-    const extractSubjectName = (s) =>
-      typeof s === "string"
-        ? s.trim()
-        : String(s?.subject || s?.subjectName || s?.name || "").trim();
-
     if (selectedClass !== "all") {
-      return (classSubjectsMap[selectedClass] || [])
-        .map(extractSubjectName)
-        .filter(Boolean);
+      return getOrderedSubjectsForClass(selectedClass, classSubjectsMap);
     }
+    const sourceMap =
+      Object.keys(classSubjectsMap).length > 0
+        ? classSubjectsMap
+        : DEFAULT_CLASS_SUBJECTS;
     const allSubjects = new Set();
-    Object.values(classSubjectsMap).forEach((arr) => {
+    Object.values(sourceMap).forEach((arr) => {
       if (Array.isArray(arr)) {
         arr.forEach((s) => {
           const name = extractSubjectName(s);

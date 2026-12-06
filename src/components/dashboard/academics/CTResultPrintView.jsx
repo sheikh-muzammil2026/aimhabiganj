@@ -4,6 +4,7 @@ import React, { forwardRef } from "react";
 import Image from "next/image";
 import siteConfig from "@/config/siteConfig";
 import { formatSubjectName } from "@/lib/subjectFormatter";
+import { getCTMarkState, getModelTestMarkState } from "@/lib/resultCalculations";
 import { toBengaliDigits } from "@/lib/studentUtils";
 import PrintSignatures from "@/components/shared/print/PrintSignatures";
 import PrintSocialFooter from "@/components/shared/print/PrintSocialFooter";
@@ -131,6 +132,7 @@ export const CT_PAGE_STYLE = `
 
 const CTResultPrintView = forwardRef(function CTResultPrintView(
   {
+    mode = "ct",
     results = [],
     selectedClass = "প্রথম",
     examType = "term1",
@@ -145,7 +147,10 @@ const CTResultPrintView = forwardRef(function CTResultPrintView(
   },
   ref,
 ) {
+  const isModelTest = mode === "modelTest";
+
   const getExamLabel = (term) => {
+    if (isModelTest) return "মডেল টেস্ট";
     switch (term) {
       case "term1":
         return "১ম সাময়িক সিটি";
@@ -208,7 +213,9 @@ const CTResultPrintView = forwardRef(function CTResultPrintView(
               />
 
               <div className="inline-block bg-primary-dark text-amber-300 font-extrabold px-4 py-0.5 rounded-full text-xs mt-1 tracking-wide shadow-xs">
-                শ্রেণিভিত্তিক ক্লাস টেস্ট (সিটি) ফলাফল শিট
+                {isModelTest
+                  ? "শ্রেণিভিত্তিক মডেল টেস্ট ফলাফল শিট"
+                  : "শ্রেণিভিত্তিক ক্লাস টেস্ট (সিটি) ফলাফল শিট"}
               </div>
 
               <p className="text-[10px] font-bold text-slate-700 mt-1">
@@ -235,7 +242,7 @@ const CTResultPrintView = forwardRef(function CTResultPrintView(
             {/* ডানে পরিচ্ছন্ন ব্যালেন্সিং তথ্য বাক্স */}
             <div className="w-24 flex-shrink-0 text-right text-[8.5px] font-semibold text-slate-700 leading-tight border border-slate-300 rounded p-1.5 bg-slate-50/70">
               <div className="font-bold text-primary-dark border-b border-slate-300 pb-0.5 mb-0.5">
-                সিটি বিবরণী
+                {isModelTest ? "মডেল টেস্ট বিবরণী" : "সিটি বিবরণী"}
               </div>
               <div>বিষয়: {toBengaliDigits(allSubjectsList.length)}টি</div>
               <div>উপস্থিত: {toBengaliDigits(stats.presentStudents ?? results.length)}</div>
@@ -275,7 +282,7 @@ const CTResultPrintView = forwardRef(function CTResultPrintView(
                   গড়
                 </th>
                 <th className="p-1 border border-emerald-950 font-bold text-center whitespace-nowrap w-14">
-                  সিটি মেধা
+                  {isModelTest ? "মেধাস্থান" : "সিটি মেধা"}
                 </th>
               </tr>
             </thead>
@@ -286,7 +293,7 @@ const CTResultPrintView = forwardRef(function CTResultPrintView(
                     colSpan={allSubjectsList.length + 6}
                     className="p-4 text-center text-slate-500 font-medium"
                   >
-                    কোনো শিক্ষার্থীর সিটি ফলাফলের তথ্য পাওয়া যায়নি।
+                    কোনো শিক্ষার্থীর {isModelTest ? "মডেল টেস্ট" : "সিটি"} ফলাফলের তথ্য পাওয়া যায়নি।
                   </td>
                 </tr>
               ) : (
@@ -340,17 +347,11 @@ const CTResultPrintView = forwardRef(function CTResultPrintView(
                           );
                         }
 
-                        const termData = matchedSub[examType] || {};
-                        const ctVal = termData.ct;
-                        const isAbsent =
-                          Boolean(termData.isAbsent) ||
-                          ctVal === "A" ||
-                          ctVal === "a" ||
-                          ctVal === "Abs" ||
-                          ctVal === "ABS" ||
-                          ctVal === "অনুঃ";
+                        const ctState = isModelTest
+                          ? getModelTestMarkState(matchedSub.modelTest)
+                          : getCTMarkState(matchedSub[examType] || {});
 
-                        if (isAbsent) {
+                        if (ctState.status === "absent") {
                           return (
                             <td
                               key={idx}
@@ -361,11 +362,7 @@ const CTResultPrintView = forwardRef(function CTResultPrintView(
                           );
                         }
 
-                        if (
-                          ctVal === undefined ||
-                          ctVal === null ||
-                          String(ctVal).trim() === ""
-                        ) {
+                        if (ctState.status === "empty") {
                           return (
                             <td
                               key={idx}
@@ -376,17 +373,12 @@ const CTResultPrintView = forwardRef(function CTResultPrintView(
                           );
                         }
 
-                        const num = parseFloat(ctVal);
-                        const displayVal = Number.isFinite(num)
-                          ? toBengaliDigits(num)
-                          : toBengaliDigits(ctVal);
-
                         return (
                           <td
                             key={idx}
                             className="p-1 border border-slate-400 text-center font-bold text-slate-800 font-ubuntu"
                           >
-                            {displayVal}
+                            {toBengaliDigits(ctState.mark)}
                           </td>
                         );
                       })}
@@ -442,7 +434,7 @@ const CTResultPrintView = forwardRef(function CTResultPrintView(
 
           <div className="flex items-center gap-3">
             <span>
-              সর্বোচ্চ সিটি মার্ক:{" "}
+              {isModelTest ? "সর্বোচ্চ মডেল টেস্ট মার্ক:" : "সর্বোচ্চ সিটি মার্ক:"}{" "}
               <strong className="text-primary-dark font-black font-ubuntu">
                 {stats.highestMarks !== undefined
                   ? toBengaliDigits(stats.highestMarks)

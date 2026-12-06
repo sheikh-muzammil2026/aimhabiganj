@@ -7,6 +7,12 @@ import { Check, Copy } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { authClient } from '@/lib/auth-client';
 import siteConfig from '@/config/siteConfig';
+import { sortSubjectsByClassOrder } from '@/lib/subjectConfig';
+import {
+  getSemesterMarkState,
+  isModelTestOnlyRecord,
+  isSpokenEnglishSubject,
+} from '@/lib/resultCalculations';
 
 function StudentResultSearchContent() {
     const router = useRouter();
@@ -26,6 +32,22 @@ function StudentResultSearchContent() {
     const [loading, setLoading] = useState(false);
     const [errorMsg, setErrorMsg] = useState('');
     const [copiedLink, setCopiedLink] = useState(false);
+    const [syllabusMap, setSyllabusMap] = useState({});
+
+    useEffect(() => {
+        const fetchSyllabus = async () => {
+            try {
+                const res = await serverRequest(`${process.env.NEXT_PUBLIC_SERVER_API}/api/syllabus`);
+                const json = await res.json();
+                if (json?.success && json?.classSubjects) {
+                    setSyllabusMap(json.classSubjects);
+                }
+            } catch (err) {
+                console.error("Failed to fetch syllabus:", err);
+            }
+        };
+        fetchSyllabus();
+    }, []);
 
     const requestIdRef = useRef(0);
     const lastExecutedQueryRef = useRef('');
@@ -224,19 +246,26 @@ function StudentResultSearchContent() {
                                 </thead>
                                 <tbody className="divide-y divide-slate-200 text-center">
                                     {(() => {
-                                        const uniqueSubjects = Array.from(
-                                            new Map(
-                                                (result.results || []).map((item, idx) => [
-                                                    String(
-                                                        item?.subjectCode ||
-                                                            item?.subjectId ||
-                                                            item?.subjectName ||
-                                                            item?.subject ||
-                                                            `subject-${idx}`
-                                                    ).trim(),
-                                                    item,
-                                                ])
-                                            ).values()
+                                        const uniqueSubjects = sortSubjectsByClassOrder(
+                                            Array.from(
+                                                new Map(
+                                                    (result.results || [])
+                                                        .filter((item) => !isModelTestOnlyRecord(item))
+                                                        .map((item, idx) => [
+                                                        String(
+                                                            item?.subjectCode ||
+                                                                item?.subjectId ||
+                                                                item?.subjectName ||
+                                                                item?.subject ||
+                                                                `subject-${idx}`
+                                                        ).trim(),
+                                                        item,
+                                                    ])
+                                                ).values()
+                                            ),
+                                            result?.student?.class,
+                                            syllabusMap,
+                                            (item) => item?.subject || item?.subjectName
                                         );
                                         if (uniqueSubjects.length === 0) {
                                             return (
@@ -246,13 +275,25 @@ function StudentResultSearchContent() {
                                             );
                                         }
                                         return uniqueSubjects.map((item, idx) => {
+                                            const isSpoken = isSpokenEnglishSubject(item);
                                             const renderMarkCell = (term, isAnnual = false) => {
-                                                if (!term || (term.ct === undefined && term.exam === undefined)) {
+                                                if (isSpoken && !isAnnual) {
                                                     return <span className="text-slate-400 font-semibold">-</span>;
                                                 }
-                                                const ct = term.ct || 0;
-                                                const exam = term.exam || 0;
-                                                const total = ct + exam;
+                                                const state = getSemesterMarkState(term);
+                                                if (state.status === "empty") {
+                                                    return <span className="text-slate-400 font-semibold">-</span>;
+                                                }
+                                                if (state.status === "absent") {
+                                                    return (
+                                                        <span className="text-rose-600 font-bold text-xs sm:text-sm">
+                                                            অনুপস্থিত
+                                                        </span>
+                                                    );
+                                                }
+                                                const ct = state.ct;
+                                                const exam = state.exam;
+                                                const total = state.total;
                                                 
                                                 return (
                                                     <div className={`flex flex-col items-center justify-center py-1 ${isAnnual ? 'bg-emerald-50/10' : ''}`}>

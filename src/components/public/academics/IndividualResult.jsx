@@ -16,6 +16,17 @@ import { toast } from "react-toastify";
 import { useReactToPrint } from "react-to-print";
 import { authClient } from "@/lib/auth-client";
 import { formatSubjectName } from "@/lib/subjectFormatter";
+import { sortSubjectsByClassOrder } from "@/lib/subjectConfig";
+import {
+  getCTMarkState,
+  getModelTestMarkState,
+  getSemesterMarkState,
+  getTermDataForKey,
+  isAbsentToken,
+  isModelTestOnlyRecord,
+  isSpokenEnglishSubject,
+  shouldExcludeSpokenEnglishForTerm,
+} from "@/lib/resultCalculations";
 import { toBengaliDigits, toEnglishDigits } from "@/lib/studentUtils";
 import PrintInstitutionalHeader from "@/components/shared/print/PrintInstitutionalHeader";
 import PrintSignatures from "@/components/shared/print/PrintSignatures";
@@ -101,13 +112,7 @@ export const getGradeRemark = (grade, fallback = "") => {
 
 // বিষয়ভিত্তিক গ্রেড এবং গ্রেড পয়েন্ট নির্ধারণ
 export const calculateSubjectGrade = (mark) => {
-  if (
-    mark === "ABS" ||
-    mark === "A" ||
-    mark === "Abs" ||
-    mark === "অনুঃ" ||
-    mark === "a"
-  ) {
+  if (isAbsentToken(mark)) {
     return { grade: "অনুঃ", gpa: "০.০০", point: 0.0 };
   }
   const num = typeof mark === "number" ? mark : parseFloat(mark);
@@ -136,43 +141,13 @@ export const getOverallGradeFromGPA = (gpaVal) => {
   return getGradeFromPoint(gpaVal);
 };
 
-// অবজেক্টের CT ও Exam যোগ করে মোট নম্বর বের করার হেলপার
+// অবজেক্টের CT ও Exam যোগ করে সেমিস্টার পরীক্ষার মোট নম্বর বের করার হেলপার
+// সেমিস্টার পরীক্ষায় অনুপস্থিত থাকলে (সিটি নম্বর থাকলেও) 'অনুপস্থিত' রিটার্ন করবে
 export const parseExamData = (examObj) => {
-  if (!examObj || Object.keys(examObj).length === 0) return "-";
-
-  const { ct, exam, isAbsent } = examObj;
-
-  const ctStr = String(ct || "")
-    .trim()
-    .toUpperCase();
-  const examStr = String(exam || "")
-    .trim()
-    .toUpperCase();
-
-  if (
-    isAbsent ||
-    ctStr === "A" ||
-    examStr === "A" ||
-    ctStr === "ABS" ||
-    examStr === "ABS" ||
-    ctStr === "ABSENT" ||
-    examStr === "ABSENT" ||
-    ct === "অনুঃ" ||
-    exam === "অনুঃ"
-  ) {
-    return "অনুঃ";
-  }
-
-  const hasCt = ct !== undefined && ct !== null && String(ct).trim() !== "";
-  const hasExam =
-    exam !== undefined && exam !== null && String(exam).trim() !== "";
-
-  if (!hasCt && !hasExam) return "-";
-
-  const ctNum = typeof ct === "number" ? ct : parseFloat(ct) || 0;
-  const examNum = typeof exam === "number" ? exam : parseFloat(exam) || 0;
-
-  return ctNum + examNum;
+  const state = getSemesterMarkState(examObj);
+  if (state.status === "absent") return "অনুপস্থিত";
+  if (state.status === "empty") return "-";
+  return state.total;
 };
 
 export const isAnnualExamType = (examName) => {
@@ -182,6 +157,8 @@ export const isAnnualExamType = (examName) => {
     normalized === "বার্ষিক পরীক্ষা" ||
     normalized === "বার্ষিক পরিক্ষা" ||
     normalized === "বার্ষিক" ||
+    normalized === "৩য় সাময়িক পরীক্ষা" ||
+    normalized === "৩য় সাময়িক" ||
     normalized.toLowerCase() === "annual"
   );
 };
@@ -221,9 +198,12 @@ export const getTermFullMark = (item, termKey) => {
   return 100;
 };
 
-// সক্রিয় পরীক্ষার ধরন অনুযায়ী একটি বিষয়ের মোট পূর্ণমান (বার্ষিক/৩য় সাময়িকে ৩ টার্মের যোগফল, নতুবা একক টার্ম)
+// সক্রিয় পরীক্ষার ধরন অনুযায়ী একটি বিষয়ের মোট পূর্ণমান (বার্ষিক/৩য় সাময়িকে ৩ টার্মের যোগফল; তবে স্পোকেন ইংলিশে শুধু ৩য় সাময়িক)
 export const getSubjectTotalFullMarks = (item, currentExamType) => {
   if (isAnnualExamType(currentExamType)) {
+    if (isSpokenEnglishSubject(item)) {
+      return getTermFullMark(item, "annual");
+    }
     return (
       getTermFullMark(item, "term1") +
       getTermFullMark(item, "term2") +
@@ -254,119 +234,119 @@ export const getMarkForExamType = (item, currentExamType) => {
   } else if (currentExamType === "২য় সাময়িক পরীক্ষা") {
     return t2;
   } else if (isAnnualExamType(currentExamType)) {
-    if (ann === "অনুঃ" || t1 === "অনুঃ" || t2 === "অনুঃ") return "অনুঃ";
+    // স্পোকেন ইংলিশ ১ম ও ২য় সাময়িকে অনুষ্ঠিত হয়নি—শুধু ৩য় সাময়িক হিসাব হবে
+    if (isSpokenEnglishSubject(item)) {
+      return ann;
+    }
+
+    // ৩য় সাময়িকে অনুপস্থিত থাকলে অনুপস্থিত দেখাবে
+    if (isAbsentToken(ann)) return "অনুপস্থিত";
+    if (t1 === "-" && t2 === "-" && ann === "-") return "-";
+    if (ann === "-") return "অনুপস্থিত";
 
     const num1 = typeof t1 === "number" ? t1 : 0;
     const num2 = typeof t2 === "number" ? t2 : 0;
     const numAnn = typeof ann === "number" ? ann : 0;
 
-    if (t1 === "-" && t2 === "-" && ann === "-") return "-";
     return num1 + num2 + numAnn;
   }
   return "-";
 };
 
-// বার্ষিক পরীক্ষায় প্রতিটি বিষয়ের ৩টি টার্মের গ্রেড পয়েন্টের গড় হিসাব করে ফাইনাল গ্রেড ও জিপি বের করা
+// বার্ষিক/সমন্বিত পরীক্ষায় প্রতিটি বিষয়ের ফাইনাল গ্রেড ও জিপি বের করা:
+// - পাস/ফেল strictly ৩য় সাময়িক (annual) ফলাফলের ওপর নির্ভরশীল
+// - ১ম/২য় সাময়িকে ফেল বা অনুপস্থিত থাকলেও ৩য় সাময়িকে পাস করলে ফেল হবে না
+// - ৩ টার্মের সম্মিলিত গ্রেড পয়েন্ট গড় (মুমতাজ ও মেধাক্রম) অক্ষুণ্ণ থাকবে
+// - স্পোকেন ইংলিশে কেবল ৩য় সাময়িক হিসাব হবে
 export const getFinalSubjectGradeForAnnual = (item) => {
   const term1Data = item.term1 || item["১ম সাময়িক পরীক্ষা"] || {};
   const term2Data = item.term2 || item["২য় সাময়িক পরীক্ষা"] || {};
   const annualData = item.annual || item["বার্ষিক পরীক্ষা"] || {};
 
-  const t1 = parseExamData(term1Data);
-  const t2 = parseExamData(term2Data);
+  const isSpoken = isSpokenEnglishSubject(item);
   const ann = parseExamData(annualData);
 
-  if (t1 === "অনুঃ" || t2 === "অনুঃ" || ann === "অনুঃ") {
-    return { grade: "অনুঃ", gpa: "০.০০", point: 0.0 };
+  if (isAbsentToken(ann)) {
+    return {
+      grade: "অনুঃ",
+      gpa: "০.০০",
+      point: 0.0,
+      failed3rd: true,
+      isAbsent3rd: true,
+    };
   }
-  if (t1 === "-" && t2 === "-" && ann === "-") {
-    return { grade: "-", gpa: "০.০০", point: 0.0 };
+  if (ann === "-") {
+    return {
+      grade: "-",
+      gpa: "০.০০",
+      point: 0.0,
+      failed3rd: true,
+      isAbsent3rd: true,
+    };
   }
 
-  const g1 = calculateSubjectGrade(t1);
-  const g2 = calculateSubjectGrade(t2);
   const gAnn = calculateSubjectGrade(ann);
 
-  if (g1.point === 0 || g2.point === 0 || gAnn.point === 0) {
-    return { grade: "F", gpa: "০.০০", point: 0.0 };
+  // ৩য় সাময়িকে ফেল হলে সমন্বিত ফলাফলেও ফেল
+  if (gAnn.point === 0) {
+    return {
+      grade: "F",
+      gpa: "০.০০",
+      point: 0.0,
+      failed3rd: true,
+      isAbsent3rd: false,
+    };
   }
 
+  // স্পোকেন ইংলিশে শুধু ৩য় সাময়িক গ্রেড ও পয়েন্ট প্রযোজ্য
+  if (isSpoken) {
+    return {
+      ...gAnn,
+      failed3rd: false,
+      isAbsent3rd: false,
+    };
+  }
+
+  const t1 = parseExamData(term1Data);
+  const t2 = parseExamData(term2Data);
+  const g1 =
+    typeof t1 === "number" ? calculateSubjectGrade(t1) : { point: 0.0 };
+  const g2 =
+    typeof t2 === "number" ? calculateSubjectGrade(t2) : { point: 0.0 };
+
   const avgPoint = (g1.point + g2.point + gAnn.point) / 3;
-  const finalGrade = getGradeFromPoint(avgPoint);
+  const rawGrade = getGradeFromPoint(avgPoint);
+  // ৩য় সাময়িকে উত্তীর্ণ হলে এই বিষয়ে 'F' দেখানো হবে না
+  const finalGrade = rawGrade === "F" ? "C" : rawGrade;
 
   return {
     grade: finalGrade,
     gpa: toBengaliDigits(avgPoint.toFixed(2)),
     point: avgPoint,
+    failed3rd: false,
+    isAbsent3rd: false,
   };
 };
 
 // বার্ষিক পরীক্ষায় শতকরা বা ১০০-এর স্কেলে মার্ক নরমালাইজেশন
 export const getNormalizedMarkForGrade = (item, currentExamType) => {
   const mark = getMarkForExamType(item, currentExamType);
-  if (mark === "অনুঃ" || mark === "-") return mark;
+  if (isAbsentToken(mark) || mark === "-") return mark;
   if (isAnnualExamType(currentExamType)) {
-    const term1Data = item.term1 || item["১ম সাময়িক পরীক্ষা"] || {};
-    const term2Data = item.term2 || item["২য় সাময়িক পরীক্ষা"] || {};
-    const annualData = item.annual || item["বার্ষিক পরীক্ষা"] || {};
-    const t1 = parseExamData(term1Data);
-    const t2 = parseExamData(term2Data);
-    const ann = parseExamData(annualData);
-    let count = 0;
-    if (typeof t1 === "number") count++;
-    if (typeof t2 === "number") count++;
-    if (typeof ann === "number") count++;
-    count = count || 1;
-    return mark / count;
+    if (isSpokenEnglishSubject(item)) {
+      return mark;
+    }
+    return mark / 3;
   }
   return mark;
 };
 
-// নির্দিষ্ট বিষয়ে শিক্ষার্থী অনুপস্থিত কি না যাচাই
+// নির্দিষ্ট বিষয়ে শিক্ষার্থী সেমিস্টার পরীক্ষায় অনুপস্থিত কি না যাচাই
+// (সমন্বিত বার্ষিক পরীক্ষার ক্ষেত্রে ৩য় সাময়িকের উপস্থিতি যাচাই করা হয়)
 export const isSubjectAbsent = (item, currentExamType) => {
-  let termData = {};
-  if (currentExamType === "১ম সাময়িক পরীক্ষা") {
-    termData = item.term1 || item["১ম সাময়িক পরীক্ষা"] || {};
-  } else if (currentExamType === "২য় সাময়িক পরীক্ষা") {
-    termData = item.term2 || item["২য় সাময়িক পরীক্ষা"] || {};
-  } else if (isAnnualExamType(currentExamType)) {
-    termData = item.annual || item["বার্ষিক পরীক্ষা"] || {};
-  }
-
-  if (!termData || Object.keys(termData).length === 0) return true;
-  if (termData.isAbsent) return true;
-
-  const ctStr = String(termData.ct || "")
-    .trim()
-    .toUpperCase();
-  const examStr = String(termData.exam || "")
-    .trim()
-    .toUpperCase();
-
-  if (
-    ctStr === "A" ||
-    ctStr === "ABS" ||
-    ctStr === "ABSENT" ||
-    examStr === "A" ||
-    examStr === "ABS" ||
-    examStr === "ABSENT" ||
-    termData.ct === "অনুঃ" ||
-    termData.exam === "অনুঃ"
-  ) {
-    return true;
-  }
-
-  const hasCt =
-    termData.ct !== undefined &&
-    termData.ct !== null &&
-    String(termData.ct).trim() !== "";
-  const hasExam =
-    termData.exam !== undefined &&
-    termData.exam !== null &&
-    String(termData.exam).trim() !== "";
-  if (!hasCt && !hasExam) return true;
-
-  return false;
+  const termData = getTermDataForKey(item, currentExamType);
+  const state = getSemesterMarkState(termData);
+  return state.status === "absent" || state.status === "empty";
 };
 
 // ডুপ্লিকেট সাবজেক্ট এন্ট্রি রিমুভ করার হেল্পার
@@ -391,7 +371,11 @@ export const deduplicateSubjects = (resultsList = []) => {
 
 // আন্তর্জাতিক গ্রেডিং সিস্টেম ও উপস্থিতি ভিত্তিক সামারি ক্যালকুলেশন
 export const calculateSummary = (resultsList = [], currentExamType) => {
-  const uniqueResults = deduplicateSubjects(resultsList);
+  const uniqueResults = deduplicateSubjects(resultsList).filter(
+    (item) =>
+      !isModelTestOnlyRecord(item) &&
+      !shouldExcludeSpokenEnglishForTerm(item, currentExamType),
+  );
   if (!uniqueResults || uniqueResults.length === 0) {
     return {
       totalFullMarks: "০",
@@ -433,17 +417,21 @@ export const calculateSummary = (resultsList = [], currentExamType) => {
         if (typeof normMark === "number") {
           totalNormalizedMarks += normMark;
         }
+        // সমন্বিত ফলাফলে পাস/ফেল strictly ৩য় সাময়িক ফলাফলের ওপর নির্ভরশীল
+        if (subGrade.failed3rd) {
+          hasFailedCompulsory = true;
+        }
       } else {
         const normalizedMark = getNormalizedMarkForGrade(
           item,
           currentExamType,
         );
         subGrade = calculateSubjectGrade(normalizedMark);
+        if (subGrade.grade === "F" || subGrade.point === 0) {
+          hasFailedCompulsory = true;
+        }
       }
 
-      if (subGrade.grade === "F" || subGrade.point === 0) {
-        hasFailedCompulsory = true;
-      }
       totalGradePoints += subGrade.point;
     }
   });
@@ -451,7 +439,7 @@ export const calculateSummary = (resultsList = [], currentExamType) => {
   if (absentCount === totalSubjects) {
     return {
       totalFullMarks: toBengaliDigits(totalFullMarks),
-      totalObtained: "অনুঃ",
+      totalObtained: "অনুপস্থিত",
       average: "-",
       grade: "অনুঃ",
       gpa: "০.০০",
@@ -500,7 +488,10 @@ export const calculateSummary = (resultsList = [], currentExamType) => {
 
   const rawGPA = Math.min(5.0, totalGradePoints / totalSubjects);
   const calculatedGPA = rawGPA.toFixed(2);
-  const overallGrade = getOverallGradeFromGPA(rawGPA);
+  const rawOverallGrade = getOverallGradeFromGPA(rawGPA);
+  // ৩য় সাময়িকে সকল বিষয়ে উত্তীর্ণ হলে সমন্বিত গ্রেড কখনো 'F' হবে না
+  const overallGrade =
+    isAnnual && rawOverallGrade === "F" ? "C" : rawOverallGrade;
 
   return {
     totalFullMarks: toBengaliDigits(totalFullMarks),
@@ -514,47 +505,17 @@ export const calculateSummary = (resultsList = [], currentExamType) => {
 };
 
 // --- ক্লাস টেস্ট (সিটি / CT) মার্কস বিশ্লেষণ হেলপার ---
+// সিটি শিটে সেমিস্টার পরীক্ষায় অনুপস্থিত থাকলেও শিক্ষার্থীর সিটি নম্বর স্বাভাবিকভাবে দেখানো হবে
 export const getCTSubjectData = (item, currentExamType) => {
-  let termData = {};
-  if (
-    currentExamType === "১ম সাময়িক পরীক্ষা" ||
-    currentExamType === "term1"
-  ) {
-    termData = item.term1 || item["১ম সাময়িক পরীক্ষা"] || {};
-  } else if (
-    currentExamType === "২য় সাময়িক পরীক্ষা" ||
-    currentExamType === "term2"
-  ) {
-    termData = item.term2 || item["২য় সাময়িক পরীক্ষা"] || {};
-  } else if (
-    currentExamType === "বার্ষিক পরীক্ষা" ||
-    currentExamType === "annual"
-  ) {
-    termData = item.annual || item["বার্ষিক পরীক্ষা"] || {};
-  } else {
-    termData = item[currentExamType] || item.term1 || {};
-  }
-
-  const ctVal = termData.ct;
-  const isAbsent =
-    Boolean(termData.isAbsent) ||
-    ctVal === "A" ||
-    ctVal === "a" ||
-    ctVal === "ABS" ||
-    ctVal === "Abs" ||
-    ctVal === "ABSENT" ||
-    ctVal === "absent" ||
-    ctVal === "অনুঃ" ||
-    termData.exam === "A" ||
-    termData.exam === "ABS" ||
-    termData.exam === "অনুঃ";
+  const termData = getTermDataForKey(item, currentExamType);
+  const ctState = getCTMarkState(termData);
 
   const fullMark =
     typeof item.ctFullMark === "number" && item.ctFullMark > 0
       ? item.ctFullMark
       : 20;
 
-  if (isAbsent) {
+  if (ctState.status === "absent") {
     return {
       obtained: "অনুঃ",
       numericMark: 0,
@@ -566,12 +527,7 @@ export const getCTSubjectData = (item, currentExamType) => {
     };
   }
 
-  if (
-    ctVal === undefined ||
-    ctVal === null ||
-    String(ctVal).trim() === "" ||
-    ctVal === "-"
-  ) {
+  if (ctState.status === "empty") {
     return {
       obtained: "-",
       numericMark: 0,
@@ -583,18 +539,7 @@ export const getCTSubjectData = (item, currentExamType) => {
     };
   }
 
-  const num = typeof ctVal === "number" ? ctVal : parseFloat(ctVal);
-  if (isNaN(num)) {
-    return {
-      obtained: "-",
-      numericMark: 0,
-      fullMark,
-      isAbsent: false,
-      grade: "-",
-      remark: "-",
-      hasMark: false,
-    };
-  }
+  const num = ctState.mark;
 
   const ratio = fullMark > 0 ? num / fullMark : 0;
   let grade = "C";
@@ -633,7 +578,11 @@ export const getCTSubjectData = (item, currentExamType) => {
 
 // ক্লাস টেস্ট (সিটি / CT) সামারি পরিসংখ্যান
 export const calculateCTSummary = (resultsList = [], currentExamType) => {
-  const uniqueResults = deduplicateSubjects(resultsList);
+  const uniqueResults = deduplicateSubjects(resultsList).filter(
+    (item) =>
+      !isModelTestOnlyRecord(item) &&
+      !shouldExcludeSpokenEnglishForTerm(item, currentExamType),
+  );
   if (!uniqueResults || uniqueResults.length === 0) {
     return {
       totalFullMarks: "০",
@@ -741,7 +690,190 @@ export const calculateCTSummary = (resultsList = [], currentExamType) => {
   };
 };
 
-function ResultSheetGeneratorContent() {
+// --- স্বতন্ত্র মডেল টেস্ট (Model Test) মার্কস বিশ্লেষণ হেলপার ---
+// মডেল টেস্ট সম্পূর্ণ স্বতন্ত্র — এটি সাময়িক, সিটি বা বার্ষিক ফলাফলে কখনো যুক্ত হয় না
+export const getModelTestSubjectData = (item) => {
+  const mtState = getModelTestMarkState(item?.modelTest);
+  const fullMark =
+    typeof item?.modelTestFullMark === "number" && item.modelTestFullMark > 0
+      ? item.modelTestFullMark
+      : 100;
+
+  if (mtState.status === "absent") {
+    return {
+      obtained: "অনুঃ",
+      numericMark: 0,
+      fullMark,
+      isAbsent: true,
+      grade: "অনুঃ",
+      remark: "অনুপস্থিত",
+      hasMark: true,
+    };
+  }
+
+  if (mtState.status === "empty") {
+    return {
+      obtained: "-",
+      numericMark: 0,
+      fullMark,
+      isAbsent: false,
+      grade: "-",
+      remark: "-",
+      hasMark: false,
+    };
+  }
+
+  const num = mtState.mark;
+  const ratio = fullMark > 0 ? num / fullMark : 0;
+  let grade = "C";
+  let remark = "উত্তীর্ণ (C)";
+
+  if (ratio >= 0.8) {
+    grade = "A+";
+    remark = "মুমতাজ (A+)";
+  } else if (ratio >= 0.7) {
+    grade = "A";
+    remark = "জায়্যিদ জিদ্দান (A)";
+  } else if (ratio >= 0.6) {
+    grade = "A-";
+    remark = "জায়্যিদ (A-)";
+  } else if (ratio >= 0.5) {
+    grade = "B";
+    remark = "মাকবুল (B)";
+  } else if (ratio >= 0.4) {
+    grade = "C";
+    remark = "উত্তীর্ণ (C)";
+  } else {
+    grade = "F";
+    remark = "রাসেব (F)";
+  }
+
+  return {
+    obtained: num,
+    numericMark: num,
+    fullMark,
+    isAbsent: false,
+    grade,
+    remark,
+    hasMark: true,
+  };
+};
+
+// স্বতন্ত্র মডেল টেস্ট সামারি পরিসংখ্যান
+export const calculateModelTestSummary = (resultsList = []) => {
+  const uniqueResults = deduplicateSubjects(resultsList).filter((item) => {
+    const st = getModelTestMarkState(item?.modelTest);
+    return st.status === "present" || st.status === "absent";
+  });
+
+  if (!uniqueResults || uniqueResults.length === 0) {
+    return {
+      totalFullMarks: "০",
+      totalObtained: "০",
+      percentage: "০.০০%",
+      average: "০.০০",
+      grade: "-",
+      status: "অনুপস্থিত",
+      remark: "-",
+      isAbsentAll: true,
+      numericTotalObtained: 0,
+    };
+  }
+
+  const totalSubs = uniqueResults.length;
+  let absentCount = 0;
+  let totalObtained = 0;
+  let totalFull = 0;
+  let validCount = 0;
+  let hasFailed = false;
+
+  uniqueResults.forEach((item) => {
+    const mtData = getModelTestSubjectData(item);
+    totalFull += mtData.fullMark;
+
+    if (mtData.isAbsent) {
+      absentCount++;
+      hasFailed = true;
+    } else if (mtData.hasMark) {
+      totalObtained += mtData.numericMark;
+      validCount++;
+      if (mtData.grade === "F") {
+        hasFailed = true;
+      }
+    }
+  });
+
+  const isAbsentAll = absentCount === totalSubs;
+  const isPartialAbsent = absentCount > 0 && absentCount < totalSubs;
+
+  if (isAbsentAll) {
+    return {
+      totalFullMarks: toBengaliDigits(totalFull),
+      totalObtained: "অনুঃ",
+      percentage: "০.০০%",
+      average: "-",
+      grade: "অনুঃ",
+      status: "অনুপস্থিত",
+      remark: "অনুপস্থিত",
+      isAbsentAll: true,
+      numericTotalObtained: 0,
+    };
+  }
+
+  const avgMarks =
+    validCount > 0 ? (totalObtained / validCount).toFixed(2) : "0.00";
+  const pct =
+    totalFull > 0 ? ((totalObtained / totalFull) * 100).toFixed(2) : "0.00";
+
+  let status = "উত্তীর্ণ";
+  let grade = "C";
+  let remark = "উত্তীর্ণ";
+
+  const overallRatio = totalFull > 0 ? totalObtained / totalFull : 0;
+  if (overallRatio >= 0.8) {
+    grade = "A+";
+    remark = "মুমতাজ (উৎকৃষ্ট)";
+  } else if (overallRatio >= 0.7) {
+    grade = "A";
+    remark = "জায়্যিদ জিদ্দান (খুব ভালো)";
+  } else if (overallRatio >= 0.6) {
+    grade = "A-";
+    remark = "জায়্যিদ (ভালো)";
+  } else if (overallRatio >= 0.5) {
+    grade = "B";
+    remark = "মাকবুল (সন্তোষজনক)";
+  } else if (overallRatio >= 0.4) {
+    grade = "C";
+    remark = "উত্তীর্ণ (চলতি মান)";
+  } else {
+    grade = "F";
+    remark = "রাসেব (অনুত্তীর্ণ)";
+  }
+
+  if (isPartialAbsent) {
+    status = "অসম্পূর্ণ";
+    remark = "অসম্পূর্ণ";
+    grade = "অসম্পূর্ণ";
+  } else if (hasFailed) {
+    status = "অকৃতকার্য";
+    grade = "F";
+    remark = "রাসেব (অনুত্তীর্ণ)";
+  }
+
+  return {
+    totalFullMarks: toBengaliDigits(totalFull),
+    totalObtained: toBengaliDigits(totalObtained),
+    percentage: toBengaliDigits(pct) + "%",
+    average: toBengaliDigits(avgMarks),
+    grade,
+    status,
+    remark,
+    isAbsentAll: false,
+    numericTotalObtained: totalObtained,
+  };
+};
+
+function ResultSheetGeneratorContent({ initialSyllabus = null }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -773,6 +905,13 @@ function ResultSheetGeneratorContent() {
     )
       .trim()
       .toLowerCase();
+    if (
+      rawTab === "modeltest" ||
+      rawTab === "model_test" ||
+      rawTab === "model-test"
+    ) {
+      return "modelTest";
+    }
     return rawTab === "ct" ? "ct" : "term";
   }, []);
 
@@ -836,13 +975,19 @@ function ResultSheetGeneratorContent() {
   const lastExecutedQueryRef = useRef("");
   const syllabusFetchedRef = useRef(false);
 
-  const [syllabusCategories, setSyllabusCategories] = useState({
-    preHifz: [],
-    hifz: [],
-    prePrimary: [],
-    primary: [],
-    secondary: [],
-  });
+  const [syllabusCategories, setSyllabusCategories] = useState(
+    () =>
+      initialSyllabus?.categories || {
+        preHifz: [],
+        hifz: [],
+        prePrimary: [],
+        primary: [],
+        secondary: [],
+      },
+  );
+  const [syllabusMap, setSyllabusMap] = useState(
+    () => initialSyllabus?.classSubjects || {},
+  );
 
   const sessionYears = ["২০২৬", "২০২৫", "২০২৪", "২০২৩", "২০২২"];
 
@@ -856,8 +1001,9 @@ function ResultSheetGeneratorContent() {
           `${process.env.NEXT_PUBLIC_SERVER_API}/api/syllabus`,
         );
         const json = await res.json();
-        if (json.success && json.categories) {
-          setSyllabusCategories(json.categories);
+        if (json.success) {
+          if (json.categories) setSyllabusCategories(json.categories);
+          if (json.classSubjects) setSyllabusMap(json.classSubjects);
         }
       } catch (err) {
         console.error("Failed to fetch syllabus:", err);
@@ -1001,7 +1147,7 @@ function ResultSheetGeneratorContent() {
           const res = await serverRequest(
             `${process.env.NEXT_PUBLIC_SERVER_API}/api/results/student/${studentId}?year=${encodeURIComponent(
               yr,
-            )}&examType=${encodeURIComponent(exam)}`,
+            )}&examType=${encodeURIComponent(exam)}&tab=${encodeURIComponent(mode)}`,
             {
               headers: {
                 "x-user-email": userRef.current?.email || "",
@@ -1011,10 +1157,15 @@ function ResultSheetGeneratorContent() {
           );
           const data = await res.json();
 
-          if (res.status === 403 || data.isPublished === false) {
+          if (res.status === 403 || !data.success) {
             if (!data.success) {
               unpublishedMsg =
-                data.message || "এই শিক্ষাবর্ষের ফলাফল এখনো প্রকাশিত হয়নি।";
+                data.message ||
+                (mode === "modelTest"
+                  ? "এই শিক্ষাবর্ষের মডেল টেস্ট ফলাফল এখনো প্রকাশিত হয়নি।"
+                  : mode === "ct"
+                    ? "এই পরীক্ষার সিটি (Class Test) ফলাফল এখনো প্রকাশিত হয়নি।"
+                    : "এই শিক্ষাবর্ষের ফলাফল এখনো প্রকাশিত হয়নি।");
             }
           }
 
@@ -1087,7 +1238,10 @@ function ResultSheetGeneratorContent() {
           nextParams.delete("type");
           nextParams.delete("mode");
 
-          nextParams.set("tab", mode === "ct" ? "ct" : "term");
+          nextParams.set(
+            "tab",
+            mode === "modelTest" ? "modelTest" : mode === "ct" ? "ct" : "term",
+          );
 
           if (trimmedTerm) {
             nextParams.set("roll", trimmedTerm);
@@ -1225,18 +1379,29 @@ function ResultSheetGeneratorContent() {
     });
   };
 
-  // টার্ম ও সিটি ফলাফলের মাঝে তাৎক্ষণিক ট্যাব পরিবর্তন ও ব্রাউজার অ্যাড্রেস বার URL (?tab=term / ?tab=ct) সিঙ্ক
+  // টার্ম, সিটি ও মডেল টেস্ট ফলাফলের মাঝে ট্যাব পরিবর্তন, URL সিঙ্ক এবং আলাদা পাবলিশ স্ট্যাটাস যাচাই
   const handleSwitchMode = (newMode) => {
-    const normalizedMode = newMode === "ct" ? "ct" : "term";
+    const normalizedMode =
+      newMode === "modelTest" ? "modelTest" : newMode === "ct" ? "ct" : "term";
     setResultMode(normalizedMode);
     setActiveResultMode(normalizedMode);
 
-    if (lastExecutedQueryRef.current) {
-      const parts = lastExecutedQueryRef.current.split("|");
-      if (parts.length === 5) {
-        parts[4] = normalizedMode;
-        lastExecutedQueryRef.current = parts.join("|");
-      }
+    const hasActiveQuery = Boolean(
+      searchTerm || (activeClass && activeClass !== "all"),
+    );
+
+    if (hasActiveQuery) {
+      const nextQueryKey = `${toEnglishDigits(searchTerm)}|${activeYear}|${activeExamType}|${activeClass}|${normalizedMode}`;
+      lastExecutedQueryRef.current = nextQueryKey;
+      executeSearch({
+        term: searchTerm,
+        cls: activeClass,
+        yr: activeYear,
+        exam: activeExamType,
+        mode: normalizedMode,
+        syncUrl: true,
+      });
+      return;
     }
 
     const nextParams = new URLSearchParams(searchParams.toString());
@@ -1254,7 +1419,14 @@ function ResultSheetGeneratorContent() {
       const shareParams = new URLSearchParams();
       const currentMode =
         resultSheets.length > 0 ? activeResultMode : resultMode;
-      shareParams.set("tab", currentMode === "ct" ? "ct" : "term");
+      shareParams.set(
+        "tab",
+        currentMode === "modelTest"
+          ? "modelTest"
+          : currentMode === "ct"
+            ? "ct"
+            : "term",
+      );
 
       const primarySheet = resultSheets[0];
       const displayedId = String(
@@ -1332,7 +1504,11 @@ function ResultSheetGeneratorContent() {
 
     const passed = [];
     resultSheets.forEach((sheet) => {
-      const resultsList = deduplicateSubjects(sheet.results || []);
+      const resultsList = deduplicateSubjects(sheet.results || []).filter(
+        (item) =>
+          !isModelTestOnlyRecord(item) &&
+          !shouldExcludeSpokenEnglishForTerm(item, activeExamType),
+      );
       const summary = calculateSummary(resultsList, activeExamType);
       const isPassed =
         summary.status === "উত্তীর্ণ" &&
@@ -1352,7 +1528,7 @@ function ResultSheetGeneratorContent() {
           sheet.student?.roll || sheet.student?.officeUse?.rollNumber,
           10,
         ) || 999999;
-      const gpaNum = parseFloat(summary.gpa) || 0;
+      const gpaNum = parseFloat(toEnglishDigits(summary.gpa)) || 0;
 
       if (isPassed && sid) {
         passed.push({
@@ -1443,11 +1619,56 @@ function ResultSheetGeneratorContent() {
     return map;
   }, [resultSheets, activeExamType]);
 
+  // স্বতন্ত্র মডেল টেস্ট একাধিক শিক্ষার্থী থাকলে মেধাস্থান হিসাব
+  const clientModelTestMeritMap = useMemo(() => {
+    const map = new Map();
+    if (!resultSheets || resultSheets.length === 0) return map;
+
+    const ranked = [];
+    resultSheets.forEach((sheet) => {
+      const resultsList = deduplicateSubjects(sheet.results || []);
+      const summary = calculateModelTestSummary(resultsList);
+      const sid = String(sheet.studentId || sheet.student?.studentId || "");
+      const rollNum =
+        parseInt(
+          sheet.student?.roll || sheet.student?.officeUse?.rollNumber,
+          10,
+        ) || 999999;
+
+      if (!summary.isAbsentAll && summary.numericTotalObtained > 0 && sid) {
+        ranked.push({
+          studentId: sid,
+          totalMarks: summary.numericTotalObtained,
+          roll: rollNum,
+        });
+      }
+    });
+
+    ranked.sort((a, b) => {
+      const markDiff = b.totalMarks - a.totalMarks;
+      if (markDiff !== 0) return markDiff;
+      return a.roll - b.roll;
+    });
+
+    ranked.forEach((st, idx) => {
+      if (idx > 0 && st.totalMarks === ranked[idx - 1].totalMarks) {
+        map.set(st.studentId, map.get(ranked[idx - 1].studentId));
+      } else {
+        map.set(st.studentId, idx + 1);
+      }
+    });
+
+    return map;
+  }, [resultSheets]);
+
   const printRef = useRef(null);
 
   const reactToPrintFn = useReactToPrint({
     contentRef: printRef,
-    documentTitle: `Result-Sheet-${formatExamDisplayLabel(activeExamType)}-${activeYear || ""}`,
+    documentTitle:
+      activeResultMode === "modelTest"
+        ? `Model-Test-Result-${activeYear || ""}`
+        : `Result-Sheet-${formatExamDisplayLabel(activeExamType)}-${activeYear || ""}`,
     pageStyle: RESULT_SHEET_PAGE_STYLE,
   });
 
@@ -1510,6 +1731,17 @@ function ResultSheetGeneratorContent() {
                     >
                       <span>📝</span>
                       <span>ক্লাস টেস্ট (CT)</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSwitchMode("modelTest")}
+                      className={`px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all duration-200 flex items-center gap-1.5 cursor-pointer ${resultMode === "modelTest"
+                        ? "bg-indigo-600 text-white shadow-md shadow-indigo-500/25"
+                        : "text-primary hover:bg-white/70"
+                        }`}
+                    >
+                      <span>📋</span>
+                      <span>মডেল টেস্ট</span>
                     </button>
                   </div>
                   <button
@@ -1607,30 +1839,36 @@ function ResultSheetGeneratorContent() {
                   <label className="block text-xs font-extrabold text-primary mb-1.5 px-1">
                     পরীক্ষার নাম
                   </label>
-                  <select
-                    value={examType}
-                    onChange={(e) => setExamType(e.target.value)}
-                    className="w-full bg-surface-tint/25 hover:bg-surface-tint/40 focus:bg-white text-text-body border border-border-soft rounded-2xl py-3 px-3.5 text-sm font-semibold focus:outline-none focus:border-accent focus:ring-4 focus:ring-accent/15 transition-all cursor-pointer"
-                  >
-                    <option
-                      value="১ম সাময়িক পরীক্ষা"
-                      className="bg-white text-text-body"
+                  {resultMode === "modelTest" ? (
+                    <div className="w-full bg-indigo-50/70 text-indigo-900 border border-indigo-200 rounded-2xl py-3 px-3.5 text-sm font-bold">
+                      মডেল টেস্ট (স্বতন্ত্র)
+                    </div>
+                  ) : (
+                    <select
+                      value={examType}
+                      onChange={(e) => setExamType(e.target.value)}
+                      className="w-full bg-surface-tint/25 hover:bg-surface-tint/40 focus:bg-white text-text-body border border-border-soft rounded-2xl py-3 px-3.5 text-sm font-semibold focus:outline-none focus:border-accent focus:ring-4 focus:ring-accent/15 transition-all cursor-pointer"
                     >
-                      ১ম সাময়িক পরীক্ষা
-                    </option>
-                    <option
-                      value="২য় সাময়িক পরীক্ষা"
-                      className="bg-white text-text-body"
-                    >
-                      ২য় সাময়িক পরীক্ষা
-                    </option>
-                    <option
-                      value="বার্ষিক পরীক্ষা"
-                      className="bg-white text-text-body"
-                    >
-                      ৩য় সাময়িক পরীক্ষা
-                    </option>
-                  </select>
+                      <option
+                        value="১ম সাময়িক পরীক্ষা"
+                        className="bg-white text-text-body"
+                      >
+                        ১ম সাময়িক পরীক্ষা
+                      </option>
+                      <option
+                        value="২য় সাময়িক পরীক্ষা"
+                        className="bg-white text-text-body"
+                      >
+                        ২য় সাময়িক পরীক্ষা
+                      </option>
+                      <option
+                        value="বার্ষিক পরীক্ষা"
+                        className="bg-white text-text-body"
+                      >
+                        ৩য় সাময়িক পরীক্ষা
+                      </option>
+                    </select>
+                  )}
                 </div>
 
                 {/* খুঁজুন বাটন (২ কলাম) */}
@@ -1711,6 +1949,17 @@ function ResultSheetGeneratorContent() {
                 >
                   <span>📝</span>
                   <span>সিটি (CT) শিট</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSwitchMode("modelTest")}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all duration-200 flex items-center gap-1.5 cursor-pointer ${activeResultMode === "modelTest"
+                    ? "bg-gradient-to-r from-indigo-500 to-indigo-600 text-white font-extrabold shadow border border-indigo-300"
+                    : "text-emerald-300 hover:text-white hover:bg-emerald-800/40"
+                    }`}
+                >
+                  <span>📋</span>
+                  <span>মডেল টেস্ট শিট</span>
                 </button>
               </div>
 
@@ -1825,17 +2074,45 @@ function ResultSheetGeneratorContent() {
                 resData.student?.studentImage ||
                 null;
 
-              const results = deduplicateSubjects(resData.results || []);
+              const rawDeduped = deduplicateSubjects(resData.results || []);
+              const filteredForMode =
+                activeResultMode === "modelTest"
+                  ? rawDeduped.filter((item) => {
+                    const st = getModelTestMarkState(item?.modelTest);
+                    return st.status === "present" || st.status === "absent";
+                  })
+                  : rawDeduped.filter(
+                    (item) =>
+                      !isModelTestOnlyRecord(item) &&
+                      !shouldExcludeSpokenEnglishForTerm(
+                        item,
+                        activeExamType,
+                      ),
+                  );
+              const results = sortSubjectsByClassOrder(
+                filteredForMode,
+                studentClass,
+                syllabusMap,
+                (item) => item?.subject || item?.subjectName,
+              );
 
-              /* ================= CT RESULT SHEET ================= */
-              if (activeResultMode === "ct") {
-                const ctSummary = calculateCTSummary(results, activeExamType);
-                const ctStudentMerit =
-                  clientCTMeritMap.get(String(currentStudentId)) || "-";
+              /* ================= CT / STANDALONE MODEL TEST RESULT SHEET ================= */
+              if (activeResultMode === "ct" || activeResultMode === "modelTest") {
+                const isMTMode = activeResultMode === "modelTest";
+                const ctSummary = isMTMode
+                  ? calculateModelTestSummary(results)
+                  : calculateCTSummary(results, activeExamType);
+                const ctStudentMerit = isMTMode
+                  ? resData.modelTestMeritPosition &&
+                    resData.modelTestMeritPosition !== "-"
+                    ? resData.modelTestMeritPosition
+                    : clientModelTestMeritMap.get(String(currentStudentId)) ||
+                    "-"
+                  : clientCTMeritMap.get(String(currentStudentId)) || "-";
 
                 return (
                   <div
-                    key={`ct-${student.studentId || currentStudentId || index}`}
+                    key={`${activeResultMode}-${student.studentId || currentStudentId || index}`}
                     className="page-break relative bg-white box-border flex flex-col justify-between text-black w-full max-w-[210mm] min-h-0 p-3 sm:p-4 print:p-0 print:w-[210mm] print:max-w-[210mm] print:min-h-[297mm] print:h-[297mm] shadow-xl ring-1 ring-slate-200 print:shadow-none print:ring-0 rounded-sm my-1 overflow-hidden font-bornomala"
                   >
                     {/* কার্ডের গোল্ডেন ট্রিপল আউটার বর্ডার */}
@@ -1893,30 +2170,32 @@ function ResultSheetGeneratorContent() {
                                 </div>
 
                                 {/* মাঝখানে ক্যাপসুল টাইটেল */}
-                                <div className="text-center">
+                                <div className="text-center flex-1 px-1">
                                   <div className="bg-primary-dark text-amber-300 px-5 py-1 rounded-full inline-block font-bold text-xs tracking-wide shadow-sm border border-gold-accent/40">
-                                    ক্লাস টেস্ট (CT) ফলাফল বিবরণী
+                                    {isMTMode
+                                      ? `মডেল টেস্ট ফলাফল বিবরণী - ${toBengaliDigits(
+                                        (resData.year || activeYear || "").split(/[-–/]/)[0].trim(),
+                                      )}`
+                                      : "ক্লাস টেস্ট (CT) ফলাফল বিবরণী"}
                                   </div>
-                                  <p className="text-xs sm:text-[11px] print:text-[11px] font-bold text-gray-800 mt-1">
-                                    {formatExamDisplayLabel(activeExamType)} -{" "}
-                                    {toBengaliDigits(
-                                      (resData.year || "")
-                                        .split(/[-–/]/)[0]
-                                        .trim(),
-                                    )}
-                                  </p>
-                                  <p className="text-xs sm:text-[11px] print:text-[11px] font-bold text-gray-800">
-                                    শ্রেণি: {studentClass}
-                                  </p>
+
+                                  {!isMTMode && (
+                                    <p className="text-xs sm:text-[11px] print:text-[11px] font-bold text-gray-800 mt-1">
+                                      {formatExamDisplayLabel(activeExamType)} -{" "}
+                                      {toBengaliDigits(
+                                        (resData.year || activeYear || "").split(/[-–/]/)[0].trim(),
+                                      )}
+                                    </p>
+                                  )}
                                 </div>
 
-                                {/* ডান পাশে সিটি গ্রেডিং স্কেল বিবরণী */}
+                                {/* ডান পাশে গ্রেডিং স্কেল বিবরণী */}
                                 <div className="w-full sm:w-auto print:w-auto flex justify-center sm:justify-end print:justify-end overflow-x-auto print:overflow-visible">
                                   <table className="border-collapse border border-slate-600 text-[9.5px] sm:text-[7px] print:text-[7px] leading-tight text-center bg-white shadow-xs">
                                     <thead>
                                       <tr className="bg-primary-dark text-amber-300 font-bold">
                                         <th className="border border-slate-500 px-1 py-0.5 whitespace-nowrap">
-                                          নম্বর (২০)
+                                          {isMTMode ? "নম্বর (১০০)" : "নম্বর (২০)"}
                                         </th>
                                         <th className="border border-slate-500 px-0.5 py-0.5 whitespace-nowrap">
                                           গ্রেড
@@ -1929,7 +2208,7 @@ function ResultSheetGeneratorContent() {
                                     <tbody>
                                       <tr>
                                         <td className="border border-slate-400 px-1 py-0">
-                                          ১৬-২০ (৮০-১০০%)
+                                          {isMTMode ? "৮০-১০০" : "১৬-২০ (৮০-১০০%)"}
                                         </td>
                                         <td className="border border-slate-400 px-0.5 py-0 font-bold">
                                           A+
@@ -1940,7 +2219,7 @@ function ResultSheetGeneratorContent() {
                                       </tr>
                                       <tr>
                                         <td className="border border-slate-400 px-1 py-0">
-                                          ১৪-১৫.৯ (৭০-৭৯%)
+                                          {isMTMode ? "৭০-৭৯" : "১৪-১৫.৯ (৭০-৭৯%)"}
                                         </td>
                                         <td className="border border-slate-400 px-0.5 py-0 font-bold">
                                           A
@@ -1951,7 +2230,7 @@ function ResultSheetGeneratorContent() {
                                       </tr>
                                       <tr>
                                         <td className="border border-slate-400 px-1 py-0">
-                                          ১২-১৩.৯ (৬০-৬৯%)
+                                          {isMTMode ? "৬০-৬৯" : "১২-১৩.৯ (৬০-৬৯%)"}
                                         </td>
                                         <td className="border border-slate-400 px-0.5 py-0 font-bold">
                                           A-
@@ -1962,7 +2241,7 @@ function ResultSheetGeneratorContent() {
                                       </tr>
                                       <tr>
                                         <td className="border border-slate-400 px-1 py-0">
-                                          ১০-১১.৯ (৫০-৫৯%)
+                                          {isMTMode ? "৫০-৫৯" : "১০-১১.৯ (৫০-৫৯%)"}
                                         </td>
                                         <td className="border border-slate-400 px-0.5 py-0 font-bold">
                                           B
@@ -1973,7 +2252,7 @@ function ResultSheetGeneratorContent() {
                                       </tr>
                                       <tr>
                                         <td className="border border-slate-400 px-1 py-0">
-                                          ৮-৯.৯ (৪০-৪৯%)
+                                          {isMTMode ? "৪০-৪৯" : "৮-৯.৯ (৪০-৪৯%)"}
                                         </td>
                                         <td className="border border-slate-400 px-0.5 py-0 font-bold">
                                           C
@@ -1984,7 +2263,7 @@ function ResultSheetGeneratorContent() {
                                       </tr>
                                       <tr>
                                         <td className="border border-slate-400 px-1 py-0">
-                                          ০-৭.৯ (&lt;৪০%)
+                                          {isMTMode ? "০-৩৯" : "০-৭.৯ (<৪০%)"}
                                         </td>
                                         <td className="border border-slate-400 px-0.5 py-0 font-bold text-red-600">
                                           F
@@ -2059,8 +2338,8 @@ function ResultSheetGeneratorContent() {
                                   </span>
                                 </div>
                                 <div className="flex items-end">
-                                  <span className="font-bold w-24 sm:w-18 print:w-18 shrink-0 text-gray-700">
-                                    সিটি মেধাস্থান:
+                                  <span className="font-bold w-24 sm:w-22 print:w-22 shrink-0 text-gray-700">
+                                    {isMTMode ? "মেধাস্থান:" : "সিটি মেধাস্থান:"}
                                   </span>
                                   <span className="border-b border-dashed border-gray-400 flex-1 font-bold text-primary-dark">
                                     {ctStudentMerit && ctStudentMerit !== "-"
@@ -2072,11 +2351,13 @@ function ResultSheetGeneratorContent() {
 
                               {/* টেবিল হেডার টাইটেল */}
                               <div className="text-center font-bold text-xs my-1.5 text-primary-dark tracking-wide">
-                                ক্লাস টেস্ট (CT) নম্বর বিবরণী
+                                {isMTMode
+                                  ? "মডেল টেস্ট নম্বর বিবরণী"
+                                  : "ক্লাস টেস্ট (CT) নম্বর বিবরণী"}
                               </div>
                             </div>
 
-                            {/* সিটি নম্বর টেবিল */}
+                            {/* সিটি / মডেল টেস্ট নম্বর টেবিল */}
                             <div className="my-1 flex-shrink-0 w-full overflow-x-auto print:overflow-visible">
                               <table className="w-full min-w-[440px] sm:min-w-0 print:min-w-0 border-collapse border border-gold-accent text-center text-xs">
                                 <thead>
@@ -2088,7 +2369,7 @@ function ResultSheetGeneratorContent() {
                                       বিষয়
                                     </th>
                                     <th className="border border-gold-accent p-1.5 w-24">
-                                      সিটি পূর্ণমান
+                                      {isMTMode ? "পূর্ণমান" : "সিটি পূর্ণমান"}
                                     </th>
                                     <th className="border border-gold-accent p-1.5 w-28 font-bold">
                                       প্রাপ্ত নম্বর
@@ -2105,15 +2386,19 @@ function ResultSheetGeneratorContent() {
                                         colSpan={5}
                                         className="p-3 text-center border border-gold-accent"
                                       >
-                                        কোনো সিটি নম্বর পাওয়া যায়নি
+                                        {isMTMode
+                                          ? "কোনো মডেল টেস্ট নম্বর পাওয়া যায়নি"
+                                          : "কোনো সিটি নম্বর পাওয়া যায়নি"}
                                       </td>
                                     </tr>
                                   ) : (
                                     results.map((item, idx) => {
-                                      const ctData = getCTSubjectData(
-                                        item,
-                                        activeExamType,
-                                      );
+                                      const ctData = isMTMode
+                                        ? getModelTestSubjectData(item)
+                                        : getCTSubjectData(
+                                          item,
+                                          activeExamType,
+                                        );
                                       return (
                                         <tr
                                           key={String(
@@ -2193,7 +2478,9 @@ function ResultSheetGeneratorContent() {
                                 </div>
                                 <div className="bg-primary-dark/10 rounded-sm py-1 sm:py-0.5 print:py-0.5 border border-primary-dark/20">
                                   <span className="block text-[10px] text-primary-dark font-bold">
-                                    সিটি মেধাস্থান
+                                    {isMTMode
+                                      ? "মডেল টেস্ট মেধাস্থান"
+                                      : "সিটি মেধাস্থান"}
                                   </span>
                                   <span className="text-primary-dark font-black">
                                     {ctStudentMerit && ctStudentMerit !== "-"
@@ -2300,19 +2587,39 @@ function ResultSheetGeneratorContent() {
                               </div>
 
                               {/* মাঝখানে ক্যাপসুল টাইটেল */}
-                              <div className="text-center">
-                                <div className="bg-primary-dark text-white px-5 py-1 rounded-full inline-block font-bold text-xs tracking-wide shadow-sm border border-gold-accent/40">
+                              <div className="text-center flex-1 px-1">
+                                <div
+                                  className={`bg-primary-dark text-white rounded-full inline-block shadow-sm border ${isAnnualExamType(activeExamType)
+                                    ? "px-8 py-1.5 text-base sm:text-lg print:text-lg font-extrabold tracking-wider shadow-md border-gold-accent/70"
+                                    : "px-5 py-1 font-bold text-xs tracking-wide border-gold-accent/40"
+                                    }`}
+                                >
                                   মার্কসীট
                                 </div>
-                                <p className="text-xs sm:text-[11px] print:text-[11px] font-bold text-gray-800 mt-1">
-                                  {formatExamDisplayLabel(activeExamType)} -{" "}
-                                  {toBengaliDigits(
-                                    (resData.year || "").split(/[-–/]/)[0].trim(),
-                                  )}
-                                </p>
-                                <p className="text-xs sm:text-[11px] print:text-[11px] font-bold text-gray-800">
-                                  শ্রেণি: {studentClass}
-                                </p>
+                                {isAnnualExamType(activeExamType) ? (
+                                  <>
+                                    <p className="text-xs sm:text-[13px] print:text-[13px] font-extrabold text-primary-dark mt-1.5 leading-snug">
+                                      চূড়ান্ত সমন্বিত নম্বরপত্র –{" "}
+                                      {toBengaliDigits(
+                                        (resData.year || activeYear || "")
+                                          .split(/[-–/]/)[0]
+                                          .trim(),
+                                      )}
+                                    </p>
+                                    <p className="text-[10.5px] sm:text-[10px] print:text-[10px] font-semibold text-gray-700 mt-0.5 leading-tight">
+                                      (১ম, ২য় ও ৩য় সাময়িক পরীক্ষার সমন্বিত বার্ষিক ফলাফল ও মেধাক্রম)
+                                    </p>
+                                  </>
+                                ) : (
+                                  <p className="text-xs sm:text-[11px] print:text-[11px] font-bold text-gray-800 mt-1">
+                                    {formatExamDisplayLabel(activeExamType)} -{" "}
+                                    {toBengaliDigits(
+                                      (resData.year || activeYear || "")
+                                        .split(/[-–/]/)[0]
+                                        .trim(),
+                                    )}
+                                  </p>
+                                )}
                               </div>
 
                               {/* ডান পাশে গ্রেডিং সিস্টেম বিবরণী */}
@@ -2548,12 +2855,20 @@ function ResultSheetGeneratorContent() {
                                   </tr>
                                 ) : (
                                   results.map((item, idx) => {
-                                    const t1 = parseExamData(
-                                      item.term1 || item["১ম সাময়িক পরীক্ষা"],
-                                    );
-                                    const t2 = parseExamData(
-                                      item.term2 || item["২য় সাময়িক পরীক্ষা"],
-                                    );
+                                    const isSpoken =
+                                      isSpokenEnglishSubject(item);
+                                    const t1 = isSpoken
+                                      ? "-"
+                                      : parseExamData(
+                                        item.term1 ||
+                                        item["১ম সাময়িক পরীক্ষা"],
+                                      );
+                                    const t2 = isSpoken
+                                      ? "-"
+                                      : parseExamData(
+                                        item.term2 ||
+                                        item["২য় সাময়িক পরীক্ষা"],
+                                      );
                                     const ann = parseExamData(
                                       item.annual || item["বার্ষিক পরীক্ষা"],
                                     );
@@ -2583,7 +2898,13 @@ function ResultSheetGeneratorContent() {
                                     }
 
                                     const formatVal = (v) => {
-                                      if (v === "অনুঃ") return "অনুঃ";
+                                      if (isAbsentToken(v)) {
+                                        return (
+                                          <span className="text-red-600 font-bold text-[10px] sm:text-[10.5px] print:text-[9.5px] whitespace-nowrap">
+                                            অনুপস্থিত
+                                          </span>
+                                        );
+                                      }
                                       if (
                                         v === "-" ||
                                         v === undefined ||
@@ -2748,7 +3069,7 @@ function ResultSheetGeneratorContent() {
   );
 }
 
-export default function ResultSheetGenerator() {
+export default function ResultSheetGenerator({ initialSyllabus = null }) {
   return (
     <Suspense
       fallback={
@@ -2759,7 +3080,7 @@ export default function ResultSheetGenerator() {
         </div>
       }
     >
-      <ResultSheetGeneratorContent />
+      <ResultSheetGeneratorContent initialSyllabus={initialSyllabus} />
     </Suspense>
   );
 }

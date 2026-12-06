@@ -12,124 +12,7 @@ import {
 } from "@/lib/studentUtils";
 import Pagination from "@/components/dashboard/Pagination";
 import useUrlPagination from "@/hooks/useUrlPagination";
-
-const CLASS_SUBJECTS = {
-  প্লে: ["আরবি-০১", "ইংরেজি", "বাংলা", "গণিত"],
-  নার্সারি: ["আরবি-০২", "ইংরেজি", "বাংলা", "গণিত"],
-  প্রথম: [
-    "কুরআন ও তাজভীদ-০১",
-    "আরবি",
-    "তাওহীদ ও ফিকহ-১",
-    "ইংরেজি",
-    "স্পোকেন ইংলিশ",
-    "বাংলা",
-    "গণিত",
-    "সাধারণ জ্ঞান",
-  ],
-  দ্বিতীয়: [
-    "কুরআন ও তাজভীদ-০২",
-    "আরবি",
-    "তাওহীদ ও ফিকহ-২",
-    "ইংরেজি",
-    "স্পোকেন ইংলিশ",
-    "বাংলা",
-    "গণিত",
-    "সাধারণ জ্ঞান",
-  ],
-  তৃতীয়: [
-    "কুরআন ও তাজভীদ-০৩",
-    "আরবি",
-    "আদব ও দোয়া",
-    "তাওহীদ ও ফিকহ-৩",
-    "ইংরেজি",
-    "স্পোকেন ইংলিশ",
-    "বাংলা",
-    "গণিত",
-    "বাংলাদেশ ও বিশ্বপরিচয়",
-    "বিজ্ঞান",
-    "হাতের লেখা",
-  ],
-  চতুর্থ: [
-    "কুরআন ও তাজভীদ-০৪",
-    "এসো আরবি শিখি",
-    "এসো তামরিন শিখি",
-    "আদাব ও দোয়া",
-    "তাওহীদ ও ফিকহ-৪",
-    "ইংরেজি",
-    "স্পোকেন ইংলিশ",
-    "বাংলা",
-    "গণিত",
-    "বিজ্ঞান",
-  ],
-  পঞ্চম: [
-    "কুরআন ও তাজভীদ-০৫",
-    "এসো আরবি শিখি",
-    "এসো তামরিন শিখি",
-    "সরফ",
-    "তাওহীদ ও ফিকহ-৫",
-    "ইংরেজি",
-    "স্পোকেন ইংলিশ",
-    "বাংলা",
-    "গণিত",
-    "বিজ্ঞান",
-  ],
-  ষষ্ঠ: [
-    "হিফজুল কুরআন ও তাজভীদ-০১",
-    "কুরআন অনুবাদ-০১",
-    "হাদিস আরবাঈন",
-    "আরবি",
-    "সরফ",
-    "নাহু",
-    "তাওহীদ ও ফিকহ-৫",
-    "ইংরেজি ১ম ও ২য়",
-    "স্পোকেন ইংলিশ",
-    "বাংলা ১ম ও ২য়",
-    "গণিত",
-    "বিজ্ঞান",
-  ],
-  সপ্তম: [
-    "হিফজুল কুরআন ও তাজভীদ-০২",
-    "কুরআন অনুবাদ-০২",
-    "হাদিস",
-    "আরবি",
-    "সরফ",
-    "নাহু",
-    "তাওহীদ",
-    "ফিকহ",
-    "ইংরেজি ১ম ও ২য়",
-    "স্পোকেন ইংলিশ",
-    "বাংলা ১ম ও ২য়",
-    "গণিত",
-    "বিজ্ঞান",
-  ],
-  অষ্টম: [
-    "হিফজুল কুরআন ও তাজভীদ-০৩",
-    "কুরআন অনুবাদ-০৩",
-    "হাদিস",
-    "উসুলুল হাদিস",
-    "আরবি",
-    "সরফ",
-    "নাহু",
-    "তাওহীদ",
-    "ফিকহ",
-    "ইংরেজি ১ম ও ২য়",
-    "স্পোকেন ইংলিশ",
-    "বাংলা ১ম ও ২য়",
-    "গণিত",
-    "বিজ্ঞান",
-  ],
-  "কায়দা/আমপারা": [
-    "কুরআন",
-    "তাজভীদ ও দোয়া",
-    "আরবি",
-    "ইংরেজি",
-    "বাংলা",
-    "গণিত",
-  ],
-  নাজেরা: ["কুরআন", "তাজভীদ ও দোয়া", "আরবি", "ইংরেজি", "বাংলা", "গণিত"],
-  সবক: ["কুরআন", "তাজভীদ ও দোয়া"],
-  শুনানি: ["কুরআন", "তাজভীদ ও দোয়া"],
-};
+import { getOrderedSubjectsForClass } from "@/lib/subjectConfig";
 
 const API_BASE_URL = (
   process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:5000"
@@ -144,7 +27,7 @@ const normalizeMarkValue = (val) => {
   return Number.isFinite(num) && num >= 0 ? num : NaN;
 };
 
-function TeacherMarkInputContent() {
+function TeacherMarkInputContent({ initialData = null }) {
   const { currentPage, currentLimit, updatePaginationParams, resetPageToFirst } =
     useUrlPagination();
 
@@ -165,8 +48,12 @@ function TeacherMarkInputContent() {
   const [year, setYear] = useState("২০২৬");
 
   // ডায়নামিক সিলেবাস স্টেট (MongoDB syllabus কালেকশন থেকে)
-  const [syllabusMap, setSyllabusMap] = useState({});
-  const [syllabusCategories, setSyllabusCategories] = useState({});
+  const [syllabusMap, setSyllabusMap] = useState(
+    () => initialData?.syllabus?.classSubjects || {},
+  );
+  const [syllabusCategories, setSyllabusCategories] = useState(
+    () => initialData?.syllabus?.categories || {},
+  );
 
   useEffect(() => {
     const fetchSyllabus = async () => {
@@ -187,11 +74,7 @@ function TeacherMarkInputContent() {
   }, []);
 
   const availableSubjects = useMemo(() => {
-    return syllabusMap &&
-      syllabusMap[selectedClass] &&
-      syllabusMap[selectedClass].length > 0
-      ? syllabusMap[selectedClass]
-      : CLASS_SUBJECTS[selectedClass] || [];
+    return getOrderedSubjectsForClass(selectedClass, syllabusMap);
   }, [syllabusMap, selectedClass]);
 
   const activeSubject =
@@ -207,6 +90,8 @@ function TeacherMarkInputContent() {
   const [isDirty, setIsDirty] = useState(false);
 
   const [isPublished, setIsPublished] = useState(false);
+  const [isCTPublished, setIsCTPublished] = useState(false);
+  const [isModelTestPublished, setIsModelTestPublished] = useState(false);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -217,8 +102,15 @@ function TeacherMarkInputContent() {
   const [totalPages, setTotalPages] = useState(1);
   const [totalStudents, setTotalStudents] = useState(0);
 
-  // ফলাফল প্রকাশিত হলে নন-অ্যাডমিনদের জন্য লক স্টেট
-  const isLocked = isPublished && !isAdmin;
+  const isModelTestMode = examType === "modelTest";
+
+  // সাময়িক, সিটি ও মডেল টেস্ট আলাদাভাবে প্রকাশিত হলে নন-অ্যাডমিনদের জন্য আলাদা লক স্টেট
+  const isModelTestLocked = isModelTestPublished && !isAdmin;
+  const isCtLocked = isCTPublished && !isAdmin;
+  const isExamLocked = isPublished && !isAdmin;
+  const isLocked = isModelTestMode
+    ? isModelTestLocked
+    : isCtLocked && isExamLocked;
 
   // অসংরক্ষিত পরিবর্তনের ক্ষেত্রে সতর্কবার্তা হেলপার
   const confirmDiscardIfNeeded = useCallback(() => {
@@ -291,6 +183,7 @@ function TeacherMarkInputContent() {
           roll: student.roll || "N/A",
           ctMark: "",
           examMark: "",
+          modelTestMark: "",
         }));
         setStudentsMarksList(initialList);
         setIsDirty(false);
@@ -323,12 +216,15 @@ function TeacherMarkInputContent() {
       if (reqId !== fetchReqIdRef.current) return;
 
       setIsPublished(Boolean(marksResult.isPublished));
+      setIsCTPublished(Boolean(marksResult.isCTPublished));
+      setIsModelTestPublished(Boolean(marksResult.isModelTestPublished));
 
       let existingMarksMap = {};
 
       if (marksResult.success && Array.isArray(marksResult.data)) {
         marksResult.data.forEach((item) => {
           const termData = item[examType] || {};
+          const mtData = item.modelTest || {};
           const rawKey = String(item.studentId ?? "").trim();
           const normKey = toEnglishDigits(rawKey);
           const entry = {
@@ -339,6 +235,10 @@ function TeacherMarkInputContent() {
             examMark:
               termData.exam !== undefined && termData.exam !== null
                 ? termData.exam
+                : "",
+            modelTestMark:
+              mtData.mark !== undefined && mtData.mark !== null
+                ? mtData.mark
                 : "",
           };
           if (rawKey) existingMarksMap[rawKey] = entry;
@@ -359,6 +259,7 @@ function TeacherMarkInputContent() {
           roll: student.roll || "N/A",
           ctMark: existing ? existing.ctMark : "",
           examMark: existing ? existing.examMark : "",
+          modelTestMark: existing ? existing.modelTestMark : "",
         };
       });
 
@@ -391,7 +292,9 @@ function TeacherMarkInputContent() {
 
   // ইনপুট টাইপ পরিবর্তন হ্যান্ডেল করা
   const handleMarkChange = (index, field, value) => {
-    if (isLocked) return;
+    if (field === "modelTestMark" && isModelTestLocked) return;
+    if (field === "ctMark" && isCtLocked) return;
+    if (field === "examMark" && isExamLocked) return;
     setIsDirty(true);
     setStudentsMarksList((prevList) => {
       const updated = [...prevList];
@@ -422,22 +325,37 @@ function TeacherMarkInputContent() {
     const normalizedMarksData = [];
     for (let i = 0; i < studentsMarksList.length; i++) {
       const st = studentsMarksList[i];
-      const normCt = normalizeMarkValue(st.ctMark);
-      const normExam = normalizeMarkValue(st.examMark);
+      if (isModelTestMode) {
+        const normMt = normalizeMarkValue(st.modelTestMark);
+        if (Number.isNaN(normMt)) {
+          toast.error(
+            `শিক্ষার্থী "${st.studentName}" (রোল: ${st.roll}, আইডি: ${st.studentId})-এর জন্য সঠিক মডেল টেস্ট নম্বর অথবা অনুপস্থিত হলে 'A' লিখুন।`,
+          );
+          return;
+        }
+        normalizedMarksData.push({
+          ...st,
+          studentId: String(st.studentId ?? "").trim(),
+          modelTestMark: normMt,
+        });
+      } else {
+        const normCt = normalizeMarkValue(st.ctMark);
+        const normExam = normalizeMarkValue(st.examMark);
 
-      if (Number.isNaN(normCt) || Number.isNaN(normExam)) {
-        toast.error(
-          `শিক্ষার্থী "${st.studentName}" (রোল: ${st.roll}, আইডি: ${st.studentId})-এর জন্য সঠিক নম্বর অথবা অনুপস্থিত হলে 'A' লিখুন।`,
-        );
-        return;
+        if (Number.isNaN(normCt) || Number.isNaN(normExam)) {
+          toast.error(
+            `শিক্ষার্থী "${st.studentName}" (রোল: ${st.roll}, আইডি: ${st.studentId})-এর জন্য সঠিক নম্বর অথবা অনুপস্থিত হলে 'A' লিখুন।`,
+          );
+          return;
+        }
+
+        normalizedMarksData.push({
+          ...st,
+          studentId: String(st.studentId ?? "").trim(),
+          ctMark: normCt,
+          examMark: normExam,
+        });
       }
-
-      normalizedMarksData.push({
-        ...st,
-        studentId: String(st.studentId ?? "").trim(),
-        ctMark: normCt,
-        examMark: normExam,
-      });
     }
 
     setSaving(true);
@@ -496,18 +414,47 @@ function TeacherMarkInputContent() {
               <h1 className="text-xl sm:text-2xl font-black text-primary-dark dark:text-emerald-450">
                 শ্রেণিভিত্তিক মার্কস ইনপুট ও আপডেট
               </h1>
-              <span
-                className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold border ${isPublished
-                  ? "bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800"
-                  : "bg-slate-100 text-slate-600 border-slate-300 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700"
-                  }`}
-              >
+              {isModelTestMode ? (
                 <span
-                  className={`w-2 h-2 rounded-full ${isPublished ? "bg-emerald-500" : "bg-slate-400"
+                  className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold border ${isModelTestPublished
+                    ? "bg-indigo-50 text-indigo-700 border-indigo-300 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800"
+                    : "bg-slate-100 text-slate-600 border-slate-300 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700"
                     }`}
-                ></span>
-                {isPublished ? "ফলাফল প্রকাশিত" : "অপ্রকাশিত (ড্রাফট)"}
-              </span>
+                >
+                  <span
+                    className={`w-2 h-2 rounded-full ${isModelTestPublished ? "bg-indigo-500" : "bg-slate-400"
+                      }`}
+                  ></span>
+                  মডেল টেস্ট: {isModelTestPublished ? "প্রকাশিত" : "অপ্রকাশিত"}
+                </span>
+              ) : (
+                <>
+                  <span
+                    className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold border ${isPublished
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800"
+                      : "bg-slate-100 text-slate-600 border-slate-300 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700"
+                      }`}
+                  >
+                    <span
+                      className={`w-2 h-2 rounded-full ${isPublished ? "bg-emerald-500" : "bg-slate-400"
+                        }`}
+                    ></span>
+                    সাময়িক: {isPublished ? "প্রকাশিত" : "অপ্রকাশিত"}
+                  </span>
+                  <span
+                    className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold border ${isCTPublished
+                      ? "bg-teal-50 text-teal-700 border-teal-300 dark:bg-teal-950/40 dark:text-teal-400 dark:border-teal-800"
+                      : "bg-slate-100 text-slate-600 border-slate-300 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700"
+                      }`}
+                  >
+                    <span
+                      className={`w-2 h-2 rounded-full ${isCTPublished ? "bg-teal-500" : "bg-slate-400"
+                        }`}
+                    ></span>
+                    সিটি (CT): {isCTPublished ? "প্রকাশিত" : "অপ্রকাশিত"}
+                  </span>
+                </>
+              )}
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
               শ্রেণি ও বিষয় নির্বাচন করুন। পূর্বে ইনপুট করা নম্বর থাকলে তা দেখা
@@ -526,24 +473,37 @@ function TeacherMarkInputContent() {
         </div>
 
         {/* লক স্ট্যাটাস সতর্কতা নোটিশ (নন-অ্যাডমিনের জন্য) */}
-        {isLocked && (
+        {(isModelTestMode ? isModelTestLocked : isCtLocked || isExamLocked) && (
           <div className="mb-6 p-4 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 rounded-xl flex items-start sm:items-center gap-3 text-rose-800 dark:text-rose-300 text-xs sm:text-sm font-semibold shadow-sm">
             <span className="text-2xl">🔒</span>
             <div>
               <p className="font-bold text-rose-900 dark:text-rose-200">
-                ফলাফল ইতোমধ্যে প্রকাশিত হয়েছে
+                {isModelTestMode
+                  ? "মডেল টেস্ট ফলাফল ইতোমধ্যে প্রকাশিত হয়েছে"
+                  : isLocked
+                    ? "সিটি ও সাময়িক উভয় ফলাফল ইতোমধ্যে প্রকাশিত হয়েছে"
+                    : isCtLocked
+                      ? "সিটি (CT) ফলাফল ইতোমধ্যে প্রকাশিত হয়েছে"
+                      : "সাময়িক ফলাফল ইতোমধ্যে প্রকাশিত হয়েছে"}
               </p>
               <p className="text-xs text-rose-700 dark:text-rose-400 mt-0.5">
-                এই শ্রেণি ও পরীক্ষার ফলাফল আনুষ্ঠানিকভাবে প্রকাশিত হয়েছে। তথ্যের
-                নিরাপত্তা নিশ্চিত করতে ইনপুট ফিল্ড ও সংরক্ষণ বাটন লক করা হয়েছে।
-                শুধুমাত্র অ্যাডমিন এটি সম্পাদনা করতে পারবেন।
+                {isModelTestMode
+                  ? "মডেল টেস্ট ফলাফল প্রকাশিত থাকায় ইনপুট ফিল্ড লক করা হয়েছে। শুধুমাত্র অ্যাডমিন এটি সম্পাদনা করতে পারবেন।"
+                  : isLocked
+                    ? "তথ্যের নিরাপত্তা নিশ্চিত করতে সকল ইনপুট ফিল্ড ও সংরক্ষণ বাটন লক করা হয়েছে। শুধুমাত্র অ্যাডমিন এটি সম্পাদনা করতে পারবেন।"
+                    : isCtLocked
+                      ? "সিটি (CT) নম্বর ফিল্ড লক করা হয়েছে; তবে আপনি এখনো প্রধান (সাময়িক) পরীক্ষার নম্বর ইনপুট ও সংরক্ষণ করতে পারবেন।"
+                      : "প্রধান (সাময়িক) পরীক্ষার নম্বর ফিল্ড লক করা হয়েছে; তবে আপনি এখনো সিটি নম্বর ইনপুট ও সংরক্ষণ করতে পারবেন।"}
               </p>
             </div>
           </div>
         )}
 
         {/* অ্যাডমিন ওভাররাইড নোটিশ (ফলাফল প্রকাশিত হলে অ্যাডমিনদের জন্য) */}
-        {isPublished && isAdmin && (
+        {(isModelTestMode
+          ? isModelTestPublished
+          : isPublished || isCTPublished) &&
+          isAdmin && (
           <div className="mb-6 p-4 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 rounded-xl flex items-start sm:items-center gap-3 text-emerald-800 dark:text-emerald-300 text-xs sm:text-sm font-semibold shadow-sm">
             <span className="text-2xl">🛡️</span>
             <div>
@@ -571,10 +531,7 @@ function TeacherMarkInputContent() {
                 if (!confirmDiscardIfNeeded()) return;
                 const newClass = e.target.value;
                 setSelectedClass(newClass);
-                const subs =
-                  (syllabusMap && syllabusMap[newClass]) ||
-                  CLASS_SUBJECTS[newClass] ||
-                  [];
+                const subs = getOrderedSubjectsForClass(newClass, syllabusMap);
                 setSelectedSubject(subs[0] || "");
                 resetPageToFirst();
               }}
@@ -674,6 +631,7 @@ function TeacherMarkInputContent() {
               <option value="term1">প্রথম সাময়িক পরীক্ষা</option>
               <option value="term2">দ্বিতীয় সাময়িক পরীক্ষা</option>
               <option value="annual">বার্ষিক পরীক্ষা</option>
+              <option value="modelTest">মডেল টেস্ট (স্বতন্ত্র)</option>
             </select>
           </div>
 
@@ -724,12 +682,20 @@ function TeacherMarkInputContent() {
                     <th className="p-3 border border-emerald-800 dark:border-slate-850 font-bold">
                       শিক্ষার্থীর নাম
                     </th>
-                    <th className="p-3 border border-emerald-800 dark:border-slate-850 font-bold text-center w-36">
-                      সিটি
-                    </th>
-                    <th className="p-3 border border-emerald-800 dark:border-slate-850 font-bold text-center w-36">
-                      প্রধান পরীক্ষা
-                    </th>
+                    {isModelTestMode ? (
+                      <th className="p-3 border border-emerald-800 dark:border-slate-850 font-bold text-center w-44">
+                        মডেল টেস্ট নম্বর
+                      </th>
+                    ) : (
+                      <>
+                        <th className="p-3 border border-emerald-800 dark:border-slate-850 font-bold text-center w-36">
+                          সিটি
+                        </th>
+                        <th className="p-3 border border-emerald-800 dark:border-slate-850 font-bold text-center w-36">
+                          প্রধান পরীক্ষা
+                        </th>
+                      </>
+                    )}
                   </tr>
                 </thead>
 
@@ -751,35 +717,62 @@ function TeacherMarkInputContent() {
                         <span>{student.studentName}</span>
                       </td>
 
-                      <td className="p-1 sm:p-2 border-none sm:border sm:border-slate-100 dark:sm:border-slate-850 text-center flex justify-between items-center sm:table-cell before:content-['সিটি:'] before:font-bold before:text-slate-500 sm:before:content-none mt-2 sm:mt-0">
-                        <input
-                          type="text"
-                          step="any"
-                          min="0"
-                          value={student.ctMark}
-                          onChange={(e) =>
-                            handleMarkChange(idx, "ctMark", e.target.value)
-                          }
-                          placeholder="ফাঁকা"
-                          disabled={isLocked}
-                          className="w-28 sm:w-full p-2 text-center bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-750 text-slate-800 dark:text-slate-200 rounded-md focus:ring-2 focus:ring-emerald-600 focus:outline-none disabled:bg-slate-100 dark:disabled:bg-slate-800/60 disabled:cursor-not-allowed"
-                        />
-                      </td>
+                      {isModelTestMode ? (
+                        <td className="p-1 sm:p-2 border-none sm:border sm:border-slate-100 dark:sm:border-slate-850 text-center flex justify-between items-center sm:table-cell before:content-['মডেল_টেস্ট:'] before:font-bold before:text-slate-500 sm:before:content-none mt-2 sm:mt-0">
+                          <input
+                            type="text"
+                            step="any"
+                            min="0"
+                            value={student.modelTestMark}
+                            onChange={(e) =>
+                              handleMarkChange(
+                                idx,
+                                "modelTestMark",
+                                e.target.value,
+                              )
+                            }
+                            placeholder="ফাঁকা"
+                            disabled={isModelTestLocked}
+                            className="w-28 sm:w-full p-2 text-center bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-750 text-slate-800 dark:text-slate-200 rounded-md focus:ring-2 focus:ring-emerald-600 focus:outline-none disabled:bg-slate-100 dark:disabled:bg-slate-800/60 disabled:cursor-not-allowed"
+                          />
+                        </td>
+                      ) : (
+                        <>
+                          <td className="p-1 sm:p-2 border-none sm:border sm:border-slate-100 dark:sm:border-slate-850 text-center flex justify-between items-center sm:table-cell before:content-['সিটি:'] before:font-bold before:text-slate-500 sm:before:content-none mt-2 sm:mt-0">
+                            <input
+                              type="text"
+                              step="any"
+                              min="0"
+                              value={student.ctMark}
+                              onChange={(e) =>
+                                handleMarkChange(idx, "ctMark", e.target.value)
+                              }
+                              placeholder="ফাঁকা"
+                              disabled={isCtLocked}
+                              className="w-28 sm:w-full p-2 text-center bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-750 text-slate-800 dark:text-slate-200 rounded-md focus:ring-2 focus:ring-emerald-600 focus:outline-none disabled:bg-slate-100 dark:disabled:bg-slate-800/60 disabled:cursor-not-allowed"
+                            />
+                          </td>
 
-                      <td className="p-1 sm:p-2 border-none sm:border sm:border-slate-100 dark:sm:border-slate-850 text-center flex justify-between items-center sm:table-cell before:content-['প্রধান_পরীক্ষা:'] before:font-bold before:text-slate-500 sm:before:content-none mt-2 sm:mt-0">
-                        <input
-                          type="text"
-                          step="any"
-                          min="0"
-                          value={student.examMark}
-                          onChange={(e) =>
-                            handleMarkChange(idx, "examMark", e.target.value)
-                          }
-                          placeholder="ফাঁকা"
-                          disabled={isLocked}
-                          className="w-28 sm:w-full p-2 text-center bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-750 text-slate-800 dark:text-slate-200 rounded-md focus:ring-2 focus:ring-emerald-600 focus:outline-none disabled:bg-slate-100 dark:disabled:bg-slate-800/60 disabled:cursor-not-allowed"
-                        />
-                      </td>
+                          <td className="p-1 sm:p-2 border-none sm:border sm:border-slate-100 dark:sm:border-slate-850 text-center flex justify-between items-center sm:table-cell before:content-['প্রধান_পরীক্ষা:'] before:font-bold before:text-slate-500 sm:before:content-none mt-2 sm:mt-0">
+                            <input
+                              type="text"
+                              step="any"
+                              min="0"
+                              value={student.examMark}
+                              onChange={(e) =>
+                                handleMarkChange(
+                                  idx,
+                                  "examMark",
+                                  e.target.value,
+                                )
+                              }
+                              placeholder="ফাঁকা"
+                              disabled={isExamLocked}
+                              className="w-28 sm:w-full p-2 text-center bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-750 text-slate-800 dark:text-slate-200 rounded-md focus:ring-2 focus:ring-emerald-600 focus:outline-none disabled:bg-slate-100 dark:disabled:bg-slate-800/60 disabled:cursor-not-allowed"
+                            />
+                          </td>
+                        </>
+                      )}
                     </tr>
                   ))}
                 </tbody>
@@ -826,7 +819,7 @@ function TeacherMarkInputContent() {
   );
 }
 
-export default function TeacherMarkInput() {
+export default function TeacherMarkInput({ initialData = null }) {
   return (
     <Suspense
       fallback={
@@ -835,7 +828,7 @@ export default function TeacherMarkInput() {
         </div>
       }
     >
-      <TeacherMarkInputContent />
+      <TeacherMarkInputContent initialData={initialData} />
     </Suspense>
   );
 }
