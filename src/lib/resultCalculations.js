@@ -183,6 +183,36 @@ export function getSemesterMarkState(termData) {
 }
 
 /**
+ * Standard full marks for Model Test exams.
+ */
+export const MODEL_TEST_FULL_MARKS = 20;
+
+/**
+ * Calculates one-fourth (1/4) of obtained marks for Model Test ("অর্জিত নম্বর"),
+ * rounded to at most 2 decimal places to avoid floating-point artifacts.
+ * Returns null if the input is not a valid finite number.
+ */
+export function calculateModelTestEarnedMark(obtainedMarks) {
+  const num =
+    typeof obtainedMarks === "number"
+      ? obtainedMarks
+      : parseNumericMark(obtainedMarks);
+  if (num === null || !Number.isFinite(num)) return null;
+  return Math.round((num / 4) * 100) / 100;
+}
+
+/**
+ * Formats a number with up to `maxDecimals` decimal places while stripping
+ * trailing zeroes and decimal point (e.g. 4.00 -> "4", 3.50 -> "3.5", 3.75 -> "3.75").
+ */
+export function formatCleanDecimal(val, maxDecimals = 2) {
+  if (val === null || val === undefined || val === "") return "";
+  const num = typeof val === "number" ? val : parseFloat(String(val));
+  if (!Number.isFinite(num)) return "";
+  return Number(num.toFixed(maxDecimals)).toString();
+}
+
+/**
  * Evaluates a standalone Model Test mark strictly from `modelTestData.mark`.
  * Completely isolated from CT, Semester, and Combined Annual results.
  *
@@ -251,4 +281,340 @@ export function shouldExcludeSpokenEnglishForTerm(item, examType) {
   const hasCt = hasMarkValue(termData?.ct);
   const hasExam = hasMarkValue(termData?.exam);
   return !hasCt && !hasExam;
+}
+
+const BN_DIGIT_MAP = {
+  0: "০",
+  1: "১",
+  2: "২",
+  3: "৩",
+  4: "৪",
+  5: "৫",
+  6: "৬",
+  7: "৭",
+  8: "৮",
+  9: "৯",
+};
+
+const AR_DIGIT_MAP = {
+  0: "٠",
+  1: "١",
+  2: "٢",
+  3: "٣",
+  4: "٤",
+  5: "٥",
+  6: "٦",
+  7: "٧",
+  8: "٨",
+  9: "٩",
+};
+
+const ANY_TO_EN_DIGIT = {
+  "০": "0",
+  "১": "1",
+  "২": "2",
+  "৩": "3",
+  "৪": "4",
+  "৫": "5",
+  "৬": "6",
+  "৭": "7",
+  "৮": "8",
+  "৯": "9",
+  "٠": "0",
+  "١": "1",
+  "٢": "2",
+  "٣": "3",
+  "٤": "4",
+  "٥": "5",
+  "٦": "6",
+  "٧": "7",
+  "٨": "8",
+  "٩": "9",
+};
+
+function normalizeDigitsToAscii(val) {
+  return String(val ?? "").replace(/[০-৯٠-٩]/g, (d) => ANY_TO_EN_DIGIT[d] ?? d);
+}
+
+const BN_ORDINALS_1_TO_10 = {
+  1: "১ম",
+  2: "২য়",
+  3: "৩য়",
+  4: "৪র্থ",
+  5: "৫ম",
+  6: "৬ষ্ঠ",
+  7: "৭ম",
+  8: "৮ম",
+  9: "৯ম",
+  10: "১০ম",
+};
+
+const AR_ORDINALS_1_TO_19 = {
+  1: "الأول",
+  2: "الثاني",
+  3: "الثالث",
+  4: "الرابع",
+  5: "الخامس",
+  6: "السادس",
+  7: "السابع",
+  8: "الثامن",
+  9: "التاسع",
+  10: "العاشر",
+  11: "الحادي عشر",
+  12: "الثاني عشر",
+  13: "الثالث عشر",
+  14: "الرابع عشر",
+  15: "الخامس عشر",
+  16: "السادس عشر",
+  17: "السابع عشر",
+  18: "الثامن عشر",
+  19: "التاسع عشر",
+};
+
+const AR_TENS = {
+  20: "العشرون",
+  30: "الثلاثون",
+  40: "الأربعون",
+  50: "الخمسون",
+  60: "الستون",
+  70: "السبعون",
+  80: "الثمانون",
+  90: "التسعون",
+};
+
+const AR_UNITS_COMPOUND = {
+  1: "الحادي",
+  2: "الثاني",
+  3: "الثالث",
+  4: "الرابع",
+  5: "الخامس",
+  6: "السادس",
+  7: "السابع",
+  8: "الثامن",
+  9: "التاسع",
+};
+
+/**
+ * Formats a positive integer merit rank as a localized ordinal:
+ * - bn: ১ম, ২য়, ৩য়, ৪র্থ, ৫ম, ৬ষ্ঠ, ৭ম, ৮ম, ৯ম, ১০ম, ১১তম, ১২তম...
+ * - en: 1st, 2nd, 3rd, 4th...
+ * - ar: الأول، الثاني، الثالث...
+ * Returns "" for empty/invalid/non-positive ranks.
+ */
+export function formatOrdinalRank(rank, lang = "bn") {
+  if (rank === null || rank === undefined || rank === "" || rank === "-" || rank === "—") {
+    return "";
+  }
+  const normalized = normalizeDigitsToAscii(rank).trim();
+  const match = normalized.match(/^\d+/);
+  if (!match) return "";
+  const n = parseInt(match[0], 10);
+  if (!Number.isFinite(n) || n <= 0) return "";
+
+  if (lang === "en") {
+    const mod100 = n % 100;
+    if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
+    const mod10 = n % 10;
+    if (mod10 === 1) return `${n}st`;
+    if (mod10 === 2) return `${n}nd`;
+    if (mod10 === 3) return `${n}rd`;
+    return `${n}th`;
+  }
+
+  if (lang === "ar") {
+    if (AR_ORDINALS_1_TO_19[n]) return AR_ORDINALS_1_TO_19[n];
+    if (n === 100) return "المئة";
+    if (n < 100) {
+      const tens = Math.floor(n / 10) * 10;
+      const units = n % 10;
+      if (units === 0 && AR_TENS[tens]) return AR_TENS[tens];
+      if (AR_UNITS_COMPOUND[units] && AR_TENS[tens]) {
+        return `${AR_UNITS_COMPOUND[units]} و${AR_TENS[tens]}`;
+      }
+    }
+    const arNum = String(n).replace(/[0-9]/g, (d) => AR_DIGIT_MAP[d] ?? d);
+    return `المركز ${arNum}`;
+  }
+
+  // Default: Bengali (bn)
+  if (BN_ORDINALS_1_TO_10[n]) return BN_ORDINALS_1_TO_10[n];
+  const bnNum = String(n).replace(/[0-9]/g, (d) => BN_DIGIT_MAP[d] ?? d);
+  return `${bnNum}তম`;
+}
+
+/**
+ * Checks whether a student has an absence ("অনুপস্থিত") in ANY semester/term exam.
+ * Used to enforce the merit disqualification rule: if absent in any single
+ * semester/term exam, the student is disqualified from receiving a merit rank.
+ *
+ * @param {Array} resultsList - Student's subject mark records
+ * @param {string} currentExamType - Active exam type (term1/term2/annual or Bengali label)
+ * @returns {boolean}
+ */
+export function hasAnySemesterAbsence(resultsList = [], currentExamType = "term1") {
+  if (!Array.isArray(resultsList) || resultsList.length === 0) return true;
+
+  const relevantSubjects = resultsList.filter(
+    (item) =>
+      !isModelTestOnlyRecord(item) &&
+      !shouldExcludeSpokenEnglishForTerm(item, currentExamType),
+  );
+  if (relevantSubjects.length === 0) return true;
+
+  const normalizedExam = String(currentExamType || "").replace(/\s+/g, " ").trim();
+  const isAnnual =
+    normalizedExam === "বার্ষিক পরীক্ষা" ||
+    normalizedExam === "বার্ষিক পরিক্ষা" ||
+    normalizedExam === "বার্ষিক" ||
+    normalizedExam === "৩য় সাময়িক পরীক্ষা" ||
+    normalizedExam === "৩য় সাময়িক" ||
+    normalizedExam.toLowerCase() === "annual";
+
+  // Check if any subject is absent/empty in the active term
+  for (const item of relevantSubjects) {
+    const activeState = getSemesterMarkState(getTermDataForKey(item, currentExamType));
+    if (activeState.status === "absent" || activeState.status === "empty") {
+      return true;
+    }
+  }
+
+  // In Combined Annual mode (or whenever term1/term2 data exist), any explicit
+  // absence in 1st or 2nd semester also disqualifies merit position.
+  if (isAnnual) {
+    const nonSpokenSubjects = relevantSubjects.filter((item) => !isSpokenEnglishSubject(item));
+    const hasAnyTerm1Data = nonSpokenSubjects.some((item) => {
+      const st = getSemesterMarkState(getTermDataForKey(item, "term1"));
+      return st.status === "present" || st.status === "absent";
+    });
+    const hasAnyTerm2Data = nonSpokenSubjects.some((item) => {
+      const st = getSemesterMarkState(getTermDataForKey(item, "term2"));
+      return st.status === "present" || st.status === "absent";
+    });
+
+    for (const item of nonSpokenSubjects) {
+      const t1State = getSemesterMarkState(getTermDataForKey(item, "term1"));
+      const t2State = getSemesterMarkState(getTermDataForKey(item, "term2"));
+      if (t1State.status === "absent" || t2State.status === "absent") {
+        return true;
+      }
+      if (hasAnyTerm1Data && t1State.status === "empty") {
+        return true;
+      }
+      if (hasAnyTerm2Data && t2State.status === "empty") {
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
+const CLASS_NAME_MAP = {
+  "প্লে": { bn: "প্লে", en: "Play", ar: "تمهيدي" },
+  "নার্সারি": { bn: "নার্সারি", en: "Nursery", ar: "روضة" },
+  "প্রথম": { bn: "প্রথম", en: "Class 1", ar: "الصف الأول" },
+  "দ্বিতীয়": { bn: "দ্বিতীয়", en: "Class 2", ar: "الصف الثاني" },
+  "তৃতীয়": { bn: "তৃতীয়", en: "Class 3", ar: "الصف الثالث" },
+  "চতুর্থ": { bn: "চতুর্থ", en: "Class 4", ar: "الصف الرابع" },
+  "পঞ্চম": { bn: "পঞ্চম", en: "Class 5", ar: "الصف الخامس" },
+  "ষষ্ঠ": { bn: "ষষ্ঠ", en: "Class 6", ar: "الصف السادس" },
+  "সপ্তম": { bn: "সপ্তম", en: "Class 7", ar: "الصف السابع" },
+  "অষ্টম": { bn: "অষ্টম", en: "Class 8", ar: "الصف الثامن" },
+  "নবম": { bn: "নবম", en: "Class 9", ar: "الصف التاسع" },
+  "দশম": { bn: "দশম", en: "Class 10", ar: "الصف العاشر" },
+  "১১শ শ্রেণি": { bn: "১১শ শ্রেণি", en: "Class 11", ar: "الصف الحادي عشر" },
+  "১২শ শ্রেণি": { bn: "১২শ শ্রেণি", en: "Class 12", ar: "الصف الثاني عشر" },
+  "কায়দা/আমপারা": { bn: "কায়দা/আমপারা", en: "Qaida / Ampara", ar: "القاعدة / عمّ بارة" },
+  "নাজেরা": { bn: "নাজেরা", en: "Nazera", ar: "الناظرة" },
+  "সবক": { bn: "সবক", en: "Sabaq", ar: "السبق" },
+  "শুনানি": { bn: "শুনানি", en: "Shunani (Revision)", ar: "التسميع" },
+  "হিফজ": { bn: "হিফজ", en: "Hifz", ar: "تحفيظ القرآن" },
+};
+
+const DEPT_NAME_MAP = {
+  "প্রি-হিফজ": { bn: "প্রি-হিফজ", en: "Pre-Hifz", ar: "ما قبل التحفيظ" },
+  "হিফজ": { bn: "হিফজ", en: "Hifz", ar: "التحفيظ" },
+  "প্রাক-প্রাথমিক": { bn: "প্রাক-প্রাথমিক", en: "Pre-Primary", ar: "ما قبل الابتدائي" },
+  "প্রাথমিক": { bn: "প্রাথমিক", en: "Primary", ar: "الابتدائي" },
+  "মাধ্যমিক": { bn: "মাধ্যমিক", en: "Secondary", ar: "الثانوي" },
+  "উচ্চমাধ্যমিক": { bn: "উচ্চমাধ্যমিক", en: "Higher Secondary", ar: "الثانوي العالي" },
+  "একাডেমিক": { bn: "একাডেমিক", en: "Academic", ar: "الأكاديمي" },
+  preHifz: { bn: "প্রি-হিফজ", en: "Pre-Hifz", ar: "ما قبل التحفيظ" },
+  hifz: { bn: "হিফজ", en: "Hifz", ar: "التحفيظ" },
+  prePrimary: { bn: "প্রাক-প্রাথমিক", en: "Pre-Primary", ar: "ما قبل الابتدائي" },
+  primary: { bn: "প্রাথমিক", en: "Primary", ar: "الابتدائي" },
+  secondary: { bn: "মাধ্যমিক", en: "Secondary", ar: "الثانوي" },
+  academy: { bn: "একাডেমিক", en: "Academic", ar: "الأكاديمي" },
+};
+
+export function localizeClassName(cls, lang = "bn") {
+  if (!cls) return "";
+  const key = String(cls).trim();
+  const hit = CLASS_NAME_MAP[key];
+  return hit ? hit[lang] || hit.bn : key;
+}
+
+export function localizeDeptName(dept, lang = "bn") {
+  if (!dept) return "";
+  const key = String(dept).trim();
+  const hit = DEPT_NAME_MAP[key];
+  return hit ? hit[lang] || hit.bn : key;
+}
+
+export function localizeExamName(exam, lang = "bn", { short = false } = {}) {
+  const norm = String(exam || "").replace(/\s+/g, " ").trim();
+  if (norm === "term1" || norm === "১ম সাময়িক পরীক্ষা" || norm === "প্রথম সাময়িক" || norm === "প্রথম সাময়িক পরীক্ষা") {
+    if (lang === "en") return short ? "1st Term" : "1st Semester Exam";
+    if (lang === "ar") return short ? "الفصل الأول" : "امتحان الفصل الأول";
+    return short ? "১ম সাময়িক" : "১ম সাময়িক পরীক্ষা";
+  }
+  if (norm === "term2" || norm === "২য় সাময়িক পরীক্ষা" || norm === "দ্বিতীয় সাময়িক" || norm === "দ্বিতীয় সাময়িক" || norm === "দ্বিতীয় সাময়িক পরীক্ষা") {
+    if (lang === "en") return short ? "2nd Term" : "2nd Semester Exam";
+    if (lang === "ar") return short ? "الفصل الثاني" : "امتحان الفصل الثاني";
+    return short ? "২য় সাময়িক" : "২য় সাময়িক পরীক্ষা";
+  }
+  if (
+    norm === "annual" ||
+    norm === "বার্ষিক পরীক্ষা" ||
+    norm === "বার্ষিক পরিক্ষা" ||
+    norm === "বার্ষিক" ||
+    norm === "৩য় সাময়িক পরীক্ষা" ||
+    norm === "৩য় সাময়িক"
+  ) {
+    if (lang === "en") return short ? "3rd Term" : "3rd Semester Exam";
+    if (lang === "ar") return short ? "الفصل الثالث" : "امتحان الفصل الثالث";
+    return short ? "৩য় সাময়িক" : "৩য় সাময়িক পরীক্ষা";
+  }
+  if (norm === "modelTest" || norm === "মডেল টেস্ট") {
+    if (lang === "en") return "Model Test";
+    if (lang === "ar") return "الاختبار النموذجي";
+    return "মডেল টেস্ট";
+  }
+  return norm;
+}
+
+export function localizeGradeRemark(grade, lang = "bn") {
+  const g = String(grade || "").trim().toUpperCase();
+  const map = {
+    "A+": { bn: "মুমতাজ", en: "Mumtaz (Excellent)", ar: "ممتاز" },
+    A: { bn: "জায়্যিদ জিদ্দান", en: "Jayyid Jiddan (Very Good)", ar: "جيد جداً" },
+    "A-": { bn: "জায়্যিদ", en: "Jayyid (Good)", ar: "جيد" },
+    B: { bn: "মাকবুল প্লাস", en: "Maqbul Plus (Satisfactory)", ar: "مقبول بلس" },
+    C: { bn: "মাকবুল", en: "Maqbul (Pass)", ar: "مقبول" },
+    F: { bn: "রাসেব", en: "Rasib (Fail)", ar: "راسب" },
+  };
+  return map[g] ? map[g][lang] || map[g].bn : "";
+}
+
+export function localizeStatusCode(status, lang = "bn") {
+  const s = String(status || "").trim();
+  const map = {
+    "অনুপস্থিত": { bn: "অনুপস্থিত", en: "Absent", ar: "غائب" },
+    "অনুঃ": { bn: "অনুঃ", en: "Abs", ar: "غ" },
+    "অসম্পূর্ণ": { bn: "অসম্পূর্ণ", en: "Incomplete", ar: "غير مكتمل" },
+    "উত্তীর্ণ": { bn: "উত্তীর্ণ", en: "Passed", ar: "ناجح" },
+    "অকৃতকার্য": { bn: "অকৃতকার্য", en: "Failed", ar: "راسب" },
+    "ফেইল": { bn: "ফেইল", en: "Fail", ar: "راسب" },
+  };
+  return map[s] ? map[s][lang] || map[s].bn : s;
 }

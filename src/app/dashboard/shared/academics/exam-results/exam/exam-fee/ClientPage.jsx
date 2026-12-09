@@ -3,8 +3,12 @@
 import { serverRequest } from "@/lib/serverActionClient";
 import React, { useState, useEffect } from "react";
 import { authClient } from "@/lib/auth-client";
+import { useLanguage } from "@/context/LanguageContext";
+import { toLocalizedDigits } from "@/lib/studentUtils";
 
 export default function ExamFeePage() {
+    const { t, language, dir } = useLanguage();
+    const ld = (v) => toLocalizedDigits(v, language);
     const { data: session, isPending: sessionPending } = authClient.useSession();
     
     const [studentId, setStudentId] = useState("");
@@ -67,11 +71,11 @@ export default function ExamFeePage() {
             if (result.success) {
                 setFeeData(result.data);
             } else {
-                setError(result.message || "ফি এর তথ্য পাওয়া যায়নি।");
+                setError(result.message || t("examResults.examFee.feeNotFound"));
             }
         } catch (err) {
             console.error("Error fetching fees:", err);
-            setError("সার্ভারের সাথে সংযোগ স্থাপন করা যাচ্ছে না।");
+            setError(t("examResults.common.serverConnectionError"));
         } finally {
             setLoading(false);
         }
@@ -99,11 +103,11 @@ export default function ExamFeePage() {
                 // পেমেন্ট সফল হলে ফি ডাটা আবার ফেচ করা হবে
                 await fetchFeeData();
             } else {
-                setError(result.message || "ফি পরিশোধ করতে সমস্যা হয়েছে।");
+                setError(result.message || t("examResults.examFee.payError"));
             }
         } catch (err) {
             console.error("Payment error:", err);
-            setError("পেমেন্ট সম্পন্ন করতে সার্ভারে সমস্যা হয়েছে।");
+            setError(t("examResults.examFee.payServerError"));
         } finally {
             setPaying(false);
         }
@@ -117,35 +121,37 @@ export default function ExamFeePage() {
         }
     };
 
+    const localeCode = language === "ar" ? "ar-SA" : language === "en" ? "en-US" : "bn-BD";
+
     return (
-        <div className="min-h-screen py-6 px-4 sm:px-6 lg:px-8 bg-slate-50 text-slate-800">
+        <div dir={dir} className="exam-result-page min-h-screen py-6 px-4 sm:px-6 lg:px-8 bg-slate-50 dark:bg-surface-dark text-slate-800 dark:text-text-body transition-colors">
             <div className="max-w-4xl mx-auto space-y-6">
                 
                 {/* টপ কার্ড: প্রোফাইল সামারি এবং স্টুডেন্ট আইডি চেঞ্জার */}
-                <div className="bg-white rounded-2xl p-6 shadow-sm border border-emerald-900/10 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div className="exam-result-card bg-white dark:bg-surface-card rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-border-soft flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                     <div>
                         <div className="flex items-center gap-2">
                             <span className="text-2xl">💰</span>
-                            <h1 className="text-xl sm:text-2xl font-black text-emerald-950">পরীক্ষার ফি ও পেমেন্ট পোর্টাল</h1>
+                            <h1 className="text-xl sm:text-2xl font-black text-primary-dark dark:text-accent-soft">{t("examResults.examFee.title")}</h1>
                         </div>
-                        <p className="text-xs text-slate-500 mt-1">
-                            পরীক্ষার ফি বিবরণী এবং পেমেন্ট সম্পন্নকরণ
+                        <p className="text-xs text-slate-500 dark:text-text-muted mt-1">
+                            {t("examResults.examFee.subtitle")}
                         </p>
                     </div>
 
                     <div className="flex flex-col items-end gap-2">
                         <div className="flex items-center gap-3">
-                            <div className="text-right">
-                                <span className="block text-[10px] uppercase font-bold text-slate-400">পরীক্ষার্থী আইডি</span>
-                                <span className="font-mono text-sm font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-100">
-                                    {studentId || "N/A"}
+                            <div className="text-end">
+                                <span className="block text-[10px] uppercase font-bold text-slate-400 dark:text-text-muted">{t("examResults.examFee.examineeId")}</span>
+                                <span className="font-mono text-sm font-bold text-primary dark:text-accent-soft bg-surface-tint dark:bg-surface-subtle px-2 py-0.5 rounded-md border border-border-soft">
+                                    {studentId ? ld(studentId) : t("examResults.common.na")}
                                 </span>
                             </div>
                             <button
                                 onClick={() => setShowIdInput(!showIdInput)}
-                                className="text-xs font-bold text-emerald-700 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-lg border border-emerald-200 transition-colors"
+                                className="text-xs font-bold text-primary dark:text-accent-soft hover:text-primary-dark bg-surface-tint dark:bg-surface-subtle hover:bg-surface-tint/80 px-3 py-1.5 rounded-lg border border-border-soft transition-colors cursor-pointer"
                             >
-                                আইডি পরিবর্তন করুন
+                                {t("examResults.examFee.changeId")}
                             </button>
                         </div>
 
@@ -155,15 +161,15 @@ export default function ExamFeePage() {
                                     type="text"
                                     value={inputId}
                                     onChange={(e) => setInputId(e.target.value)}
-                                    placeholder="স্টুডেন্ট আইডি লিখুন"
-                                    className="flex-1 text-xs border border-slate-300 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-emerald-600"
+                                    placeholder={t("examResults.examFee.enterStudentId")}
+                                    className="exam-result-input flex-1 text-xs border border-slate-300 dark:border-border-soft bg-white dark:bg-surface-subtle text-slate-800 dark:text-text-body rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-accent"
                                     required
                                 />
                                 <button
                                     type="submit"
-                                    className="bg-emerald-800 text-white font-bold text-xs px-3 py-1.5 rounded-lg hover:bg-emerald-900 transition-colors"
+                                    className="bg-primary dark:bg-accent text-white font-bold text-xs px-3 py-1.5 rounded-lg hover:bg-primary-hover transition-colors cursor-pointer"
                                 >
-                                    নিশ্চিত
+                                    {t("examResults.common.confirm")}
                                 </button>
                             </form>
                         )}
@@ -172,123 +178,123 @@ export default function ExamFeePage() {
 
                 {/* মেইন কনটেন্ট এরিয়া */}
                 {loading ? (
-                    <div className="flex flex-col items-center justify-center py-20 bg-white rounded-2xl border border-slate-100 shadow-xs">
-                        <div className="animate-spin rounded-full h-10 w-10 border-4 border-emerald-900 border-t-transparent mb-4"></div>
-                        <p className="text-sm font-medium text-slate-600">ফি লোড করা হচ্ছে, দয়া করে অপেক্ষা করুন...</p>
+                    <div className="exam-result-card flex flex-col items-center justify-center py-20 bg-white dark:bg-surface-card rounded-2xl border border-slate-200 dark:border-border-soft shadow-xs">
+                        <div className="animate-spin rounded-full h-10 w-10 border-4 border-primary dark:border-accent border-t-transparent mb-4"></div>
+                        <p className="text-sm font-medium text-slate-600 dark:text-text-muted">{t("examResults.examFee.loadingFee")}</p>
                     </div>
                 ) : error ? (
-                    <div className="bg-red-50 border border-red-200 text-red-700 rounded-2xl p-6 text-center shadow-xs">
+                    <div className="bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 rounded-2xl p-6 text-center shadow-xs">
                         <span className="text-3xl">⚠️</span>
-                        <h3 className="font-bold text-base mt-2">ত্রুটি ঘটেছে!</h3>
-                        <p className="text-xs text-red-600 mt-1">{error}</p>
+                        <h3 className="font-bold text-base mt-2">{t("examResults.common.errorOccurred")}</h3>
+                        <p className="text-xs text-red-600 dark:text-red-400 mt-1">{error}</p>
                         <button
                             onClick={fetchFeeData}
-                            className="mt-4 bg-red-600 text-white text-xs font-bold px-4 py-2 rounded-xl hover:bg-red-700 transition-colors"
+                            className="mt-4 bg-red-600 text-white text-xs font-bold px-4 py-2 rounded-xl hover:bg-red-700 transition-colors cursor-pointer"
                         >
-                            পুনরায় চেষ্টা করুন
+                            {t("examResults.common.retry")}
                         </button>
                     </div>
                 ) : !feeData ? (
-                    <div className="bg-white rounded-2xl p-12 text-center border border-slate-200 shadow-xs">
+                    <div className="exam-result-card bg-white dark:bg-surface-card rounded-2xl p-12 text-center border border-slate-200 dark:border-border-soft shadow-xs">
                         <span className="text-5xl block mb-4">💳</span>
-                        <h3 className="font-black text-lg text-emerald-950">ফি সংক্রান্ত তথ্য মেলেনি</h3>
-                        <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
-                            উক্ত শিক্ষার্থীর জন্য কোনো ফি নির্ধারণ করা হয়নি বা পেমেন্ট সিস্টেম নিষ্ক্রিয় রয়েছে।
+                        <h3 className="font-black text-lg text-primary-dark dark:text-accent-soft">{t("examResults.examFee.noFeeInfo")}</h3>
+                        <p className="text-xs text-slate-500 dark:text-text-muted mt-1 max-w-md mx-auto">
+                            {t("examResults.examFee.noFeeDesc")}
                         </p>
                     </div>
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                         
                         {/* বাম ও মধ্য পাশ: ফি বিবরণী কার্ড */}
-                        <div className="bg-white rounded-2xl p-6 shadow-sm border border-emerald-900/10 md:col-span-2 space-y-6">
-                            <h2 className="text-lg font-black text-emerald-950 flex items-center gap-2 border-b pb-3">
-                                <span>📄</span> পেমেন্ট রশিদ ও বিল বিবরণী
+                        <div className="exam-result-card bg-white dark:bg-surface-card rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-border-soft md:col-span-2 space-y-6">
+                            <h2 className="text-lg font-black text-primary-dark dark:text-accent-soft flex items-center gap-2 border-b border-slate-200 dark:border-border-soft pb-3">
+                                <span>📄</span> {t("examResults.examFee.receiptTitle")}
                             </h2>
 
                             <div className="space-y-4">
-                                <div className="flex justify-between items-center text-sm py-2 border-b border-slate-100">
-                                    <span className="text-slate-500 font-medium">বিবরণ</span>
-                                    <span className="text-slate-900 font-bold">পরীক্ষার প্রবেশপত্র ফি</span>
+                                <div className="flex justify-between items-center text-sm py-2 border-b border-slate-100 dark:border-border-soft/60">
+                                    <span className="text-slate-500 dark:text-text-muted font-medium">{t("examResults.examFee.description")}</span>
+                                    <span className="text-slate-900 dark:text-text-body font-bold">{t("examResults.examFee.admitCardFee")}</span>
                                 </div>
-                                <div className="flex justify-between items-center text-sm py-2 border-b border-slate-100">
-                                    <span className="text-slate-500 font-medium">শিক্ষাবর্ষ</span>
-                                    <span className="text-slate-950 font-bold font-mono">২০২৬</span>
+                                <div className="flex justify-between items-center text-sm py-2 border-b border-slate-100 dark:border-border-soft/60">
+                                    <span className="text-slate-500 dark:text-text-muted font-medium">{t("examResults.common.sessionYear")}</span>
+                                    <span className="text-slate-950 dark:text-text-body font-bold font-mono">{ld("2026")}</span>
                                 </div>
-                                <div className="flex justify-between items-center text-sm py-2 border-b border-slate-100">
-                                    <span className="text-slate-500 font-medium">নির্ধারিত শেষ তারিখ</span>
-                                    <span className="text-slate-950 font-bold text-rose-600">১০ আগস্ট, ২০২৬</span>
+                                <div className="flex justify-between items-center text-sm py-2 border-b border-slate-100 dark:border-border-soft/60">
+                                    <span className="text-slate-500 dark:text-text-muted font-medium">{t("examResults.examFee.dueDate")}</span>
+                                    <span className="font-bold text-rose-600 dark:text-rose-400">{new Date("2026-08-10").toLocaleDateString(localeCode, { day: "numeric", month: "long", year: "numeric" })}</span>
                                 </div>
-                                <div className="flex justify-between items-center text-sm py-2 border-b border-slate-100">
-                                    <span className="text-slate-500 font-medium">বিল স্ট্যাটাস</span>
+                                <div className="flex justify-between items-center text-sm py-2 border-b border-slate-100 dark:border-border-soft/60">
+                                    <span className="text-slate-500 dark:text-text-muted font-medium">{t("examResults.examFee.billStatus")}</span>
                                     <span>
                                         {feeData.status === "PAID" ? (
-                                            <span className="bg-emerald-100 text-emerald-800 text-xs font-extrabold px-3 py-1 rounded-full border border-emerald-200">
-                                                পরিশোধিত (PAID)
+                                            <span className="bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 text-xs font-extrabold px-3 py-1 rounded-full border border-emerald-200 dark:border-emerald-800">
+                                                {t("examResults.examFee.paid")}
                                             </span>
                                         ) : (
-                                            <span className="bg-amber-100 text-amber-800 text-xs font-extrabold px-3 py-1 rounded-full border border-amber-200">
-                                                বকেয়া (UNPAID)
+                                            <span className="bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 text-xs font-extrabold px-3 py-1 rounded-full border border-amber-200 dark:border-amber-700">
+                                                {t("examResults.examFee.unpaid")}
                                             </span>
                                         )}
                                     </span>
                                 </div>
-                                <div className="flex justify-between items-center text-base py-3 bg-slate-50 px-4 rounded-xl font-black">
-                                    <span className="text-emerald-950">সর্বমোট প্রদেয় পরিমাণ</span>
-                                    <span className="text-emerald-800 font-mono text-lg">৳ {feeData.amount || 1500}</span>
+                                <div className="flex justify-between items-center text-base py-3 bg-surface-tint/60 dark:bg-surface-subtle px-4 rounded-xl font-black border border-border-soft/60">
+                                    <span className="text-primary-dark dark:text-accent-soft">{t("examResults.examFee.totalPayable")}</span>
+                                    <span className="text-primary dark:text-accent-soft font-mono text-lg">৳ {ld(feeData.amount || 1500)}</span>
                                 </div>
                             </div>
                         </div>
 
                         {/* ডান পাশ: পেমেন্ট অ্যাকশন বা কনফার্মেশন */}
-                        <div className="bg-white rounded-2xl p-6 shadow-sm border border-emerald-900/10 flex flex-col justify-center">
+                        <div className="exam-result-card bg-white dark:bg-surface-card rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-border-soft flex flex-col justify-center">
                             {feeData.status === "PAID" ? (
                                 <div className="text-center space-y-4 animate-scaleUp">
-                                    <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto text-3xl shadow-inner border border-emerald-200">
+                                    <div className="w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center mx-auto text-3xl shadow-inner border border-emerald-200 dark:border-emerald-800">
                                         ✓
                                     </div>
                                     <div>
-                                        <h3 className="font-black text-emerald-950 text-base">পেমেন্ট সম্পন্ন হয়েছে!</h3>
-                                        <p className="text-[11px] text-slate-500 mt-1">
-                                            আপনার ট্রানজেকশন তথ্য নিচে সংরক্ষিত আছে
+                                        <h3 className="font-black text-primary-dark dark:text-accent-soft text-base">{t("examResults.examFee.paymentSuccess")}</h3>
+                                        <p className="text-[11px] text-slate-500 dark:text-text-muted mt-1">
+                                            {t("examResults.examFee.transactionSaved")}
                                         </p>
                                     </div>
-                                    <div className="bg-emerald-50/70 border border-emerald-100 p-4 rounded-xl text-left space-y-2.5">
+                                    <div className="bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-800 p-4 rounded-xl text-start space-y-2.5">
                                         <div>
-                                            <span className="block text-[9px] uppercase font-bold text-emerald-700/80">পেমেন্ট মাধ্যম</span>
-                                            <span className="text-xs font-extrabold text-emerald-900">{feeData.paymentMethod || "bKash"}</span>
+                                            <span className="block text-[9px] uppercase font-bold text-emerald-700/80 dark:text-emerald-400">{t("examResults.examFee.paymentMethod")}</span>
+                                            <span className="text-xs font-extrabold text-emerald-900 dark:text-emerald-200">{feeData.paymentMethod || "bKash"}</span>
                                         </div>
                                         <div>
-                                            <span className="block text-[9px] uppercase font-bold text-emerald-700/80">ট্রানজেকশন আইডি</span>
-                                            <span className="text-xs font-mono font-bold text-slate-900 tracking-wider bg-white px-2 py-0.5 rounded border">
+                                            <span className="block text-[9px] uppercase font-bold text-emerald-700/80 dark:text-emerald-400">{t("examResults.examFee.transactionId")}</span>
+                                            <span className="text-xs font-mono font-bold text-slate-900 dark:text-text-body tracking-wider bg-white dark:bg-surface-subtle px-2 py-0.5 rounded border border-slate-200 dark:border-border-soft">
                                                 {feeData.transactionId || "TXN000000"}
                                             </span>
                                         </div>
                                         {feeData.paidAt && (
                                             <div>
-                                                <span className="block text-[9px] uppercase font-bold text-emerald-700/80">তারিখ ও সময়</span>
-                                                <span className="text-[11px] text-slate-700 font-medium">
-                                                    {new Date(feeData.paidAt).toLocaleString("bn-BD")}
+                                                <span className="block text-[9px] uppercase font-bold text-emerald-700/80 dark:text-emerald-400">{t("examResults.examFee.dateTime")}</span>
+                                                <span className="text-[11px] text-slate-700 dark:text-text-muted font-medium">
+                                                    {new Date(feeData.paidAt).toLocaleString(localeCode)}
                                                 </span>
                                             </div>
                                         )}
                                     </div>
-                                    <div className="pt-2 text-xs font-bold text-emerald-800">
-                                        প্রবেশপত্র ডাউনলোডের জন্য প্রস্তুত।
+                                    <div className="pt-2 text-xs font-bold text-emerald-800 dark:text-emerald-400">
+                                        {t("examResults.examFee.admitReady")}
                                     </div>
                                 </div>
                             ) : (
                                 <div className="space-y-6">
                                     <div>
-                                        <h3 className="font-black text-emerald-950 text-sm">ফি পেমেন্ট করুন</h3>
-                                        <p className="text-[11px] text-slate-500 mt-1">
-                                            নিচের যেকোনো একটি নির্ভরযোগ্য ও দ্রুত পেমেন্ট গেটওয়ে বেছে নিন
+                                        <h3 className="font-black text-primary-dark dark:text-accent-soft text-sm">{t("examResults.examFee.payFeeTitle")}</h3>
+                                        <p className="text-[11px] text-slate-500 dark:text-text-muted mt-1">
+                                            {t("examResults.examFee.chooseGateway")}
                                         </p>
                                     </div>
 
                                     {paying ? (
                                         <div className="text-center py-8">
-                                            <div className="animate-spin rounded-full h-8 w-8 border-4 border-emerald-800 border-t-transparent mx-auto mb-3"></div>
-                                            <p className="text-xs font-bold text-slate-600">পেমেন্ট সম্পন্ন হচ্ছে...</p>
+                                            <div className="animate-spin rounded-full h-8 w-8 border-4 border-primary dark:border-accent border-t-transparent mx-auto mb-3"></div>
+                                            <p className="text-xs font-bold text-slate-600 dark:text-text-muted">{t("examResults.examFee.processingPayment")}</p>
                                         </div>
                                     ) : (
                                         <div className="space-y-3">
@@ -296,41 +302,41 @@ export default function ExamFeePage() {
                                             {/* bKash পেমেন্ট বোতাম */}
                                             <button
                                                 onClick={() => handlePayment("bKash")}
-                                                className="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-pink-200 bg-pink-50 hover:bg-pink-100/60 hover:-translate-y-0.5 text-pink-700 transition-all font-extrabold text-xs"
+                                                className="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-pink-200 dark:border-pink-800 bg-pink-50 dark:bg-pink-950/40 hover:bg-pink-100/60 dark:hover:bg-pink-950/60 hover:-translate-y-0.5 text-pink-700 dark:text-pink-300 transition-all font-extrabold text-xs cursor-pointer"
                                             >
                                                 <span className="flex items-center gap-2">
-                                                    <span className="text-lg">📱</span> বিকাশ (bKash)
+                                                    <span className="text-lg">📱</span> {t("examResults.examFee.bkash")}
                                                 </span>
-                                                <span>৳ {feeData.amount || 1500}</span>
+                                                <span>৳ {ld(feeData.amount || 1500)}</span>
                                             </button>
 
                                             {/* Nagad পেমেন্ট বোতাম */}
                                             <button
                                                 onClick={() => handlePayment("Nagad")}
-                                                className="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-orange-200 bg-orange-50 hover:bg-orange-100/60 hover:-translate-y-0.5 text-orange-700 transition-all font-extrabold text-xs"
+                                                className="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-orange-200 dark:border-orange-800 bg-orange-50 dark:bg-orange-950/40 hover:bg-orange-100/60 dark:hover:bg-orange-950/60 hover:-translate-y-0.5 text-orange-700 dark:text-orange-300 transition-all font-extrabold text-xs cursor-pointer"
                                             >
                                                 <span className="flex items-center gap-2">
-                                                    <span className="text-lg">📱</span> নগদ (Nagad)
+                                                    <span className="text-lg">📱</span> {t("examResults.examFee.nagad")}
                                                 </span>
-                                                <span>৳ {feeData.amount || 1500}</span>
+                                                <span>৳ {ld(feeData.amount || 1500)}</span>
                                             </button>
 
                                             {/* Bank পেমেন্ট বোতাম */}
                                             <button
                                                 onClick={() => handlePayment("Bank")}
-                                                className="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-sky-200 bg-sky-50 hover:bg-sky-100/60 hover:-translate-y-0.5 text-sky-700 transition-all font-extrabold text-xs"
+                                                className="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-sky-200 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-100/60 dark:hover:bg-sky-950/60 hover:-translate-y-0.5 text-sky-700 dark:text-sky-300 transition-all font-extrabold text-xs cursor-pointer"
                                             >
                                                 <span className="flex items-center gap-2">
-                                                    <span className="text-lg">🏛️</span> ব্যাংক (Bank Transfer)
+                                                    <span className="text-lg">🏛️</span> {t("examResults.examFee.bank")}
                                                 </span>
-                                                <span>৳ {feeData.amount || 1500}</span>
+                                                <span>৳ {ld(feeData.amount || 1500)}</span>
                                             </button>
 
                                         </div>
                                     )}
                                     
-                                    <div className="text-[10px] text-slate-400 text-center leading-relaxed">
-                                        * পেমেন্ট সম্পন্ন করার পর সিস্টেম স্বয়ংক্রিয়ভাবে প্রবেশপত্র উন্মুক্ত করে দিবে।
+                                    <div className="text-[10px] text-slate-400 dark:text-text-muted text-center leading-relaxed">
+                                        * {t("examResults.examFee.autoUnlockNote")}
                                     </div>
                                 </div>
                             )}

@@ -18,16 +18,30 @@ import { authClient } from "@/lib/auth-client";
 import { formatSubjectName } from "@/lib/subjectFormatter";
 import { sortSubjectsByClassOrder } from "@/lib/subjectConfig";
 import {
+  MODEL_TEST_FULL_MARKS,
+  calculateModelTestEarnedMark,
+  formatCleanDecimal,
+  formatOrdinalRank,
   getCTMarkState,
   getModelTestMarkState,
   getSemesterMarkState,
   getTermDataForKey,
+  hasAnySemesterAbsence,
   isAbsentToken,
   isModelTestOnlyRecord,
   isSpokenEnglishSubject,
+  localizeClassName,
+  localizeExamName,
+  localizeGradeRemark,
+  localizeStatusCode,
   shouldExcludeSpokenEnglishForTerm,
 } from "@/lib/resultCalculations";
-import { toBengaliDigits, toEnglishDigits } from "@/lib/studentUtils";
+import {
+  toBengaliDigits,
+  toEnglishDigits,
+  toLocalizedDigits,
+} from "@/lib/studentUtils";
+import { useLanguage } from "@/context/LanguageContext";
 import PrintInstitutionalHeader from "@/components/shared/print/PrintInstitutionalHeader";
 import PrintSignatures from "@/components/shared/print/PrintSignatures";
 import PrintSocialFooter from "@/components/shared/print/PrintSocialFooter";
@@ -633,6 +647,7 @@ export const calculateCTSummary = (resultsList = [], currentExamType) => {
       status: "অনুপস্থিত",
       remark: "অনুপস্থিত",
       isAbsentAll: true,
+      isPartialAbsent: false,
       numericTotalObtained: 0,
     };
   }
@@ -686,6 +701,7 @@ export const calculateCTSummary = (resultsList = [], currentExamType) => {
     status,
     remark,
     isAbsentAll: false,
+    isPartialAbsent,
     numericTotalObtained: totalObtained,
   };
 };
@@ -694,15 +710,13 @@ export const calculateCTSummary = (resultsList = [], currentExamType) => {
 // মডেল টেস্ট সম্পূর্ণ স্বতন্ত্র — এটি সাময়িক, সিটি বা বার্ষিক ফলাফলে কখনো যুক্ত হয় না
 export const getModelTestSubjectData = (item) => {
   const mtState = getModelTestMarkState(item?.modelTest);
-  const fullMark =
-    typeof item?.modelTestFullMark === "number" && item.modelTestFullMark > 0
-      ? item.modelTestFullMark
-      : 100;
+  const fullMark = MODEL_TEST_FULL_MARKS;
 
   if (mtState.status === "absent") {
     return {
       obtained: "অনুঃ",
       numericMark: 0,
+      earnedMark: null,
       fullMark,
       isAbsent: true,
       grade: "অনুঃ",
@@ -715,6 +729,7 @@ export const getModelTestSubjectData = (item) => {
     return {
       obtained: "-",
       numericMark: 0,
+      earnedMark: null,
       fullMark,
       isAbsent: false,
       grade: "-",
@@ -724,6 +739,7 @@ export const getModelTestSubjectData = (item) => {
   }
 
   const num = mtState.mark;
+  const earnedMark = calculateModelTestEarnedMark(num);
   const ratio = fullMark > 0 ? num / fullMark : 0;
   let grade = "C";
   let remark = "উত্তীর্ণ (C)";
@@ -751,6 +767,7 @@ export const getModelTestSubjectData = (item) => {
   return {
     obtained: num,
     numericMark: num,
+    earnedMark,
     fullMark,
     isAbsent: false,
     grade,
@@ -770,13 +787,16 @@ export const calculateModelTestSummary = (resultsList = []) => {
     return {
       totalFullMarks: "০",
       totalObtained: "০",
+      totalEarnedMarks: "০",
       percentage: "০.০০%",
       average: "০.০০",
       grade: "-",
       status: "অনুপস্থিত",
       remark: "-",
       isAbsentAll: true,
+      isPartialAbsent: false,
       numericTotalObtained: 0,
+      numericTotalEarned: 0,
     };
   }
 
@@ -810,16 +830,20 @@ export const calculateModelTestSummary = (resultsList = []) => {
     return {
       totalFullMarks: toBengaliDigits(totalFull),
       totalObtained: "অনুঃ",
+      totalEarnedMarks: "-",
       percentage: "০.০০%",
       average: "-",
       grade: "অনুঃ",
       status: "অনুপস্থিত",
       remark: "অনুপস্থিত",
       isAbsentAll: true,
+      isPartialAbsent: false,
       numericTotalObtained: 0,
+      numericTotalEarned: 0,
     };
   }
 
+  const totalEarned = calculateModelTestEarnedMark(totalObtained) ?? 0;
   const avgMarks =
     validCount > 0 ? (totalObtained / validCount).toFixed(2) : "0.00";
   const pct =
@@ -862,18 +886,23 @@ export const calculateModelTestSummary = (resultsList = []) => {
 
   return {
     totalFullMarks: toBengaliDigits(totalFull),
-    totalObtained: toBengaliDigits(totalObtained),
+    totalObtained: toBengaliDigits(formatCleanDecimal(totalObtained)),
+    totalEarnedMarks: toBengaliDigits(formatCleanDecimal(totalEarned)),
     percentage: toBengaliDigits(pct) + "%",
     average: toBengaliDigits(avgMarks),
     grade,
     status,
     remark,
     isAbsentAll: false,
+    isPartialAbsent,
     numericTotalObtained: totalObtained,
+    numericTotalEarned: totalEarned,
   };
 };
 
 function ResultSheetGeneratorContent({ initialSyllabus = null }) {
+  const { t, language, dir } = useLanguage();
+  const ld = (v) => toLocalizedDigits(v, language);
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -1120,8 +1149,8 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
               setStudents([]);
               setSelectedIds([]);
               setResultSheets([]);
-              setError("এই শ্রেণীতে কোনো শিক্ষার্থী পাওয়া যায়নি।");
-              setResultsError("কোনো ফলাফল পাওয়া যায়নি (No result found)।");
+              setError(t("examResults.results.noStudentInClass"));
+              setResultsError(t("examResults.results.noResultFound"));
               return;
             }
           }
@@ -1129,9 +1158,9 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
           setStudents([]);
           setSelectedIds([]);
           setResultSheets([]);
-          setError(result.message || "শিক্ষার্থীদের তথ্য লোড করা যায়নি।");
+          setError(result.message || t("examResults.results.studentsLoadError"));
           setResultsError(
-            result.message || "কোনো ফলাফল পাওয়া যায়নি (No result found)।",
+            result.message || t("examResults.results.noResultFound"),
           );
           return;
         }
@@ -1162,10 +1191,10 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
               unpublishedMsg =
                 data.message ||
                 (mode === "modelTest"
-                  ? "এই শিক্ষাবর্ষের মডেল টেস্ট ফলাফল এখনো প্রকাশিত হয়নি।"
+                  ? t("examResults.results.unpublishedModelTest")
                   : mode === "ct"
-                    ? "এই পরীক্ষার সিটি (Class Test) ফলাফল এখনো প্রকাশিত হয়নি।"
-                    : "এই শিক্ষাবর্ষের ফলাফল এখনো প্রকাশিত হয়নি।");
+                    ? t("examResults.results.unpublishedCT")
+                    : t("examResults.results.unpublishedSemester"));
             }
           }
 
@@ -1223,7 +1252,7 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
 
         if (uniqueFinalResults.length === 0) {
           setResultsError(
-            unpublishedMsg || "কোনো ফলাফল পাওয়া যায়নি (No result found)।",
+            unpublishedMsg || t("examResults.results.noResultFound"),
           );
         }
 
@@ -1274,8 +1303,8 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
         setStudents([]);
         setSelectedIds([]);
         setResultSheets([]);
-        setError("সার্ভারের সাথে সংযোগ স্থাপন করা সম্ভব হয়নি।");
-        setResultsError("রেজাল্ট লোড করতে সমস্যা হয়েছে।");
+        setError(t("examResults.common.serverConnectionError"));
+        setResultsError(t("examResults.results.resultLoadError"));
       } finally {
         if (currentReqId === requestIdRef.current) {
           setLoading(false);
@@ -1283,7 +1312,7 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
         }
       }
     },
-    [pathname, router, searchParams],
+    [pathname, router, searchParams, t],
   );
 
   // সরাসরি শেয়ারেবল URL (/results?tab=ct বা /results?tab=ct&roll=...&exam=...&year=...) থেকে ভিজিট করলে ট্যাব সিঙ্ক ও স্বয়ংক্রিয়ভাবে ফলাফল লোড করা
@@ -1352,9 +1381,7 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
     e.preventDefault();
     const trimmed = searchInput.trim();
     if (!trimmed && (!selectedClass || selectedClass === "all")) {
-      setError(
-        "অনুগ্রহ করে শিক্ষার্থীর আইডি লিখুন অথবা একটি শ্রেণী নির্বাচন করুন।",
-      );
+      setError(t("examResults.results.enterIdOrClassError"));
       setResultSheets([]);
       setSelectedIds([]);
       setResultsError(null);
@@ -1487,13 +1514,13 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
       }
 
       setCopiedLink(true);
-      toast.success("ফলাফলের লিংক কপি করা হয়েছে! (Copied!)");
+      toast.success(t("examResults.common.linkCopiedToast"));
       setTimeout(() => {
         setCopiedLink(false);
       }, 2500);
     } catch (err) {
       console.error("Failed to copy result link:", err);
-      toast.error("লিংক কপি করা সম্ভব হয়নি।");
+      toast.error(t("examResults.common.linkCopyFailedToast"));
     }
   };
 
@@ -1514,7 +1541,8 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
         summary.status === "উত্তীর্ণ" &&
         summary.grade !== "F" &&
         summary.grade !== "অনুঃ" &&
-        summary.grade !== "অসম্পূর্ণ";
+        summary.grade !== "অসম্পূর্ণ" &&
+        !hasAnySemesterAbsence(resultsList, activeExamType);
 
       const totalMarks =
         resultsList.reduce((sum, item) => {
@@ -1635,7 +1663,12 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
           10,
         ) || 999999;
 
-      if (!summary.isAbsentAll && summary.numericTotalObtained > 0 && sid) {
+      if (
+        !summary.isAbsentAll &&
+        !summary.isPartialAbsent &&
+        summary.numericTotalObtained > 0 &&
+        sid
+      ) {
         ranked.push({
           studentId: sid,
           totalMarks: summary.numericTotalObtained,
@@ -1678,10 +1711,10 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
   };
 
   return (
-    <div className="w-full max-w-[1280px] mx-auto px-2.5 sm:px-4 pt-0 pb-2 sm:pb-3 print:p-0 print:max-w-none text-text-body">
+    <div dir={dir} className="w-full max-w-[1280px] mx-auto px-2.5 sm:px-4 pt-0 pb-2 sm:pb-3 print:p-0 print:max-w-none text-text-body">
       {/* ----------------- ১. স্মার্ট কন্ট্রোল প্যানেল (প্রিন্টে হাইড থাকবে) ----------------- */}
       <div className="print:hidden mb-4 sm:mb-5 font-sans">
-        <div className="bg-white rounded-3xl border border-border-soft/80 shadow-lg shadow-primary/5 text-text-body relative overflow-hidden">
+        <div className="exam-result-card bg-white dark:bg-surface-card rounded-3xl border border-border-soft/80 dark:border-border-soft shadow-lg shadow-primary/5 text-text-body relative overflow-hidden transition-colors">
           {/* টপ অ্যাকসেন্ট বার ও ব্যাকগ্রাউন্ড গ্লো */}
           <div className="h-1.5 w-full bg-gradient-to-r from-primary via-accent to-border-soft" />
           <div className="absolute -top-24 -right-24 w-72 h-72 bg-accent/10 rounded-full blur-3xl pointer-events-none" />
@@ -1689,80 +1722,80 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
 
           <div className="p-3 sm:p-4 relative z-10">
             {/* হেডার ও রেজাল্ট মোড সুইচার এক লাইনে */}
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 mb-4 border-b border-surface-tint">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 mb-4 border-b border-surface-tint dark:border-border-soft/60">
               <div>
-                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-primary bg-surface-tint border border-border-soft px-3 py-1 rounded-full mb-1.5">
+                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-primary dark:text-accent-soft bg-surface-tint dark:bg-surface-subtle border border-border-soft px-3 py-1 rounded-full mb-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
-                  <span>রেজাল্ট ম্যানেজমেন্ট প্যানেল</span>
+                  <span>{t("examResults.results.panelBadge")}</span>
                 </div>
-                <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-primary">
-                  রেজাল্ট শিট জেনারেটর
+                <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-primary dark:text-accent-soft">
+                  {t("examResults.results.generatorTitle")}
                 </h1>
-                <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                  শিক্ষার্থীর আইডি, শিক্ষাবর্ষ ও পরীক্ষা নির্বাচন করে তাৎক্ষণিক মার্কসীট তৈরি ও প্রিন্ট করুন
+                <p className="text-xs sm:text-sm text-slate-500 dark:text-text-muted mt-0.5">
+                  {t("examResults.results.generatorSubtitle")}
                 </p>
               </div>
 
               {/* ১. ফলাফলের ধরন (Segmented Pill Switcher + Copy Link) */}
               <div className="flex flex-col sm:items-end gap-1.5">
-                <span className="text-[11px] font-bold text-primary/80 uppercase tracking-wider">
-                  ফলাফলের ধরন
+                <span className="text-[11px] font-bold text-primary/80 dark:text-accent-soft uppercase tracking-wider">
+                  {t("examResults.results.resultType")}
                 </span>
                 <div className="flex flex-wrap items-center gap-2">
-                  <div className="inline-flex p-1 bg-surface-tint/80 rounded-2xl border border-border-soft shadow-inner">
+                  <div className="inline-flex p-1 bg-surface-tint/80 dark:bg-surface-subtle rounded-2xl border border-border-soft shadow-inner">
                     <button
                       type="button"
                       onClick={() => handleSwitchMode("term")}
                       className={`px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all duration-200 flex items-center gap-1.5 cursor-pointer ${resultMode === "term"
                         ? "bg-primary text-white shadow-md shadow-primary/20"
-                        : "text-primary hover:bg-white/70"
+                        : "text-primary dark:text-text-body hover:bg-white/70 dark:hover:bg-surface-card"
                         }`}
                     >
                       <span>📑</span>
-                      <span>সাময়িক পরীক্ষা</span>
+                      <span>{t("examResults.common.semesterExam")}</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => handleSwitchMode("ct")}
                       className={`px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all duration-200 flex items-center gap-1.5 cursor-pointer ${resultMode === "ct"
                         ? "bg-accent text-white shadow-md shadow-accent/25"
-                        : "text-primary hover:bg-white/70"
+                        : "text-primary dark:text-text-body hover:bg-white/70 dark:hover:bg-surface-card"
                         }`}
                     >
                       <span>📝</span>
-                      <span>ক্লাস টেস্ট (CT)</span>
+                      <span>{t("examResults.common.classTestFull")}</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => handleSwitchMode("modelTest")}
                       className={`px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all duration-200 flex items-center gap-1.5 cursor-pointer ${resultMode === "modelTest"
-                        ? "bg-indigo-600 text-white shadow-md shadow-indigo-500/25"
-                        : "text-primary hover:bg-white/70"
+                        ? "bg-mt-primary text-mt-badge-text shadow-md"
+                        : "text-primary dark:text-text-body hover:bg-white/70 dark:hover:bg-surface-card"
                         }`}
                     >
                       <span>📋</span>
-                      <span>মডেল টেস্ট</span>
+                      <span>{t("examResults.common.modelTest")}</span>
                     </button>
                   </div>
                   <button
                     type="button"
                     onClick={handleCopyShareLink}
-                    aria-label="Copy current tab shareable link"
-                    title="শেয়ারেবল লিংক কপি করুন"
+                    aria-label={t("examResults.common.copyLinkTitle")}
+                    title={t("examResults.common.copyLinkTitle")}
                     className={`px-3 py-2 rounded-xl text-xs font-bold border transition-all duration-200 flex items-center gap-1.5 cursor-pointer ${copiedLink
                       ? "bg-emerald-600 text-white border-emerald-500 shadow-sm"
-                      : "bg-surface-tint/60 hover:bg-surface-tint text-primary border-border-soft"
+                      : "bg-surface-tint/60 dark:bg-surface-subtle hover:bg-surface-tint dark:hover:bg-surface-card text-primary dark:text-accent-soft border-border-soft"
                       }`}
                   >
                     {copiedLink ? (
                       <>
                         <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-                        <span>কপি হয়েছে!</span>
+                        <span>{t("examResults.common.copied")}</span>
                       </>
                     ) : (
                       <>
                         <Share2 className="w-3.5 h-3.5 stroke-[2.2]" />
-                        <span>লিংক কপি</span>
+                        <span>{t("examResults.common.copyLink")}</span>
                       </>
                     )}
                   </button>
@@ -1772,8 +1805,8 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
 
             {/* এরর নোটিফিকেশন */}
             {error && (
-              <div className="mb-4 p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl text-sm font-medium flex items-center gap-3">
-                <span className="w-8 h-8 rounded-xl bg-rose-100 flex items-center justify-center text-base shrink-0">
+              <div className="mb-4 p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 rounded-2xl text-sm font-medium flex items-center gap-3">
+                <span className="w-8 h-8 rounded-xl bg-rose-100 dark:bg-rose-900/60 flex items-center justify-center text-base shrink-0">
                   ⚠️
                 </span>
                 <span>{error}</span>
@@ -1785,26 +1818,26 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
                 {/* শিক্ষার্থী আইডি (৪ কলাম) */}
                 <div className="lg:col-span-4">
-                  <label className="flex items-center justify-between text-xs font-extrabold text-primary mb-1.5 px-1">
-                    <span>শিক্ষার্থীর আইডি</span>
-                    <span className="text-[10px] font-semibold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-md">
-                      আবশ্যক
+                  <label className="flex items-center justify-between text-xs font-extrabold text-primary dark:text-accent-soft mb-1.5 px-1">
+                    <span>{t("examResults.common.studentId")}</span>
+                    <span className="text-[10px] font-semibold text-slate-400 dark:text-text-muted bg-slate-100 dark:bg-surface-subtle px-2 py-0.5 rounded-md">
+                      {t("examResults.common.required")}
                     </span>
                   </label>
                   <div className="relative flex items-center">
                     <input
                       type="text"
-                      placeholder="যেমন: 04348"
+                      placeholder={t("examResults.results.idPlaceholder")}
                       value={searchInput}
                       onChange={(e) => setSearchInput(e.target.value)}
-                      className="w-full bg-surface-tint/25 hover:bg-surface-tint/40 focus:bg-white text-text-body placeholder-slate-400 border border-border-soft rounded-2xl py-3 pl-4 pr-9 text-sm font-medium focus:outline-none focus:border-accent focus:ring-4 focus:ring-accent/15 transition-all"
+                      className="exam-result-input w-full bg-surface-tint/25 dark:bg-surface-subtle hover:bg-surface-tint/40 focus:bg-white dark:focus:bg-surface-dark text-text-body placeholder-slate-400 dark:placeholder-text-muted border border-border-soft rounded-2xl py-3 ps-4 pe-9 text-sm font-medium focus:outline-none focus:border-accent focus:ring-4 focus:ring-accent/15 transition-all"
                     />
                     {searchInput && (
                       <button
                         type="button"
                         onClick={() => setSearchInput("")}
-                        title="মুছুন"
-                        className="absolute right-3 text-slate-400 hover:text-rose-500 text-xs font-bold p-1 cursor-pointer"
+                        title={t("examResults.common.clear")}
+                        className="absolute end-3 text-slate-400 hover:text-rose-500 text-xs font-bold p-1 cursor-pointer"
                       >
                         ✕
                       </button>
@@ -1814,21 +1847,21 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
 
                 {/* শিক্ষাবর্ষ (৩ কলাম) */}
                 <div className="lg:col-span-3">
-                  <label className="block text-xs font-extrabold text-primary mb-1.5 px-1">
-                    শিক্ষাবর্ষ
+                  <label className="block text-xs font-extrabold text-primary dark:text-accent-soft mb-1.5 px-1">
+                    {t("examResults.common.sessionYear")}
                   </label>
                   <select
                     value={targetYear}
                     onChange={(e) => setTargetYear(e.target.value)}
-                    className="w-full bg-surface-tint/25 hover:bg-surface-tint/40 focus:bg-white text-text-body border border-border-soft rounded-2xl py-3 px-3.5 text-sm font-semibold focus:outline-none focus:border-accent focus:ring-4 focus:ring-accent/15 transition-all cursor-pointer"
+                    className="exam-result-input w-full bg-surface-tint/25 dark:bg-surface-subtle hover:bg-surface-tint/40 focus:bg-white dark:focus:bg-surface-dark text-text-body border border-border-soft rounded-2xl py-3 px-3.5 text-sm font-semibold focus:outline-none focus:border-accent focus:ring-4 focus:ring-accent/15 transition-all cursor-pointer"
                   >
                     {sessionYears.map((year) => (
                       <option
                         key={year}
                         value={year}
-                        className="bg-white text-text-body"
+                        className="bg-white dark:bg-surface-card text-text-body"
                       >
-                        {year}
+                        {ld(year)}
                       </option>
                     ))}
                   </select>
@@ -1836,36 +1869,36 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
 
                 {/* পরীক্ষার নাম (৩ কলাম) */}
                 <div className="lg:col-span-3">
-                  <label className="block text-xs font-extrabold text-primary mb-1.5 px-1">
-                    পরীক্ষার নাম
+                  <label className="block text-xs font-extrabold text-primary dark:text-accent-soft mb-1.5 px-1">
+                    {t("examResults.common.examName")}
                   </label>
                   {resultMode === "modelTest" ? (
-                    <div className="w-full bg-indigo-50/70 text-indigo-900 border border-indigo-200 rounded-2xl py-3 px-3.5 text-sm font-bold">
-                      মডেল টেস্ট (স্বতন্ত্র)
+                    <div className="w-full bg-mt-surface text-mt-primary dark:text-amber-200 border border-mt-border-soft rounded-2xl py-3 px-3.5 text-sm font-bold">
+                      {t("examResults.common.modelTestStandalone")}
                     </div>
                   ) : (
                     <select
                       value={examType}
                       onChange={(e) => setExamType(e.target.value)}
-                      className="w-full bg-surface-tint/25 hover:bg-surface-tint/40 focus:bg-white text-text-body border border-border-soft rounded-2xl py-3 px-3.5 text-sm font-semibold focus:outline-none focus:border-accent focus:ring-4 focus:ring-accent/15 transition-all cursor-pointer"
+                      className="exam-result-input w-full bg-surface-tint/25 dark:bg-surface-subtle hover:bg-surface-tint/40 focus:bg-white dark:focus:bg-surface-dark text-text-body border border-border-soft rounded-2xl py-3 px-3.5 text-sm font-semibold focus:outline-none focus:border-accent focus:ring-4 focus:ring-accent/15 transition-all cursor-pointer"
                     >
                       <option
                         value="১ম সাময়িক পরীক্ষা"
-                        className="bg-white text-text-body"
+                        className="bg-white dark:bg-surface-card text-text-body"
                       >
-                        ১ম সাময়িক পরীক্ষা
+                        {t("examResults.common.firstTerm")}
                       </option>
                       <option
                         value="২য় সাময়িক পরীক্ষা"
-                        className="bg-white text-text-body"
+                        className="bg-white dark:bg-surface-card text-text-body"
                       >
-                        ২য় সাময়িক পরীক্ষা
+                        {t("examResults.common.secondTerm")}
                       </option>
                       <option
                         value="বার্ষিক পরীক্ষা"
-                        className="bg-white text-text-body"
+                        className="bg-white dark:bg-surface-card text-text-body"
                       >
-                        ৩য় সাময়িক পরীক্ষা
+                        {t("examResults.common.thirdTerm")}
                       </option>
                     </select>
                   )}
@@ -1878,7 +1911,7 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
                     className="btn-primary w-full py-3 px-6 rounded-2xl text-sm font-extrabold bg-gradient-to-r from-primary to-accent hover:from-primary hover:to-primary text-white shadow-md shadow-accent/25 flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer"
                   >
                     <Search className="w-4 h-4 stroke-[2.5]" />
-                    <span>খুঁজুন</span>
+                    <span>{t("examResults.common.search")}</span>
                   </button>
                 </div>
               </div>
@@ -1889,34 +1922,34 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
 
       {/* ----------------- ২. লোডিং, এরর ও রেজাল্ট শিট প্রিভিউ ----------------- */}
       {loadingResults || loading ? (
-        <div className="print:hidden w-full max-w-[210mm] mx-auto bg-white rounded-3xl p-3 sm:p-4 border border-border-soft/70 shadow-sm space-y-4 animate-pulse">
-          <div className="flex items-center justify-between border-b border-surface-tint pb-4">
-            <div className="w-16 h-16 rounded-2xl bg-surface-tint" />
+        <div className="print:hidden exam-result-card w-full max-w-[210mm] mx-auto bg-white dark:bg-surface-card rounded-3xl p-3 sm:p-4 border border-border-soft/70 shadow-sm space-y-4 animate-pulse">
+          <div className="flex items-center justify-between border-b border-surface-tint dark:border-border-soft pb-4">
+            <div className="w-16 h-16 rounded-2xl bg-surface-tint dark:bg-surface-subtle" />
             <div className="space-y-2 flex-1 max-w-xs mx-auto text-center">
-              <div className="h-5 bg-surface-tint rounded-full w-32 mx-auto" />
-              <div className="h-3.5 bg-slate-100 rounded-full w-48 mx-auto" />
+              <div className="h-5 bg-surface-tint dark:bg-surface-subtle rounded-full w-32 mx-auto" />
+              <div className="h-3.5 bg-slate-100 dark:bg-surface-subtle rounded-full w-48 mx-auto" />
             </div>
-            <div className="w-24 h-16 rounded-xl bg-surface-tint" />
+            <div className="w-24 h-16 rounded-xl bg-surface-tint dark:bg-surface-subtle" />
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <div className="h-4 bg-slate-100 rounded-lg" />
-            <div className="h-4 bg-slate-100 rounded-lg" />
-            <div className="h-4 bg-slate-100 rounded-lg" />
-            <div className="h-4 bg-slate-100 rounded-lg" />
+            <div className="h-4 bg-slate-100 dark:bg-surface-subtle rounded-lg" />
+            <div className="h-4 bg-slate-100 dark:bg-surface-subtle rounded-lg" />
+            <div className="h-4 bg-slate-100 dark:bg-surface-subtle rounded-lg" />
+            <div className="h-4 bg-slate-100 dark:bg-surface-subtle rounded-lg" />
           </div>
           <div className="space-y-2 pt-2">
-            <div className="h-9 bg-surface-tint/70 rounded-xl w-full" />
-            <div className="h-8 bg-slate-50 rounded-lg w-full" />
-            <div className="h-8 bg-slate-50 rounded-lg w-full" />
-            <div className="h-8 bg-slate-50 rounded-lg w-full" />
+            <div className="h-9 bg-surface-tint/70 dark:bg-surface-subtle rounded-xl w-full" />
+            <div className="h-8 bg-slate-50 dark:bg-surface-subtle/70 rounded-lg w-full" />
+            <div className="h-8 bg-slate-50 dark:bg-surface-subtle/70 rounded-lg w-full" />
+            <div className="h-8 bg-slate-50 dark:bg-surface-subtle/70 rounded-lg w-full" />
           </div>
-          <p className="text-center text-xs font-bold text-primary pt-2">
-            রেজাল্ট শিট প্রস্তুত হচ্ছে, অনুগ্রহ করে অপেক্ষা করুন...
+          <p className="text-center text-xs font-bold text-primary dark:text-accent-soft pt-2">
+            {t("examResults.results.preparingSheet")}
           </p>
         </div>
       ) : resultsError ? (
-        <div className="print:hidden text-center py-6 bg-white rounded-3xl p-3 sm:p-4 max-w-xl mx-auto shadow-sm border border-rose-200 text-rose-700 font-bold text-sm sm:text-base flex flex-col items-center gap-3">
-          <span className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-center text-2xl">
+        <div className="print:hidden exam-result-card text-center py-6 bg-white dark:bg-surface-card rounded-3xl p-3 sm:p-4 max-w-xl mx-auto shadow-sm border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 font-bold text-sm sm:text-base flex flex-col items-center gap-3">
+          <span className="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 flex items-center justify-center text-2xl">
             ⚠️
           </span>
           <span>{resultsError}</span>
@@ -1924,50 +1957,50 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
       ) : resultSheets.length > 0 ? (
         <>
           {/* স্মার্ট অ্যাকশন বার (শেয়ার / লিংক কপি ও প্রিন্ট) */}
-          <div className="print:hidden w-full max-w-[210mm] mx-auto mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gradient-to-r from-primary-dark via-surface-dark-elevated to-surface-dark px-3.5 sm:px-4 py-3 rounded-2xl border border-emerald-600/30 shadow-lg text-emerald-50">
+          <div className="print:hidden w-full max-w-[210mm] mx-auto mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gradient-to-r from-primary-dark via-surface-dark-elevated to-surface-dark px-3.5 sm:px-4 py-3 rounded-2xl border border-border-soft/40 shadow-lg text-slate-50">
             <div className="flex items-center justify-between sm:justify-start gap-2.5 flex-wrap">
-              {/* শিট মোড টগল (টার্ম বনাম সিটি) */}
-              <div className="inline-flex p-1 bg-surface-dark-elevated rounded-xl border border-emerald-700/60 gap-1">
+              {/* শিট মোড টগল (টার্ম বনাম সিটি ও মডেল টেস্ট) */}
+              <div className="inline-flex p-1 bg-surface-dark-elevated rounded-xl border border-border-soft/40 gap-1">
                 <button
                   type="button"
                   onClick={() => handleSwitchMode("term")}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all duration-200 flex items-center gap-1.5 cursor-pointer ${activeResultMode === "term"
-                    ? "bg-brand-gradient text-white shadow border border-emerald-400/50"
-                    : "text-emerald-300 hover:text-white hover:bg-emerald-800/40"
+                    ? "bg-brand-gradient text-white shadow border border-accent-soft/50"
+                    : "text-slate-300 hover:text-white hover:bg-white/10"
                     }`}
                 >
                   <span>📑</span>
-                  <span>টার্ম শিট</span>
+                  <span>{t("examResults.results.termSheet")}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => handleSwitchMode("ct")}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all duration-200 flex items-center gap-1.5 cursor-pointer ${activeResultMode === "ct"
-                    ? "bg-gradient-to-r from-amber-400 to-amber-500 text-emerald-950 font-extrabold shadow border border-amber-300"
-                    : "text-emerald-300 hover:text-white hover:bg-emerald-800/40"
+                    ? "bg-accent text-white font-extrabold shadow border border-accent-soft"
+                    : "text-slate-300 hover:text-white hover:bg-white/10"
                     }`}
                 >
                   <span>📝</span>
-                  <span>সিটি (CT) শিট</span>
+                  <span>{t("examResults.results.ctSheet")}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => handleSwitchMode("modelTest")}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all duration-200 flex items-center gap-1.5 cursor-pointer ${activeResultMode === "modelTest"
-                    ? "bg-gradient-to-r from-indigo-500 to-indigo-600 text-white font-extrabold shadow border border-indigo-300"
-                    : "text-emerald-300 hover:text-white hover:bg-emerald-800/40"
+                    ? "bg-mt-primary text-mt-badge-text font-extrabold shadow border border-gold-accent/60"
+                    : "text-slate-300 hover:text-white hover:bg-white/10"
                     }`}
                 >
                   <span>📋</span>
-                  <span>মডেল টেস্ট শিট</span>
+                  <span>{t("examResults.results.modelTestSheet")}</span>
                 </button>
               </div>
 
               {/* মোট শিট কাউন্টার ব্যাজ */}
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-emerald-900/70 text-emerald-200 border border-emerald-600/40 px-3 py-1.5 rounded-xl">
-                <span>মোট শিট:</span>
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-white/10 text-slate-100 border border-border-soft/40 px-3 py-1.5 rounded-xl">
+                <span>{t("examResults.results.totalSheets")}</span>
                 <span className="text-amber-300 font-extrabold">
-                  {toBengaliDigits(resultSheets.length)} টি
+                  {ld(resultSheets.length)}
                 </span>
               </span>
             </div>
@@ -1976,21 +2009,21 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
               <button
                 type="button"
                 onClick={handleCopyShareLink}
-                aria-label="Copy shareable result link"
+                aria-label={t("examResults.common.copyLinkTitle")}
                 className={`px-3.5 sm:px-4 py-2 rounded-xl font-bold text-xs sm:text-sm transition-all duration-200 flex items-center justify-center gap-2 border cursor-pointer ${copiedLink
-                  ? "bg-emerald-600 text-white border-emerald-400/60 shadow-md shadow-emerald-900/40"
-                  : "bg-primary-dark hover:bg-emerald-800/80 text-amber-300 border-amber-400/40 active:scale-95"
+                  ? "bg-emerald-600 text-white border-emerald-400/60 shadow-md"
+                  : "bg-primary-dark hover:bg-primary text-amber-300 border-amber-400/40 active:scale-95"
                   }`}
               >
                 {copiedLink ? (
                   <>
                     <Check className="w-4 h-4 stroke-[2.5]" />
-                    <span>কপি হয়েছে!</span>
+                    <span>{t("examResults.common.copied")}</span>
                   </>
                 ) : (
                   <>
                     <Copy className="w-4 h-4 stroke-[2.2]" />
-                    <span>লিংক কপি</span>
+                    <span>{t("examResults.common.copyLink")}</span>
                   </>
                 )}
               </button>
@@ -1998,10 +2031,10 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
               <button
                 type="button"
                 onClick={handlePrint}
-                className="px-3.5 sm:px-4 py-2 rounded-xl font-extrabold text-xs sm:text-sm bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 hover:from-amber-300 hover:to-amber-500 text-emerald-950 transition-all duration-200 flex items-center justify-center gap-1.5 shadow-md shadow-amber-500/20 active:scale-95 cursor-pointer"
+                className="px-3.5 sm:px-4 py-2 rounded-xl font-extrabold text-xs sm:text-sm bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 hover:from-amber-300 hover:to-amber-500 text-slate-950 transition-all duration-200 flex items-center justify-center gap-1.5 shadow-md shadow-amber-500/20 active:scale-95 cursor-pointer"
               >
                 <span>🖨️</span>
-                <span>প্রিন্ট করুন</span>
+                <span>{t("examResults.common.print")}</span>
               </button>
             </div>
           </div>
@@ -2036,27 +2069,27 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
                 matchedStudent.divisionHifz?.class ||
                 matchedStudent.divisionPreHifz?.class ||
                 resData.student?.class ||
-                "প্রযোজ্য নয়";
+                t("examResults.common.na");
 
               const studentName =
                 student.studentNameBangla ||
                 student.studentNameEnglish ||
                 student.name ||
                 resData.student?.name ||
-                "প্রযোজ্য নয়";
+                t("examResults.common.na");
 
               const studentRoll =
                 student.roll && student.roll !== "N/A"
                   ? student.roll
                   : student.officeUse?.rollNumber ||
-                  resData.student?.roll ||
-                  "প্রযোজ্য নয়";
+                    resData.student?.roll ||
+                    "";
 
               const studentFatherName =
                 student.fatherNameBangla ||
                 student.guardianName ||
                 resData.student?.fatherNameBangla ||
-                "প্রযোজ্য নয়";
+                t("examResults.common.na");
 
               const studentThana =
                 student.currentAddress?.thana ||
@@ -2066,7 +2099,9 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
               const studentDistrict =
                 student.currentAddress?.district ||
                 resData.student?.currentAddress?.district ||
-                siteConfig.address.district;
+                (language === "en"
+                  ? siteConfig.address.districtEn
+                  : siteConfig.address.district);
 
               const studentPhoto =
                 student.studentImage ||
@@ -2102,22 +2137,39 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
                 const ctSummary = isMTMode
                   ? calculateModelTestSummary(results)
                   : calculateCTSummary(results, activeExamType);
-                const ctStudentMerit = isMTMode
-                  ? resData.modelTestMeritPosition &&
-                    resData.modelTestMeritPosition !== "-"
-                    ? resData.modelTestMeritPosition
-                    : clientModelTestMeritMap.get(String(currentStudentId)) ||
-                    "-"
-                  : clientCTMeritMap.get(String(currentStudentId)) || "-";
+                const isCTDisqualified =
+                  ctSummary.isAbsentAll ||
+                  ctSummary.isPartialAbsent ||
+                  ctSummary.status === "অনুপস্থিত" ||
+                  ctSummary.status === "অসম্পূর্ণ" ||
+                  (!isMTMode && ctSummary.status !== "উত্তীর্ণ");
+                const rawCtStudentMerit = isCTDisqualified
+                  ? ""
+                  : isMTMode
+                    ? resData.modelTestMeritPosition &&
+                      resData.modelTestMeritPosition !== "-"
+                      ? resData.modelTestMeritPosition
+                      : clientModelTestMeritMap.get(String(currentStudentId)) ||
+                        ""
+                    : clientCTMeritMap.get(String(currentStudentId)) || "";
+                const ctStudentMerit = formatOrdinalRank(
+                  rawCtStudentMerit,
+                  language,
+                );
 
                 return (
                   <div
                     key={`${activeResultMode}-${student.studentId || currentStudentId || index}`}
-                    className="page-break relative bg-white box-border flex flex-col justify-between text-black w-full max-w-[210mm] min-h-0 p-3 sm:p-4 print:p-0 print:w-[210mm] print:max-w-[210mm] print:min-h-[297mm] print:h-[297mm] shadow-xl ring-1 ring-slate-200 print:shadow-none print:ring-0 rounded-sm my-1 overflow-hidden font-bornomala"
+                    dir={dir}
+                    className={`page-break print-paper-sheet ${
+                      isMTMode
+                        ? "marksheet-theme-model-test"
+                        : "marksheet-theme-ct"
+                    } relative bg-white box-border flex flex-col justify-between text-black w-full max-w-[210mm] min-h-0 p-3 sm:p-4 print:p-0 print:w-[210mm] print:max-w-[210mm] print:min-h-[297mm] print:h-[297mm] shadow-xl ring-1 ring-slate-200 print:shadow-none print:ring-0 rounded-sm my-1 overflow-hidden font-bornomala`}
                   >
-                    {/* কার্ডের গোল্ডেন ট্রিপল আউটার বর্ডার */}
-                    <div className="w-full h-full flex-1 border-[3px] border-gold-accent p-1 box-border relative flex flex-col">
-                      <div className="w-full h-full flex-1 border border-gold-accent p-2 sm:p-2.5 print:p-2 flex flex-col justify-between box-border relative overflow-hidden">
+                    {/* কার্ডের থিমভিত্তিক ডাবল আউটার বর্ডার */}
+                    <div className="w-full h-full flex-1 ms-outer-frame p-1 box-border relative flex flex-col">
+                      <div className="w-full h-full flex-1 ms-inner-frame p-2 sm:p-2.5 print:p-2 flex flex-col justify-between box-border relative overflow-hidden">
                         {/* ব্যাকগ্রাউন্ড ওয়াটারমার্ক */}
                         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none z-0 opacity-[0.05]">
                           <div className="w-[220px] h-[220px] sm:w-[380px] sm:h-[380px] print:w-[380px] print:h-[380px] rounded-full overflow-hidden flex items-center justify-center">
@@ -2147,13 +2199,13 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
                                 bannerClassName="w-full h-auto max-h-18 sm:max-h-24 md:max-h-32 object-contain sm:object-fill mx-auto print:max-h-32 print:object-fill"
                               />
 
-                              {/* ডাবল গোল্ডেন লাইন সেপারেটর */}
-                              <div className="border-t-2 border-b border-gold-accent my-1.5 py-0.5"></div>
+                              {/* ডাবল থিম লাইন সেপারেটর */}
+                              <div className="ms-divider my-1.5 py-0.5"></div>
 
                               {/* রেজাল্ট ব্যাজ ও হেডলাইন */}
                               <div className="flex flex-col sm:flex-row print:flex-row justify-between items-center gap-2 my-1.5 px-0.5">
                                 {/* বাম পাশে শিক্ষার্থীর ছবি */}
-                                <div className="w-20 h-24 sm:w-16 sm:h-18 print:w-16 print:h-18 border-2 border-gold-accent/70 rounded-lg flex items-center justify-center bg-voucher-bg overflow-hidden text-[10px] sm:text-[9px] print:text-[9px] text-gray-500 font-bold shadow-xs shrink-0">
+                                <div className="w-20 h-24 sm:w-16 sm:h-18 print:w-16 print:h-18 ms-photo-box rounded-lg flex items-center justify-center overflow-hidden text-[10px] sm:text-[9px] print:text-[9px] text-gray-500 font-bold shadow-xs shrink-0">
                                   {studentPhoto ? (
                                     <Image
                                       src={studentPhoto}
@@ -2165,25 +2217,29 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
                                       className="object-cover w-full h-full"
                                     />
                                   ) : (
-                                    "ছবি নেই"
+                                    t("examResults.common.noPhoto")
                                   )}
                                 </div>
 
                                 {/* মাঝখানে ক্যাপসুল টাইটেল */}
                                 <div className="text-center flex-1 px-1">
-                                  <div className="bg-primary-dark text-amber-300 px-5 py-1 rounded-full inline-block font-bold text-xs tracking-wide shadow-sm border border-gold-accent/40">
+                                  <div className="ms-title-badge text-xs sm:text-[13px] print:text-[13px] tracking-wide shadow-sm">
                                     {isMTMode
-                                      ? `মডেল টেস্ট ফলাফল বিবরণী - ${toBengaliDigits(
-                                        (resData.year || activeYear || "").split(/[-–/]/)[0].trim(),
-                                      )}`
-                                      : "ক্লাস টেস্ট (CT) ফলাফল বিবরণী"}
+                                      ? `${t("examResults.results.modelTestResultStatement")} - ${ld(
+                                          (resData.year || activeYear || "")
+                                            .split(/[-–/]/)[0]
+                                            .trim(),
+                                        )}`
+                                      : t("examResults.results.ctResultStatement")}
                                   </div>
 
                                   {!isMTMode && (
-                                    <p className="text-xs sm:text-[11px] print:text-[11px] font-bold text-gray-800 mt-1">
-                                      {formatExamDisplayLabel(activeExamType)} -{" "}
-                                      {toBengaliDigits(
-                                        (resData.year || activeYear || "").split(/[-–/]/)[0].trim(),
+                                    <p className="text-xs sm:text-[11px] print:text-[11px] font-bold ms-accent-text mt-1">
+                                      {localizeExamName(activeExamType, language)} -{" "}
+                                      {ld(
+                                        (resData.year || activeYear || "")
+                                          .split(/[-–/]/)[0]
+                                          .trim(),
                                       )}
                                     </p>
                                   )}
@@ -2193,83 +2249,83 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
                                 <div className="w-full sm:w-auto print:w-auto flex justify-center sm:justify-end print:justify-end overflow-x-auto print:overflow-visible">
                                   <table className="border-collapse border border-slate-600 text-[9.5px] sm:text-[7px] print:text-[7px] leading-tight text-center bg-white shadow-xs">
                                     <thead>
-                                      <tr className="bg-primary-dark text-amber-300 font-bold">
+                                      <tr className="ms-grading-head font-bold">
                                         <th className="border border-slate-500 px-1 py-0.5 whitespace-nowrap">
-                                          {isMTMode ? "নম্বর (১০০)" : "নম্বর (২০)"}
+                                          {t("examResults.results.marks20")}
                                         </th>
                                         <th className="border border-slate-500 px-0.5 py-0.5 whitespace-nowrap">
-                                          গ্রেড
+                                          {t("examResults.common.grade")}
                                         </th>
                                         <th className="border border-slate-500 px-1 py-0.5 whitespace-nowrap">
-                                          মান
+                                          {t("examResults.common.standard")}
                                         </th>
                                       </tr>
                                     </thead>
                                     <tbody>
                                       <tr>
                                         <td className="border border-slate-400 px-1 py-0">
-                                          {isMTMode ? "৮০-১০০" : "১৬-২০ (৮০-১০০%)"}
+                                          {ld("16-20 (80-100%)")}
                                         </td>
                                         <td className="border border-slate-400 px-0.5 py-0 font-bold">
                                           A+
                                         </td>
                                         <td className="border border-slate-400 px-1 py-0">
-                                          মুমতাজ
+                                          {localizeGradeRemark("A+", language)}
                                         </td>
                                       </tr>
                                       <tr>
                                         <td className="border border-slate-400 px-1 py-0">
-                                          {isMTMode ? "৭০-৭৯" : "১৪-১৫.৯ (৭০-৭৯%)"}
+                                          {ld("14-15.9 (70-79%)")}
                                         </td>
                                         <td className="border border-slate-400 px-0.5 py-0 font-bold">
                                           A
                                         </td>
                                         <td className="border border-slate-400 px-1 py-0">
-                                          জায়্যিদ জিদ্দান
+                                          {localizeGradeRemark("A", language)}
                                         </td>
                                       </tr>
                                       <tr>
                                         <td className="border border-slate-400 px-1 py-0">
-                                          {isMTMode ? "৬০-৬৯" : "১২-১৩.৯ (৬০-৬৯%)"}
+                                          {ld("12-13.9 (60-69%)")}
                                         </td>
                                         <td className="border border-slate-400 px-0.5 py-0 font-bold">
                                           A-
                                         </td>
                                         <td className="border border-slate-400 px-1 py-0">
-                                          জায়্যিদ
+                                          {localizeGradeRemark("A-", language)}
                                         </td>
                                       </tr>
                                       <tr>
                                         <td className="border border-slate-400 px-1 py-0">
-                                          {isMTMode ? "৫০-৫৯" : "১০-১১.৯ (৫০-৫৯%)"}
+                                          {ld("10-11.9 (50-59%)")}
                                         </td>
                                         <td className="border border-slate-400 px-0.5 py-0 font-bold">
                                           B
                                         </td>
                                         <td className="border border-slate-400 px-1 py-0">
-                                          মাকবুল
+                                          {localizeGradeRemark("B", language)}
                                         </td>
                                       </tr>
                                       <tr>
                                         <td className="border border-slate-400 px-1 py-0">
-                                          {isMTMode ? "৪০-৪৯" : "৮-৯.৯ (৪০-৪৯%)"}
+                                          {ld("8-9.9 (40-49%)")}
                                         </td>
                                         <td className="border border-slate-400 px-0.5 py-0 font-bold">
                                           C
                                         </td>
                                         <td className="border border-slate-400 px-1 py-0">
-                                          উত্তীর্ণ
+                                          {localizeGradeRemark("C", language)}
                                         </td>
                                       </tr>
                                       <tr>
                                         <td className="border border-slate-400 px-1 py-0">
-                                          {isMTMode ? "০-৩৯" : "০-৭.৯ (<৪০%)"}
+                                          {ld("0-7.9 (<40%)")}
                                         </td>
                                         <td className="border border-slate-400 px-0.5 py-0 font-bold text-red-600">
                                           F
                                         </td>
                                         <td className="border border-slate-400 px-1 py-0 text-red-600">
-                                          রাসেব
+                                          {localizeGradeRemark("F", language)}
                                         </td>
                                       </tr>
                                     </tbody>
@@ -2281,7 +2337,7 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
                               <div className="grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 gap-x-4 gap-y-1.5 sm:gap-y-1 print:gap-y-1 text-xs sm:text-[11px] print:text-[11px] my-2 px-0.5">
                                 <div className="flex items-end">
                                   <span className="font-bold w-24 sm:w-20 print:w-20 shrink-0 text-gray-700">
-                                    পরীক্ষার্থীর নাম:
+                                    {t("examResults.common.examineeName")}:
                                   </span>
                                   <span className="font-bold border-b border-dashed border-gray-400 flex-1 truncate">
                                     {studentName}
@@ -2289,15 +2345,15 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
                                 </div>
                                 <div className="flex items-end">
                                   <span className="font-bold w-24 sm:w-18 print:w-18 shrink-0 text-gray-700">
-                                    আইডি:
+                                    {t("examResults.common.id")}:
                                   </span>
                                   <span className="font-bold border-b border-dashed border-gray-400 flex-1">
-                                    {toBengaliDigits(student.studentId)}
+                                    {ld(student.studentId)}
                                   </span>
                                 </div>
                                 <div className="flex items-end">
                                   <span className="font-bold w-24 sm:w-20 print:w-20 shrink-0 text-gray-700">
-                                    পিতার নাম:
+                                    {t("examResults.common.fatherName")}:
                                   </span>
                                   <span className="border-b border-dashed border-gray-400 flex-1 truncate">
                                     {studentFatherName}
@@ -2305,17 +2361,17 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
                                 </div>
                                 <div className="flex items-end">
                                   <span className="font-bold w-24 sm:w-18 print:w-18 shrink-0 text-gray-700">
-                                    রোল নং:
+                                    {t("examResults.common.rollNo")}:
                                   </span>
                                   <span className="border-b border-dashed border-gray-400 flex-1">
-                                    {studentRoll !== "প্রযোজ্য নয়"
-                                      ? toBengaliDigits(studentRoll)
-                                      : "প্রযোজ্য নয়"}
+                                    {studentRoll
+                                      ? ld(studentRoll)
+                                      : t("examResults.common.na")}
                                   </span>
                                 </div>
                                 <div className="flex items-end">
                                   <span className="font-bold w-24 sm:w-20 print:w-20 shrink-0 text-gray-700">
-                                    উপজেলা:
+                                    {t("examResults.common.upazila")}:
                                   </span>
                                   <span className="border-b border-dashed border-gray-400 flex-1">
                                     {studentThana}
@@ -2323,7 +2379,7 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
                                 </div>
                                 <div className="flex items-end">
                                   <span className="font-bold w-24 sm:w-18 print:w-18 shrink-0 text-gray-700">
-                                    জেলা:
+                                    {t("examResults.common.district")}:
                                   </span>
                                   <span className="border-b border-dashed border-gray-400 flex-1">
                                     {studentDistrict}
@@ -2331,51 +2387,58 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
                                 </div>
                                 <div className="flex items-end">
                                   <span className="font-bold w-24 sm:w-20 print:w-20 shrink-0 text-gray-700">
-                                    শ্রেণি:
+                                    {t("examResults.common.class")}:
                                   </span>
                                   <span className="border-b border-dashed border-gray-400 flex-1 truncate">
-                                    {studentClass}
+                                    {localizeClassName(studentClass, language)}
                                   </span>
                                 </div>
                                 <div className="flex items-end">
                                   <span className="font-bold w-24 sm:w-22 print:w-22 shrink-0 text-gray-700">
-                                    {isMTMode ? "মেধাস্থান:" : "সিটি মেধাস্থান:"}
+                                    {isMTMode
+                                      ? `${t("examResults.common.merit")}:`
+                                      : `${t("examResults.results.ctMerit")}:`}
                                   </span>
-                                  <span className="border-b border-dashed border-gray-400 flex-1 font-bold text-primary-dark">
-                                    {ctStudentMerit && ctStudentMerit !== "-"
-                                      ? toBengaliDigits(ctStudentMerit)
-                                      : "-"}
+                                  <span className="border-b border-dashed border-gray-400 flex-1 font-bold ms-accent-text min-h-[1.1rem]">
+                                    {ctStudentMerit}
                                   </span>
                                 </div>
                               </div>
 
                               {/* টেবিল হেডার টাইটেল */}
-                              <div className="text-center font-bold text-xs my-1.5 text-primary-dark tracking-wide">
+                              <div className="text-center font-bold text-xs my-1.5 ms-accent-text tracking-wide">
                                 {isMTMode
-                                  ? "মডেল টেস্ট নম্বর বিবরণী"
-                                  : "ক্লাস টেস্ট (CT) নম্বর বিবরণী"}
+                                  ? t("examResults.results.modelTestMarksStatement")
+                                  : t("examResults.results.ctMarksStatement")}
                               </div>
                             </div>
 
                             {/* সিটি / মডেল টেস্ট নম্বর টেবিল */}
                             <div className="my-1 flex-shrink-0 w-full overflow-x-auto print:overflow-visible">
-                              <table className="w-full min-w-[440px] sm:min-w-0 print:min-w-0 border-collapse border border-gold-accent text-center text-xs">
+                              <table className="w-full min-w-[440px] sm:min-w-0 print:min-w-0 border-collapse ms-table text-center text-xs">
                                 <thead>
-                                  <tr className="bg-voucher-bg font-bold text-gray-800 text-xs">
-                                    <th className="border border-gold-accent p-1.5 w-12">
-                                      ক্রমিক
+                                  <tr className="font-bold text-xs">
+                                    <th className="p-1.5 w-12">
+                                      {t("examResults.common.serial")}
                                     </th>
-                                    <th className="border border-gold-accent p-1.5 text-left px-3">
-                                      বিষয়
+                                    <th className="p-1.5 text-start px-3">
+                                      {t("examResults.common.subject")}
                                     </th>
-                                    <th className="border border-gold-accent p-1.5 w-24">
-                                      {isMTMode ? "পূর্ণমান" : "সিটি পূর্ণমান"}
+                                    <th className="p-1.5 w-24">
+                                      {isMTMode
+                                        ? t("examResults.results.fullMarks")
+                                        : t("examResults.results.ctFullMarks")}
                                     </th>
-                                    <th className="border border-gold-accent p-1.5 w-28 font-bold">
-                                      প্রাপ্ত নম্বর
+                                    <th className="p-1.5 w-24 font-bold">
+                                      {t("examResults.results.obtainedMarks")}
                                     </th>
-                                    <th className="border border-gold-accent p-1.5 w-32">
-                                      গ্রেড / মন্তব্য
+                                    {isMTMode && (
+                                      <th className="p-1.5 w-24 font-bold">
+                                        {t("examResults.results.earnedMarks")}
+                                      </th>
+                                    )}
+                                    <th className="p-1.5 w-32">
+                                      {t("examResults.results.gradeAndRemark")}
                                     </th>
                                   </tr>
                                 </thead>
@@ -2383,12 +2446,12 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
                                   {results.length === 0 ? (
                                     <tr>
                                       <td
-                                        colSpan={5}
-                                        className="p-3 text-center border border-gold-accent"
+                                        colSpan={isMTMode ? 6 : 5}
+                                        className="p-3 text-center"
                                       >
                                         {isMTMode
-                                          ? "কোনো মডেল টেস্ট নম্বর পাওয়া যায়নি"
-                                          : "কোনো সিটি নম্বর পাওয়া যায়নি"}
+                                          ? t("examResults.results.noModelTestMarksFound")
+                                          : t("examResults.results.noCTMarksFound")}
                                       </td>
                                     </tr>
                                   ) : (
@@ -2399,6 +2462,11 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
                                           item,
                                           activeExamType,
                                         );
+                                      const localizedRowRemark = ctData.isAbsent
+                                        ? t("examResults.common.absent")
+                                        : ctData.hasMark && ctData.grade !== "-"
+                                          ? `${localizeGradeRemark(ctData.grade, language)} (${ctData.grade})`
+                                          : "-";
                                       return (
                                         <tr
                                           key={String(
@@ -2409,37 +2477,55 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
                                             item.subject ||
                                             idx,
                                           ).trim()}
-                                          className="border-b border-gold-accent odd:bg-white even:bg-voucher-bg/45"
                                         >
-                                          <td className="border border-gold-accent p-1.5">
-                                            {toBengaliDigits(idx + 1)}
+                                          <td className="p-1.5">
+                                            {ld(idx + 1)}
                                           </td>
-                                          <td className="border border-gold-accent p-1.5 text-left px-3 font-semibold">
+                                          <td className="p-1.5 text-start px-3 font-semibold">
                                             {formatSubjectName(item.subject)}
                                           </td>
-                                          <td className="border border-gold-accent p-1.5">
-                                            {toBengaliDigits(ctData.fullMark)}
+                                          <td className="p-1.5">
+                                            {ld(ctData.fullMark)}
                                           </td>
-                                          <td className="border border-gold-accent p-1.5 font-bold">
+                                          <td className="p-1.5 font-bold">
                                             {ctData.isAbsent ? (
-                                              <span className="text-red-600 font-bold">
-                                                অনুঃ
+                                              <span className="inline-block px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-bold">
+                                                {t("examResults.common.absentShort")}
                                               </span>
                                             ) : typeof ctData.obtained ===
                                               "number" ? (
-                                              toBengaliDigits(ctData.obtained)
+                                              ld(
+                                                formatCleanDecimal(
+                                                  ctData.obtained,
+                                                ),
+                                              )
                                             ) : (
                                               ctData.obtained
                                             )}
                                           </td>
+                                          {isMTMode && (
+                                            <td className="p-1.5 font-bold ms-accent-text">
+                                              {ctData.isAbsent ||
+                                              !ctData.hasMark ||
+                                              ctData.earnedMark === null
+                                                ? "-"
+                                                : ld(
+                                                    formatCleanDecimal(
+                                                      ctData.earnedMark,
+                                                    ),
+                                                  )}
+                                            </td>
+                                          )}
                                           <td
-                                            className={`border border-gold-accent p-1.5 font-bold ${ctData.grade === "F" ||
+                                            className={`p-1.5 font-bold ${
                                               ctData.isAbsent
-                                              ? "text-red-600"
-                                              : "text-primary-dark"
-                                              }`}
+                                                ? "text-amber-700"
+                                                : ctData.grade === "F"
+                                                  ? "text-red-600"
+                                                  : "ms-accent-text"
+                                            }`}
                                           >
-                                            {ctData.remark}
+                                            {localizedRowRemark}
                                           </td>
                                         </tr>
                                       );
@@ -2449,57 +2535,92 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
                               </table>
                             </div>
 
-                            {/* সিটি সামারি সেকশন */}
-                            <div className="mt-1.5 border border-gold-accent bg-voucher-bg p-1.5 sm:p-2 print:p-1.5 rounded-sm flex-shrink-0">
-                              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 print:grid-cols-6 gap-2 text-center text-xs font-bold text-gray-800 items-center">
+                            {/* সিটি / মডেল টেস্ট সামারি সেকশন */}
+                            <div className="mt-1.5 ms-summary-box p-1.5 sm:p-2 print:p-1.5 rounded-sm flex-shrink-0">
+                              <div
+                                className={`grid grid-cols-2 sm:grid-cols-3 ${
+                                  isMTMode
+                                    ? "md:grid-cols-7 print:grid-cols-7"
+                                    : "md:grid-cols-6 print:grid-cols-6"
+                                } gap-2 md:gap-1 print:gap-1 text-center text-xs md:text-[11px] print:text-[11px] font-bold text-gray-800 items-center`}
+                              >
                                 <div className="bg-white/70 sm:bg-transparent print:bg-transparent rounded p-1 sm:p-0 print:p-0">
                                   <span className="block text-[10px] text-gray-600 font-normal">
-                                    মোট পূর্ণমান
+                                    {t("examResults.results.totalFullMarks")}
                                   </span>
-                                  {ctSummary.totalFullMarks}
+                                  {ld(ctSummary.totalFullMarks)}
                                 </div>
                                 <div className="bg-white/70 sm:bg-transparent print:bg-transparent rounded p-1 sm:p-0 print:p-0">
                                   <span className="block text-[10px] text-gray-600 font-normal">
-                                    মোট প্রাপ্ত নম্বর
-                                  </span>
-                                  {ctSummary.totalObtained}
-                                </div>
-                                <div className="bg-white/70 sm:bg-transparent print:bg-transparent rounded p-1 sm:p-0 print:p-0">
-                                  <span className="block text-[10px] text-gray-600 font-normal">
-                                    শতকরা হার
-                                  </span>
-                                  {ctSummary.percentage}
-                                </div>
-                                <div className="bg-white/70 sm:bg-transparent print:bg-transparent rounded p-1 sm:p-0 print:p-0">
-                                  <span className="block text-[10px] text-gray-600 font-normal">
-                                    গড় নম্বর
-                                  </span>
-                                  {ctSummary.average}
-                                </div>
-                                <div className="bg-primary-dark/10 rounded-sm py-1 sm:py-0.5 print:py-0.5 border border-primary-dark/20">
-                                  <span className="block text-[10px] text-primary-dark font-bold">
-                                    {isMTMode
-                                      ? "মডেল টেস্ট মেধাস্থান"
-                                      : "সিটি মেধাস্থান"}
-                                  </span>
-                                  <span className="text-primary-dark font-black">
-                                    {ctStudentMerit && ctStudentMerit !== "-"
-                                      ? toBengaliDigits(ctStudentMerit)
-                                      : "-"}
-                                  </span>
-                                </div>
-                                <div className="bg-white/70 sm:bg-transparent print:bg-transparent rounded p-1 sm:p-0 print:p-0">
-                                  <span className="block text-[10px] text-gray-600 font-normal">
-                                    মন্তব্য
+                                    {t("examResults.results.totalObtainedMarks")}
                                   </span>
                                   <span
-                                    className={`whitespace-nowrap ${ctSummary.grade === "F" ||
-                                      ctSummary.grade === "অনুঃ"
-                                      ? "text-red-600"
-                                      : "text-primary-dark"
-                                      }`}
+                                    className={
+                                      ctSummary.isAbsentAll
+                                        ? "text-amber-700"
+                                        : ""
+                                    }
                                   >
-                                    {ctSummary.remark || ctSummary.status || "-"}
+                                    {ctSummary.isAbsentAll
+                                      ? t("examResults.common.absentShort")
+                                      : ld(ctSummary.totalObtained)}
+                                  </span>
+                                </div>
+                                {isMTMode && (
+                                  <div className="bg-white/70 sm:bg-transparent print:bg-transparent rounded p-1 sm:p-0 print:p-0">
+                                    <span className="block text-[10px] text-gray-600 font-normal">
+                                      {t("examResults.results.earnedMarks")}
+                                    </span>
+                                    <span className="ms-accent-text font-extrabold">
+                                      {ctSummary.totalEarnedMarks
+                                        ? ld(ctSummary.totalEarnedMarks)
+                                        : "-"}
+                                    </span>
+                                  </div>
+                                )}
+                                <div className="bg-white/70 sm:bg-transparent print:bg-transparent rounded p-1 sm:p-0 print:p-0">
+                                  <span className="block text-[10px] text-gray-600 font-normal">
+                                    {t("examResults.results.percentage")}
+                                  </span>
+                                  {ld(ctSummary.percentage)}
+                                </div>
+                                <div className="bg-white/70 sm:bg-transparent print:bg-transparent rounded p-1 sm:p-0 print:p-0">
+                                  <span className="block text-[10px] text-gray-600 font-normal">
+                                    {t("examResults.results.averageMarks")}
+                                  </span>
+                                  {ld(ctSummary.average)}
+                                </div>
+                                <div className="ms-merit-highlight rounded-sm py-1 sm:py-0.5 print:py-0.5">
+                                  <span className="block text-[10px] ms-accent-text font-bold">
+                                    {isMTMode
+                                      ? t("examResults.results.modelTestMerit")
+                                      : t("examResults.results.ctMerit")}
+                                  </span>
+                                  <span className="ms-accent-text font-black min-h-[1rem] inline-block">
+                                    {ctStudentMerit}
+                                  </span>
+                                </div>
+                                <div className="bg-white/70 sm:bg-transparent print:bg-transparent rounded p-1 sm:p-0 print:p-0">
+                                  <span className="block text-[10px] text-gray-600 font-normal">
+                                    {t("examResults.common.remark")}
+                                  </span>
+                                  <span
+                                    className={`whitespace-nowrap ${
+                                      ctSummary.grade === "অনুঃ" ||
+                                      ctSummary.status === "অনুপস্থিত" ||
+                                      ctSummary.status === "অসম্পূর্ণ"
+                                        ? "text-amber-700"
+                                        : ctSummary.grade === "F"
+                                          ? "text-red-600"
+                                          : "ms-accent-text"
+                                    }`}
+                                  >
+                                    {ctSummary.status === "অনুপস্থিত" ||
+                                    ctSummary.status === "অসম্পূর্ণ"
+                                      ? localizeStatusCode(ctSummary.status, language)
+                                      : localizeGradeRemark(ctSummary.grade, language) ||
+                                        localizeStatusCode(ctSummary.status, language) ||
+                                        "-"}
                                   </span>
                                 </div>
                               </div>
@@ -2510,9 +2631,11 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
                           <div className="mt-3 md:mt-4 print:mt-auto flex-shrink-0 pt-1.5 relative z-10">
                             <PrintSignatures
                               principalTopClass="-top-2"
+                              controllerLabel={t("examResults.common.controllerSign")}
+                              principalLabel={t("examResults.common.principalSign")}
                               className="flex justify-between items-end my-1 px-1 sm:px-3 print:px-3 flex-shrink-0 gap-2"
                             />
-                            <PrintSocialFooter />
+                            <PrintSocialFooter language={language} />
                           </div>
                         </div>
                       </div>
@@ -2523,15 +2646,24 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
 
               /* ================= TERM / ANNUAL MARKSHEET ================= */
               const summary = calculateSummary(results, activeExamType);
-              const studentMerit =
-                resData.meritPosition && resData.meritPosition !== "-"
+              const isMeritDisqualified =
+                hasAnySemesterAbsence(results, activeExamType) ||
+                summary.status !== "উত্তীর্ণ" ||
+                summary.grade === "F" ||
+                summary.grade === "অনুঃ" ||
+                summary.grade === "অসম্পূর্ণ";
+              const rawStudentMerit = isMeritDisqualified
+                ? ""
+                : resData.meritPosition && resData.meritPosition !== "-"
                   ? resData.meritPosition
-                  : clientMeritMap.get(String(currentStudentId)) || "-";
+                  : clientMeritMap.get(String(currentStudentId)) || "";
+              const studentMerit = formatOrdinalRank(rawStudentMerit, language);
 
               return (
                 <div
                   key={student.studentId || currentStudentId || index}
-                  className="page-break relative bg-white box-border flex flex-col justify-between text-black w-full max-w-[210mm] min-h-0 p-3 sm:p-4 print:p-0 print:w-[210mm] print:max-w-[210mm] print:min-h-[297mm] print:h-[297mm] shadow-xl ring-1 ring-slate-200 print:shadow-none print:ring-0 rounded-sm my-1 overflow-hidden"
+                  dir={dir}
+                  className="page-break print-paper-sheet relative bg-white box-border flex flex-col justify-between text-black w-full max-w-[210mm] min-h-0 p-3 sm:p-4 print:p-0 print:w-[210mm] print:max-w-[210mm] print:min-h-[297mm] print:h-[297mm] shadow-xl ring-1 ring-slate-200 print:shadow-none print:ring-0 rounded-sm my-1 overflow-hidden"
                 >
                   {/* কার্ডের গোল্ডেন ট্রিপল আউটার বর্ডার */}
                   <div className="w-full h-full flex-1 border-[3px] border-gold-accent p-1 box-border relative flex flex-col">
@@ -2582,38 +2714,33 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
                                     className="object-cover w-full h-full"
                                   />
                                 ) : (
-                                  "ছবি নেই"
+                                  t("examResults.common.noPhoto")
                                 )}
                               </div>
 
-                              {/* মাঝখানে ক্যাপসুল টাইটেল */}
+                              {/* মাঝখানে ক্যাপসুল টাইটেল (চূড়ান্ত সমন্বিত নম্বরপত্র) */}
                               <div className="text-center flex-1 px-1">
-                                <div
-                                  className={`bg-primary-dark text-white rounded-full inline-block shadow-sm border ${isAnnualExamType(activeExamType)
-                                    ? "px-8 py-1.5 text-base sm:text-lg print:text-lg font-extrabold tracking-wider shadow-md border-gold-accent/70"
-                                    : "px-5 py-1 font-bold text-xs tracking-wide border-gold-accent/40"
-                                    }`}
-                                >
-                                  মার্কসীট
+                                <div className="marksheet-semester-badge text-[13px] sm:text-sm print:text-sm">
+                                  {t("examResults.results.semesterBadgeTitle")}
                                 </div>
                                 {isAnnualExamType(activeExamType) ? (
                                   <>
-                                    <p className="text-xs sm:text-[13px] print:text-[13px] font-extrabold text-primary-dark mt-1.5 leading-snug">
-                                      চূড়ান্ত সমন্বিত নম্বরপত্র –{" "}
-                                      {toBengaliDigits(
+                                    <p className="text-xs sm:text-[12px] print:text-[12px] font-extrabold text-primary-dark mt-1.5 leading-snug">
+                                      {t("examResults.common.sessionYear")} –{" "}
+                                      {ld(
                                         (resData.year || activeYear || "")
                                           .split(/[-–/]/)[0]
                                           .trim(),
                                       )}
                                     </p>
                                     <p className="text-[10.5px] sm:text-[10px] print:text-[10px] font-semibold text-gray-700 mt-0.5 leading-tight">
-                                      (১ম, ২য় ও ৩য় সাময়িক পরীক্ষার সমন্বিত বার্ষিক ফলাফল ও মেধাক্রম)
+                                      {t("examResults.results.annualCombinedSubtitle")}
                                     </p>
                                   </>
                                 ) : (
-                                  <p className="text-xs sm:text-[11px] print:text-[11px] font-bold text-gray-800 mt-1">
-                                    {formatExamDisplayLabel(activeExamType)} -{" "}
-                                    {toBengaliDigits(
+                                  <p className="text-xs sm:text-[11px] print:text-[11px] font-bold text-gray-800 mt-1.5">
+                                    {localizeExamName(activeExamType, language)} –{" "}
+                                    {ld(
                                       (resData.year || activeYear || "")
                                         .split(/[-–/]/)[0]
                                         .trim(),
@@ -2628,81 +2755,81 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
                                   <thead>
                                     <tr className="bg-primary-dark text-amber-300 font-bold">
                                       <th className="border border-slate-500 px-1 py-0.5 whitespace-nowrap">
-                                        নম্বর
+                                        {t("examResults.common.marks")}
                                       </th>
                                       <th className="border border-slate-500 px-0.5 py-0.5 whitespace-nowrap">
-                                        গ্রেড
+                                        {t("examResults.common.grade")}
                                       </th>
                                       <th className="border border-slate-500 px-1 py-0.5 whitespace-nowrap">
-                                        পয়েন্ট
+                                        {t("examResults.common.point")}
                                       </th>
                                     </tr>
                                   </thead>
                                   <tbody>
                                     <tr>
                                       <td className="border border-slate-400 px-1 py-0">
-                                        ৮০-১০০
+                                        {ld("80-100")}
                                       </td>
                                       <td className="border border-slate-400 px-0.5 py-0 font-bold">
                                         A+
                                       </td>
                                       <td className="border border-slate-400 px-1 py-0">
-                                        ৫.০০
+                                        {ld("5.00")}
                                       </td>
                                     </tr>
                                     <tr>
                                       <td className="border border-slate-400 px-1 py-0">
-                                        ৭০-৭৯
+                                        {ld("70-79")}
                                       </td>
                                       <td className="border border-slate-400 px-0.5 py-0 font-bold">
                                         A
                                       </td>
                                       <td className="border border-slate-400 px-1 py-0">
-                                        ৪.০০
+                                        {ld("4.00")}
                                       </td>
                                     </tr>
                                     <tr>
                                       <td className="border border-slate-400 px-1 py-0">
-                                        ৬০-৬৯
+                                        {ld("60-69")}
                                       </td>
                                       <td className="border border-slate-400 px-0.5 py-0 font-bold">
                                         A-
                                       </td>
                                       <td className="border border-slate-400 px-1 py-0">
-                                        ৩.০০
+                                        {ld("3.00")}
                                       </td>
                                     </tr>
                                     <tr>
                                       <td className="border border-slate-400 px-1 py-0">
-                                        ৫০-৫৯
+                                        {ld("50-59")}
                                       </td>
                                       <td className="border border-slate-400 px-0.5 py-0 font-bold">
                                         B
                                       </td>
                                       <td className="border border-slate-400 px-1 py-0">
-                                        ২.০০
+                                        {ld("2.00")}
                                       </td>
                                     </tr>
                                     <tr>
                                       <td className="border border-slate-400 px-1 py-0">
-                                        ৪০-৪৯
+                                        {ld("40-49")}
                                       </td>
                                       <td className="border border-slate-400 px-0.5 py-0 font-bold">
                                         C
                                       </td>
                                       <td className="border border-slate-400 px-1 py-0">
-                                        ১.০০
+                                        {ld("1.00")}
                                       </td>
                                     </tr>
                                     <tr>
                                       <td className="border border-slate-400 px-1 py-0">
-                                        ০-৩৯
+                                        {ld("0-39")}
                                       </td>
                                       <td className="border border-slate-400 px-0.5 py-0 font-bold text-red-600">
                                         F
                                       </td>
                                       <td className="border border-slate-400 px-1 py-0">
-                                        ০.০০
+                                        {ld("0.00")}
                                       </td>
                                     </tr>
                                   </tbody>
@@ -2714,7 +2841,7 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
                             <div className="grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 gap-x-4 gap-y-1.5 sm:gap-y-1 print:gap-y-1 text-xs sm:text-[11px] print:text-[11px] my-2 px-0.5">
                               <div className="flex items-end">
                                 <span className="font-bold w-24 sm:w-20 print:w-20 shrink-0 text-gray-700">
-                                  পরীক্ষার্থীর নাম:
+                                  {t("examResults.common.examineeName")}:
                                 </span>
                                 <span className="font-bold border-b border-dashed border-gray-400 flex-1 truncate">
                                   {studentName}
@@ -2723,16 +2850,16 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
 
                               <div className="flex items-end">
                                 <span className="font-bold w-24 sm:w-16 print:w-16 shrink-0 text-gray-700">
-                                  আইডি:
+                                  {t("examResults.common.id")}:
                                 </span>
                                 <span className="font-bold border-b border-dashed border-gray-400 flex-1">
-                                  {toBengaliDigits(student.studentId)}
+                                  {ld(student.studentId)}
                                 </span>
                               </div>
 
                               <div className="flex items-end">
                                 <span className="font-bold w-24 sm:w-20 print:w-20 shrink-0 text-gray-700">
-                                  পিতার নাম:
+                                  {t("examResults.common.fatherName")}:
                                 </span>
                                 <span className="border-b border-dashed border-gray-400 flex-1 truncate">
                                   {studentFatherName}
@@ -2741,18 +2868,18 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
 
                               <div className="flex items-end">
                                 <span className="font-bold w-24 sm:w-16 print:w-16 shrink-0 text-gray-700">
-                                  রোল নং:
+                                  {t("examResults.common.rollNo")}:
                                 </span>
                                 <span className="border-b border-dashed border-gray-400 flex-1">
-                                  {studentRoll !== "প্রযোজ্য নয়"
-                                    ? toBengaliDigits(studentRoll)
-                                    : "প্রযোজ্য নয়"}
+                                  {studentRoll
+                                    ? ld(studentRoll)
+                                    : t("examResults.common.na")}
                                 </span>
                               </div>
 
                               <div className="flex items-end">
                                 <span className="font-bold w-24 sm:w-20 print:w-20 shrink-0 text-gray-700">
-                                  উপজেলা:
+                                  {t("examResults.common.upazila")}:
                                 </span>
                                 <span className="border-b border-dashed border-gray-400 flex-1">
                                   {studentThana}
@@ -2761,7 +2888,7 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
 
                               <div className="flex items-end">
                                 <span className="font-bold w-24 sm:w-16 print:w-16 shrink-0 text-gray-700">
-                                  জেলা:
+                                  {t("examResults.common.district")}:
                                 </span>
                                 <span className="border-b border-dashed border-gray-400 flex-1">
                                   {studentDistrict}
@@ -2770,28 +2897,26 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
 
                               <div className="flex items-end">
                                 <span className="font-bold w-24 sm:w-20 print:w-20 shrink-0 text-gray-700">
-                                  শ্রেণি:
+                                  {t("examResults.common.class")}:
                                 </span>
                                 <span className="border-b border-dashed border-gray-400 flex-1 truncate">
-                                  {studentClass}
+                                  {localizeClassName(studentClass, language)}
                                 </span>
                               </div>
 
                               <div className="flex items-end">
                                 <span className="font-bold w-24 sm:w-16 print:w-16 shrink-0 text-gray-700">
-                                  মেধাস্থান:
+                                  {t("examResults.common.merit")}:
                                 </span>
-                                <span className="border-b border-dashed border-gray-400 flex-1 font-bold text-primary-dark">
-                                  {studentMerit && studentMerit !== "-"
-                                    ? toBengaliDigits(studentMerit)
-                                    : "-"}
+                                <span className="border-b border-dashed border-gray-400 flex-1 font-bold text-primary-dark min-h-[1.1rem]">
+                                  {studentMerit}
                                 </span>
                               </div>
                             </div>
 
                             {/* টেবিল হেডার টাইটেল */}
                             <div className="text-center font-bold text-xs my-1.5 text-primary-dark tracking-wide">
-                              বিষয়ভিত্তিক নম্বর বিবরণী
+                              {t("examResults.results.subjectMarksStatement")}
                             </div>
                           </div>
 
@@ -2805,39 +2930,37 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
                             >
                               <thead>
                                 <tr className="bg-voucher-bg font-bold text-gray-800 text-[11px] sm:text-xs">
-                                  <th className="border border-gold-accent p-1.5 text-left px-2.5">
-                                    বিষয়
+                                  <th className="border border-gold-accent p-1.5 text-start px-2.5">
+                                    {t("examResults.common.subject")}
                                   </th>
 
                                   {isAnnualExamType(activeExamType) && (
                                     <>
                                       <th className="border border-gold-accent p-1 w-14 whitespace-nowrap">
-                                        ১ম সাময়িক
+                                        {localizeExamName("term1", language, { short: true })}
                                       </th>
                                       <th className="border border-gold-accent p-1 w-14 whitespace-nowrap">
-                                        ২য় সাময়িক
+                                        {localizeExamName("term2", language, { short: true })}
                                       </th>
                                       <th className="border border-gold-accent p-1 w-14 whitespace-nowrap">
-                                        {formatExamDisplayLabel(activeExamType, {
-                                          short: true,
-                                        })}
+                                        {localizeExamName(activeExamType, language, { short: true })}
                                       </th>
                                       <th className="border border-gold-accent p-1 w-16 font-bold whitespace-nowrap">
-                                        মোট মার্ক
+                                        {t("examResults.results.totalMarksCol")}
                                       </th>
                                     </>
                                   )}
 
                                   <th className="border border-gold-accent p-1.5 w-16 font-bold whitespace-nowrap">
                                     {isAnnualExamType(activeExamType)
-                                      ? "প্রাপ্ত মার্ক"
-                                      : "প্রাপ্ত নম্বর"}
+                                      ? t("examResults.results.obtainedMarkShort")
+                                      : t("examResults.results.obtainedMarks")}
                                   </th>
                                   <th className="border border-gold-accent p-1.5 w-14 whitespace-nowrap">
-                                    গ্রেড
+                                    {t("examResults.common.grade")}
                                   </th>
                                   <th className="border border-gold-accent p-1.5 w-14 whitespace-nowrap">
-                                    গ্রেড পয়েন্ট
+                                    {t("examResults.common.gradePoint")}
                                   </th>
                                 </tr>
                               </thead>
@@ -2850,7 +2973,7 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
                                       }
                                       className="p-3 text-center border border-gold-accent"
                                     >
-                                      কোনো নম্বর পাওয়া যায়নি
+                                      {t("examResults.results.noMarksFound")}
                                     </td>
                                   </tr>
                                 ) : (
@@ -2900,8 +3023,8 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
                                     const formatVal = (v) => {
                                       if (isAbsentToken(v)) {
                                         return (
-                                          <span className="text-red-600 font-bold text-[10px] sm:text-[10.5px] print:text-[9.5px] whitespace-nowrap">
-                                            অনুপস্থিত
+                                          <span className="inline-block px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-bold text-[10px] sm:text-[10.5px] print:text-[9.5px] whitespace-nowrap">
+                                            {t("examResults.common.absent")}
                                           </span>
                                         );
                                       }
@@ -2915,7 +3038,7 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
                                         typeof v === "number" ||
                                         (!isNaN(parseFloat(v)) && isFinite(v))
                                       ) {
-                                        return toBengaliDigits(v);
+                                        return ld(v);
                                       }
                                       return v;
                                     };
@@ -2932,7 +3055,7 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
                                         ).trim()}
                                         className="border-b border-gold-accent odd:bg-white even:bg-voucher-bg/45"
                                       >
-                                        <td className="border border-gold-accent p-1.5 text-left px-2.5 font-semibold">
+                                        <td className="border border-gold-accent p-1.5 text-start px-2.5 font-semibold">
                                           {formatSubjectName(item.subject)}
                                         </td>
 
@@ -2948,9 +3071,7 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
                                               {formatVal(ann)}
                                             </td>
                                             <td className="border border-gold-accent p-1 font-semibold">
-                                              {toBengaliDigits(
-                                                subjectTotalFullMark,
-                                              )}
+                                              {ld(subjectTotalFullMark)}
                                             </td>
                                           </>
                                         )}
@@ -2959,18 +3080,22 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
                                           {formatVal(finalMark)}
                                         </td>
                                         <td
-                                          className={`border border-gold-accent p-1.5 font-bold ${gradeInfo.grade === "F" ||
+                                          className={`border border-gold-accent p-1.5 font-bold ${
                                             gradeInfo.grade === "অনুঃ"
-                                            ? "text-red-600"
-                                            : ""
-                                            }`}
+                                              ? "text-amber-700"
+                                              : gradeInfo.grade === "F"
+                                                ? "text-red-600"
+                                                : ""
+                                          }`}
                                         >
-                                          {gradeInfo.grade}
+                                          {gradeInfo.grade === "অনুঃ"
+                                            ? t("examResults.common.absentShort")
+                                            : gradeInfo.grade}
                                         </td>
                                         <td className="border border-gold-accent p-1.5">
                                           {gradeInfo.grade === "অনুঃ"
-                                            ? "০.০০"
-                                            : toBengaliDigits(gradeInfo.gpa)}
+                                            ? ld("0.00")
+                                            : ld(gradeInfo.gpa)}
                                         </td>
                                       </tr>
                                     );
@@ -2985,53 +3110,82 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
                             <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 print:grid-cols-7 gap-2 md:gap-1 print:gap-1 text-center text-xs md:text-[11px] print:text-[11px] font-bold text-gray-800 items-center">
                               <div className="bg-white/70 md:bg-transparent print:bg-transparent rounded p-1 md:p-0 print:p-0">
                                 <span className="block text-[10px] md:text-[9.5px] print:text-[9.5px] text-gray-600 font-normal whitespace-nowrap">
-                                  মোট নম্বর
+                                  {t("examResults.results.totalMarksCol")}
                                 </span>
-                                {summary.totalFullMarks}
+                                {ld(summary.totalFullMarks)}
                               </div>
                               <div className="bg-white/70 md:bg-transparent print:bg-transparent rounded p-1 md:p-0 print:p-0">
                                 <span className="block text-[10px] md:text-[9.5px] print:text-[9.5px] text-gray-600 font-normal whitespace-nowrap">
-                                  প্রাপ্ত নম্বর
+                                  {t("examResults.results.obtainedMarks")}
                                 </span>
-                                {summary.totalObtained}
+                                <span
+                                  className={
+                                    summary.totalObtained === "অনুপস্থিত"
+                                      ? "inline-block px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200"
+                                      : ""
+                                  }
+                                >
+                                  {summary.totalObtained === "অনুপস্থিত"
+                                    ? t("examResults.common.absent")
+                                    : ld(summary.totalObtained)}
+                                </span>
                               </div>
                               <div className="bg-white/70 md:bg-transparent print:bg-transparent rounded p-1 md:p-0 print:p-0">
                                 <span className="block text-[10px] md:text-[9.5px] print:text-[9.5px] text-gray-600 font-normal whitespace-nowrap">
-                                  গড় নম্বর
+                                  {t("examResults.results.averageMarks")}
                                 </span>
-                                {summary.average}
+                                {ld(summary.average)}
                               </div>
                               <div className="bg-white/70 md:bg-transparent print:bg-transparent rounded p-1 md:p-0 print:p-0">
                                 <span className="block text-[10px] md:text-[9.5px] print:text-[9.5px] text-gray-600 font-normal whitespace-nowrap">
-                                  ফাইনাল গ্রেড
+                                  {t("examResults.results.finalGrade")}
                                 </span>
-                                {summary.grade}
+                                <span
+                                  className={
+                                    summary.grade === "অনুঃ" ||
+                                    summary.grade === "অসম্পূর্ণ"
+                                      ? "text-amber-700"
+                                      : summary.grade === "F"
+                                        ? "text-red-600"
+                                        : ""
+                                  }
+                                >
+                                  {localizeStatusCode(summary.grade, language)}
+                                </span>
                               </div>
                               <div className="bg-white/70 md:bg-transparent print:bg-transparent rounded p-1 md:p-0 print:p-0">
                                 <span className="block text-[10px] md:text-[9.5px] print:text-[9.5px] text-gray-600 font-normal whitespace-nowrap">
-                                  ফাইনাল জিপিএ
+                                  {t("examResults.results.finalGpa")}
                                 </span>
-                                {summary.gpa}
+                                {ld(summary.gpa)}
                               </div>
 
                               <div className="bg-primary-dark/10 rounded-sm py-1 md:py-0.5 print:py-0.5 px-1 border border-primary-dark/20">
                                 <span className="block text-[10px] md:text-[9.5px] print:text-[9.5px] text-primary-dark font-bold whitespace-nowrap">
-                                  মেধাস্থান
+                                  {t("examResults.common.merit")}
                                 </span>
-                                <span className="text-primary-dark font-black">
-                                  {studentMerit && studentMerit !== "-"
-                                    ? toBengaliDigits(studentMerit)
-                                    : "-"}
+                                <span className="text-primary-dark font-black min-h-[1rem] inline-block">
+                                  {studentMerit}
                                 </span>
                               </div>
                               <div className="col-span-2 sm:col-span-1 md:col-span-1 print:col-span-1 bg-white/70 md:bg-transparent print:bg-transparent rounded p-1 md:p-0 print:p-0">
                                 <span className="block text-[10px] md:text-[9.5px] print:text-[9.5px] text-gray-600 font-normal whitespace-nowrap">
-                                  মন্তব্য
+                                  {t("examResults.common.remark")}
                                 </span>
-                                <span className="whitespace-nowrap text-[11px] md:text-[10.5px] print:text-[10.5px]">
-                                  {summary.remark ||
-                                    getGradeRemark(summary.grade) ||
-                                    "-"}
+                                <span
+                                  className={`whitespace-nowrap text-[11px] md:text-[10.5px] print:text-[10.5px] ${
+                                    summary.status === "অনুপস্থিত" ||
+                                    summary.status === "অসম্পূর্ণ"
+                                      ? "text-amber-700"
+                                      : summary.grade === "F"
+                                        ? "text-red-600"
+                                        : ""
+                                  }`}
+                                >
+                                  {summary.status === "অনুপস্থিত" ||
+                                  summary.status === "অসম্পূর্ণ"
+                                    ? localizeStatusCode(summary.status, language)
+                                    : localizeGradeRemark(summary.grade, language) || "-"}
                                 </span>
                               </div>
                             </div>
@@ -3042,9 +3196,11 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
                         <div className="mt-3 md:mt-4 print:mt-auto flex-shrink-0 pt-1.5 relative z-10">
                           <PrintSignatures
                             principalTopClass="-top-2"
+                            controllerLabel={t("examResults.common.controllerSign")}
+                            principalLabel={t("examResults.common.principalSign")}
                             className="flex justify-between items-end my-1 px-1 sm:px-3 print:px-3 flex-shrink-0 gap-2"
                           />
-                          <PrintSocialFooter />
+                          <PrintSocialFooter language={language} />
                         </div>
                       </div>
                     </div>
@@ -3055,14 +3211,11 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
           </div>
         </>
       ) : searchTerm ? (
-        <div className="print:hidden text-center py-6 bg-white rounded-3xl p-3 sm:p-4 max-w-xl mx-auto shadow-sm border border-border-soft/70 text-primary font-bold text-sm sm:text-base flex flex-col items-center gap-3">
-          <span className="w-12 h-12 rounded-2xl bg-surface-tint border border-border-soft flex items-center justify-center text-2xl">
+        <div className="print:hidden exam-result-card text-center py-6 bg-white dark:bg-surface-card rounded-3xl p-3 sm:p-4 max-w-xl mx-auto shadow-sm border border-border-soft/70 text-primary dark:text-accent-soft font-bold text-sm sm:text-base flex flex-col items-center gap-3">
+          <span className="w-12 h-12 rounded-2xl bg-surface-tint dark:bg-surface-subtle border border-border-soft flex items-center justify-center text-2xl">
             🔍
           </span>
-          <span>
-            কোনো ফলাফল পাওয়া যায়নি। সঠিক আইডি বা পরীক্ষা নির্বাচন করে আবার
-            অনুসন্ধান করুন।
-          </span>
+          <span>{t("examResults.results.noResultForId")}</span>
         </div>
       ) : null}
     </div>
@@ -3070,12 +3223,13 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
 }
 
 export default function ResultSheetGenerator({ initialSyllabus = null }) {
+  const { t } = useLanguage();
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-gray-100 dark:bg-surface-dark text-gray-800 dark:text-gray-200 p-3 sm:p-4 md:p-6 flex items-center justify-center">
-          <div className="text-center py-12 bg-white dark:bg-surface-dark-elevated rounded-lg p-6 max-w-7xl mx-auto text-teal-600 font-bold">
-            রেজাল্ট প্যানেল লোড হচ্ছে...
+        <div className="min-h-screen bg-slate-100 dark:bg-surface-dark text-text-body p-3 sm:p-4 md:p-6 flex items-center justify-center">
+          <div className="text-center py-12 bg-white dark:bg-surface-card rounded-lg p-6 max-w-7xl mx-auto text-primary dark:text-accent-soft font-bold">
+            {t("examResults.common.loading")}
           </div>
         </div>
       }

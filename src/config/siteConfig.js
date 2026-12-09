@@ -332,6 +332,39 @@ export const siteConfig = {
       enRegular: "/fonts/UbuntuSans.woff2",
     },
   },
+
+  // ---------------------------------------------------------------------------
+  // 9. MARKSHEET COLOR THEMES (Mirrors `src/app/globals.css` CSS variables)
+  // ---------------------------------------------------------------------------
+  marksheetThemes: {
+    semester: {
+      borderOuter: "#C5A059",
+      borderInner: "#C5A059",
+      surface: "#FDFBF7",
+      badgeBg: "#082C66",
+      badgeText: "#FFFDF7",
+      accentText: "#082C66",
+    },
+    ct: {
+      borderOuter: "#0D47A1",
+      borderInner: "#2196F3",
+      borderSoft: "#90CAF9",
+      surface: "#E3F2FD",
+      surfaceSubtle: "#F5FAFF",
+      badgeBg: "#0D47A1",
+      badgeText: "#FFFFFF",
+      accentText: "#0D47A1",
+    },
+    modelTest: {
+      primary: "#6D1B3B",
+      dark: "#4A1027",
+      accent: "#AD3B63",
+      borderSoft: "#E2B8C7",
+      surface: "#FCF2F5",
+      surfaceSubtle: "#FDF8FA",
+      badgeText: "#FEF3C7",
+    },
+  },
 };
 
 /**

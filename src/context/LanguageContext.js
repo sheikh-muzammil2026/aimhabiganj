@@ -56,11 +56,18 @@ export const LanguageProvider = ({ children }) => {
     root.setAttribute("lang", language);
   }, [language, dir]);
 
-  // t function supporting nested dot-notation (e.g. "menu.home") + siteConfig interpolation
-  const t = (key) => {
+  // t function supporting nested dot-notation (e.g. "menu.home") + siteConfig & {param} interpolation
+  const t = (key, params = null) => {
     if (!key) return "";
     const keys = key.split(".");
     let val = translations[language];
+
+    const applyParams = (resolved) => {
+      if (!params || typeof resolved !== "string") return resolved;
+      return resolved.replace(/\{([a-zA-Z0-9_]+)\}/g, (_, p) =>
+        params[p] !== undefined && params[p] !== null ? String(params[p]) : `{${p}}`,
+      );
+    };
 
     for (const k of keys) {
       if (val && typeof val === "object" && k in val) {
@@ -82,10 +89,10 @@ export const LanguageProvider = ({ children }) => {
             break;
           }
         }
-        return resolveTranslationValue(fallbackVal) || key;
+        return applyParams(resolveTranslationValue(fallbackVal) || key);
       }
     }
-    return resolveTranslationValue(val) || key;
+    return applyParams(resolveTranslationValue(val) || key);
   };
 
   return (

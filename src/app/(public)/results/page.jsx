@@ -28,7 +28,7 @@ export default async function ResultsPage({ searchParams }) {
   ]);
 
   return (
-    <div className="min-h-screen bg-surface-tint pt-3 sm:pt-4 pb-6 sm:pb-8 flex items-start justify-center">
+    <div className="exam-result-page min-h-screen bg-surface-tint dark:bg-surface-dark pt-3 sm:pt-4 pb-6 sm:pb-8 flex items-start justify-center transition-colors">
       <div className="w-full">
         <ResultSheetGenerator
           initialSyllabus={syllabusRes}
