@@ -5,7 +5,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  Sun,
+  Moon,
   LogOut,
+  LayoutDashboard,
   ChevronDown,
   ChevronRight,
   Menu,
@@ -18,7 +21,6 @@ import { useLanguage } from "@/context/LanguageContext";
 import siteConfig from "@/config/siteConfig";
 import NavbarTicker from "./NavbarTicker";
 import LanguageSwitcher from "./LanguageSwitcher";
-import LinkPendingHint from "./LinkPendingHint";
 
 const FIRST_SECTION_HASHES = new Set([
   "profile",
@@ -34,6 +36,7 @@ export default function Navbar({ initialTickerNotices = [] }) {
   const router = useRouter();
   const headerRef = useRef(null);
 
+  const [darkMode, setDarkMode] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState(null);
   const [mobileOpenGroup, setMobileOpenGroup] = useState(null);
   const [isScrolled, setIsScrolled] = useState(false);
@@ -43,13 +46,28 @@ export default function Navbar({ initialTickerNotices = [] }) {
   const isLoggedIn = !!session?.user;
   const userRole = session?.user?.role;
   const isArabic = language === "ar";
+  const isHomePage = pathname === "/";
+
+  useEffect(() => {
+    const isDark =
+      localStorage.getItem("theme") === "dark" ||
+      (!("theme" in localStorage) &&
+        window.matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.classList.toggle("dark", isDark);
+    window.__isDarkModeActive = isDark;
+    const frameId = requestAnimationFrame(() => {
+      setDarkMode(isDark);
+    });
+    return () => cancelAnimationFrame(frameId);
+  }, []);
 
   useEffect(() => {
     let ticking = false;
     const handleScroll = () => {
       if (!ticking) {
         window.requestAnimationFrame(() => {
-          setIsScrolled(window.scrollY > 16);
+          const y = window.scrollY;
+          setIsScrolled((prev) => (prev ? y > 12 : y > 36));
           ticking = false;
         });
         ticking = true;
@@ -61,9 +79,12 @@ export default function Navbar({ initialTickerNotices = [] }) {
   }, []);
 
   useEffect(() => {
-    setActiveDropdown(null);
-    setIsMobileMenuOpen(false);
-    setMobileOpenGroup(null);
+    const timer = setTimeout(() => {
+      setActiveDropdown(null);
+      setIsMobileMenuOpen(false);
+      setMobileOpenGroup(null);
+    }, 0);
+    return () => clearTimeout(timer);
   }, [pathname]);
 
   useEffect(() => {
@@ -84,26 +105,26 @@ export default function Navbar({ initialTickerNotices = [] }) {
         setIsMobileMenuOpen(false);
       }
     };
-    const handleResize = () => {
-      if (window.innerWidth >= 1024) {
-        setIsMobileMenuOpen(false);
-      }
-    };
     document.addEventListener("keydown", handleKeyDown);
-    window.addEventListener("resize", handleResize);
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      window.removeEventListener("resize", handleResize);
-    };
+    return () => document.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  // Lock body scroll when mobile drawer is open
+  const toggleDarkMode = () => {
+    const newMode = !darkMode;
+    setDarkMode(newMode);
+    localStorage.setItem("theme", newMode ? "dark" : "light");
+    document.documentElement.classList.toggle("dark", newMode);
+    if (typeof window !== "undefined") {
+      window.__isDarkModeActive = newMode;
+    }
+  };
+
   useEffect(() => {
-    document.body.style.overflow = isMobileMenuOpen ? "hidden" : "";
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [isMobileMenuOpen]);
+    if (typeof window !== "undefined") {
+      window.__toggleMobileDarkMode = toggleDarkMode;
+      window.__isDarkModeActive = darkMode;
+    }
+  });
 
   const handleLogout = async () => {
     setIsMobileMenuOpen(false);
@@ -117,7 +138,7 @@ export default function Navbar({ initialTickerNotices = [] }) {
   };
 
   const getDashboardPath = () => {
-    if (!userRole) return "/dashboard";
+    if (!userRole) return "/";
     return `/dashboard/${userRole.toLowerCase()}`;
   };
 
@@ -132,10 +153,12 @@ export default function Navbar({ initialTickerNotices = [] }) {
     const element = document.getElementById(hash);
     if (!element) return false;
 
-    const headerHeight = headerRef.current ? headerRef.current.offsetHeight : 76;
+    const header =
+      typeof document !== "undefined" ? document.querySelector("header") : null;
+    const headerHeight = header ? header.offsetHeight : 76;
     const elementTop = element.getBoundingClientRect().top + window.scrollY;
-    const targetY = Math.max(0, elementTop - headerHeight - 16);
 
+    const targetY = Math.max(0, elementTop - headerHeight - 16);
     window.scrollTo({ top: targetY, behavior: "smooth" });
     return true;
   }, []);
@@ -217,6 +240,7 @@ export default function Navbar({ initialTickerNotices = [] }) {
       name: t("menu.admission"),
       href: "/admission",
       basePath: "/admission",
+      isAdmission: true,
       dropdown: [
         { name: t("menu.timeline"), href: "/admission#timeline" },
         { name: t("menu.test"), href: "/admission#test" },
@@ -252,330 +276,217 @@ export default function Navbar({ initialTickerNotices = [] }) {
   ];
 
   const isMenuActive = (item) => {
-    if (item.basePath) return pathname?.startsWith(item.basePath);
-    if (item.href && !item.href.includes("#")) return pathname === item.href;
+    if (item.basePath) {
+      return pathname?.startsWith(item.basePath);
+    }
+    if (item.href && !item.href.includes("#")) {
+      return pathname === item.href;
+    }
     return false;
   };
 
-  const institutionName =
-    language === "bn"
-      ? siteConfig.name.bn
-      : language === "ar"
-        ? siteConfig.name.ar
-        : siteConfig.name.en;
+  const renderNavItems = () =>
+    menuItems.map((item) => {
+      const active = isMenuActive(item);
+      const isOpen = activeDropdown === item.id;
+
+      const linkColorClass = active
+        ? "text-white border-accent font-bold"
+        : "text-surface-tint/90 hover:text-white hover:border-border-soft/60 border-transparent font-medium";
+
+      const chevronColorClass = isOpen
+        ? "rotate-180 text-border-soft"
+        : "text-border-soft/80 group-hover:text-white group-hover:rotate-180";
+
+      return (
+        <div
+          key={item.id}
+          className="relative group"
+          onMouseEnter={() => item.dropdown && setActiveDropdown(item.id)}
+          onMouseLeave={() => item.dropdown && setActiveDropdown(null)}
+        >
+          {item.dropdown ? (
+            <>
+              <div className="flex items-center gap-1 select-none py-1">
+                <Link
+                  href={item.href}
+                  onClick={(e) => handleSubmenuClick(e, item.href)}
+                  className={`text-[14px] xl:text-[15px] transition-colors cursor-pointer pb-1 border-b-2 whitespace-nowrap ${linkColorClass}`}
+                >
+                  {item.name}
+                </Link>
+                <button
+                  type="button"
+                  aria-label={`${item.name} menu`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActiveDropdown(isOpen ? null : item.id);
+                  }}
+                  className="p-0.5 focus:outline-none cursor-pointer"
+                >
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 transition-transform duration-200 ${chevronColorClass}`}
+                  />
+                </button>
+              </div>
+
+              {/* Glass Dropdown Popover */}
+              <div
+                className={`absolute ltr:left-0 rtl:right-0 top-full pt-2.5 w-60 z-[90] transition-all duration-200 ${isOpen
+                  ? "opacity-100 visible translate-y-0 pointer-events-auto"
+                  : "opacity-0 invisible translate-y-1 pointer-events-none group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:pointer-events-auto"
+                  }`}
+              >
+                <div className="bg-primary text-white rounded-xl shadow-2xl border border-border-soft/40 p-1.5 space-y-0.5 backdrop-blur-xl">
+                  {item.dropdown.map((sub, i) => (
+                    <Link
+                      key={i}
+                      href={sub.href}
+                      onClick={(e) => handleSubmenuClick(e, sub.href)}
+                      className="group/sub flex items-center justify-between px-3 py-2 rounded-lg text-[13px] font-medium text-surface-tint hover:bg-accent hover:text-white transition-colors"
+                    >
+                      <span>{sub.name}</span>
+                      <ChevronRight className="w-3.5 h-3.5 text-border-soft group-hover/sub:text-white rtl:rotate-180 transition-colors" />
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            </>
+          ) : (
+            <Link
+              href={item.href}
+              onClick={(e) => handleSubmenuClick(e, item.href)}
+              className={`text-[14px] xl:text-[15px] transition-colors block pb-1 border-b-2 whitespace-nowrap py-1 ${linkColorClass}`}
+            >
+              {item.name}
+            </Link>
+          )}
+        </div>
+      );
+    });
 
   return (
-    <header
-      ref={headerRef}
-      dir={isArabic ? "rtl" : "ltr"}
-      className={`sticky top-0 left-0 right-0 z-50 w-full font-bornomala print:hidden transition-all duration-300 ${isScrolled
-          ? "bg-primary/95 backdrop-blur-xl shadow-[0_8px_28px_rgba(13,71,161,0.32)]"
-          : "bg-primary shadow-md shadow-primary/20"
-        }`}
-    >
-      {/* Top Gold-Accent Hairline */}
-      <div className="h-[3px] w-full bg-gradient-to-r from-accent via-amber-400 to-accent" />
-
-      {/* Main Full-Width Navigation Bar */}
-      <div className="w-full border-b border-white/12 text-white">
-        <div className="site-container">
+    <>
+      <header
+        ref={headerRef}
+        dir={isArabic ? "rtl" : "ltr"}
+        className="sticky top-2.5 sm:top-3.5 z-50 w-full font-bornomala print:hidden transition-all duration-300"
+      >
+        {/* Width-Synchronized Container matching HeroSection */}
+        <div className="site-container relative z-30">
           <div
-            className={`flex items-center justify-between gap-3 transition-all duration-300 ${isScrolled ? "py-2" : "py-2.5 sm:py-3"
-              }`}
+            className="relative rounded-2xl px-4 sm:px-6 py-2.5 sm:py-3 transition-all duration-300 bg-primary border border-border-soft/40 shadow-xl shadow-primary/25 backdrop-blur-xl text-white"
           >
-            {/* 1. Left: Institutional Emblem + Name */}
-            <Link
-              href="/"
-              onClick={(e) => handleSubmenuClick(e, "/")}
-              className="group flex items-center gap-2.5 sm:gap-3 shrink-0 cursor-pointer"
-            >
-              <div className="relative h-10 w-10 sm:h-11 sm:w-11 shrink-0 overflow-hidden rounded-full bg-white ring-2 ring-amber-300/80 shadow-sm transition-transform duration-200 group-hover:scale-105">
-                <Image
-                  src={siteConfig.assets.logo}
-                  alt={`${siteConfig.name.short} Logo`}
-                  fill
-                  sizes="44px"
-                  className="object-cover"
-                  priority
-                />
-              </div>
-
-              <div className="flex flex-col leading-tight">
-                <span className="text-sm sm:text-base xl:text-[17px] font-extrabold tracking-tight text-white group-hover:text-border-soft transition-colors line-clamp-1">
-                  {institutionName}
-                </span>
-                <span className="hidden sm:block text-[11px] font-medium text-border-soft/90 truncate max-w-[230px]">
-                  {siteConfig.slogan?.[language] || siteConfig.name.short}
-                </span>
-              </div>
-            </Link>
-
-            {/* 2. Center: Desktop Navigation Links (lg+) */}
-            <nav
-              aria-label="Main Navigation"
-              className="hidden lg:flex items-center justify-center gap-1 xl:gap-2 flex-1 px-2"
-            >
-              {menuItems.map((item) => {
-                const active = isMenuActive(item);
-                const isOpen = activeDropdown === item.id;
-
-                return (
-                  <div
-                    key={item.id}
-                    className="relative group"
-                    onMouseEnter={() =>
-                      item.dropdown && setActiveDropdown(item.id)
-                    }
-                    onMouseLeave={() =>
-                      item.dropdown && setActiveDropdown(null)
-                    }
-                  >
-                    {item.dropdown ? (
-                      <>
-                        <div
-                          className={`flex items-center gap-1 rounded-xl px-2.5 xl:px-3 py-1.5 transition-all select-none ${active
-                              ? "bg-white/15 text-white font-bold shadow-2xs"
-                              : "text-surface-tint/90 hover:bg-white/10 hover:text-white font-medium"
-                            }`}
-                        >
-                          <Link
-                            href={item.href}
-                            onClick={(e) => handleSubmenuClick(e, item.href)}
-                            className="text-[13.5px] xl:text-[14.5px] whitespace-nowrap cursor-pointer"
-                          >
-                            {item.name}
-                          </Link>
-                          <button
-                            type="button"
-                            aria-label={`${item.name} menu`}
-                            aria-expanded={isOpen}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setActiveDropdown(isOpen ? null : item.id);
-                            }}
-                            className="p-0.5 focus:outline-none cursor-pointer"
-                          >
-                            <ChevronDown
-                              className={`h-3.5 w-3.5 transition-transform duration-200 ${isOpen
-                                  ? "rotate-180 text-amber-300"
-                                  : "text-border-soft/80 group-hover:text-white group-hover:rotate-180"
-                                }`}
-                            />
-                          </button>
-                        </div>
-
-                        {/* Dropdown Popover */}
-                        <div
-                          className={`absolute ltr:left-0 rtl:right-0 top-full pt-2 w-60 z-[90] transition-all duration-200 ${isOpen
-                              ? "opacity-100 visible translate-y-0 pointer-events-auto"
-                              : "opacity-0 invisible translate-y-1 pointer-events-none group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:pointer-events-auto"
-                            }`}
-                        >
-                          <div className="rounded-xl border border-border-soft/35 bg-primary/98 p-1.5 text-white shadow-2xl backdrop-blur-xl space-y-0.5">
-                            {item.dropdown.map((sub, i) => (
-                              <Link
-                                key={i}
-                                href={sub.href}
-                                onClick={(e) => handleSubmenuClick(e, sub.href)}
-                                className="group/sub flex items-center justify-between rounded-lg px-3 py-2 text-[13px] font-medium text-surface-tint hover:bg-accent hover:text-white transition-colors"
-                              >
-                                <span>{sub.name}</span>
-                                <ChevronRight className="h-3.5 w-3.5 text-border-soft group-hover/sub:text-white rtl:rotate-180 transition-colors" />
-                              </Link>
-                            ))}
-                          </div>
-                        </div>
-                      </>
-                    ) : (
-                      <Link
-                        href={item.href}
-                        onClick={(e) => handleSubmenuClick(e, item.href)}
-                        className={`block rounded-xl px-2.5 xl:px-3 py-1.5 text-[13.5px] xl:text-[14.5px] whitespace-nowrap transition-all ${active
-                            ? "bg-white/15 text-white font-bold shadow-2xs"
-                            : "text-surface-tint/90 hover:bg-white/10 hover:text-white font-medium"
-                          }`}
-                      >
-                        {item.name}
-                      </Link>
-                    )}
-                  </div>
-                );
-              })}
-            </nav>
-
-            {/* 3. Right: Language, Auth Actions & Mobile Drawer Toggle */}
-            <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-              <LanguageSwitcher />
-
-              {/* Desktop / Tablet Auth Actions */}
-              <div className="hidden sm:flex items-center gap-1.5">
-                {isLoggedIn ? (
-                  <>
-                    <Link
-                      href={getDashboardPath()}
-                      title={t("menu.dashboard")}
-                      className="relative inline-flex items-center gap-2 rounded-xl border border-white/25 bg-accent hover:bg-accent-hover px-3.5 py-2 text-xs sm:text-sm font-bold text-white shadow-sm transition-all cursor-pointer"
-                    >
-                      <User className="h-4 w-4 text-white" />
-                      <span className="hidden xl:inline">
-                        {t("menu.dashboard")}
-                      </span>
-                      <LinkPendingHint className="absolute top-1 right-1 bg-white" />
-                    </Link>
-
-                    <button
-                      type="button"
-                      onClick={handleLogout}
-                      title={t("menu.logout") || "Logout"}
-                      aria-label={t("menu.logout") || "Logout"}
-                      className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-rose-300/30 bg-rose-500/15 text-rose-200 hover:bg-rose-500 hover:text-white transition-colors cursor-pointer"
-                    >
-                      <LogOut className="h-4 w-4" />
-                    </button>
-                  </>
-                ) : (
-                  <Link
-                    href="/login"
-                    title={t("menu.login")}
-                    className="relative inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-accent hover:bg-accent-hover px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-sm transition-all cursor-pointer"
-                  >
-                    <LogIn className="h-4 w-4" />
-                    <span>{t("menu.login")}</span>
-                    <LinkPendingHint className="absolute top-1 right-1 bg-white" />
-                  </Link>
-                )}
-              </div>
-
-              {/* Mobile & Tablet Hamburger Trigger (< lg) */}
-              <button
-                type="button"
-                onClick={() => setIsMobileMenuOpen((prev) => !prev)}
-                aria-label={isMobileMenuOpen ? "Close Menu" : "Open Menu"}
-                aria-expanded={isMobileMenuOpen}
-                className="lg:hidden inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white hover:bg-white/20 transition-colors cursor-pointer"
+            <div className="flex items-center justify-between gap-3 lg:gap-5">
+              {/* 1. Left Section: Institutional Emblem & Compact Title */}
+              <Link
+                href="/"
+                onClick={(e) => handleSubmenuClick(e, "/")}
+                className="flex items-center gap-3 flex-shrink-0 group cursor-pointer"
               >
-                {isMobileMenuOpen ? (
-                  <X className="h-5 w-5 text-amber-300" />
-                ) : (
-                  <Menu className="h-5 w-5" />
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+                <div className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-full overflow-hidden flex-shrink-0 ring-2 ring-border-soft/80 bg-white shadow-sm transition-transform duration-200 group-hover:scale-105">
+                  <Image
+                    src={siteConfig.assets.logo}
+                    alt={`${siteConfig.name.short} Logo`}
+                    fill
+                    sizes="44px"
+                    className="object-cover"
+                    priority
+                  />
+                </div>
+              </Link>
 
-      {/* Full-Width Notice Ticker Bar */}
-      <div className="w-full bg-primary/95 border-b border-white/10">
-        <div className="site-container py-1">
-          <NavbarTicker initialTickerNotices={initialTickerNotices} />
-        </div>
-      </div>
+              {/* 2. Center: Desktop Navigation Links */}
+              <nav
+                aria-label="Main Navigation"
+                className="hidden lg:flex items-center justify-center gap-5 xl:gap-7 flex-1 px-2"
+              >
+                {renderNavItems()}
+              </nav>
 
-      {/* Mobile & Tablet Navigation Drawer (< lg) */}
-      {isMobileMenuOpen && (
-        <div className="lg:hidden w-full border-b border-border-soft/30 bg-primary text-white shadow-2xl max-h-[calc(100vh-110px)] overflow-y-auto">
-          <div className="site-container py-4 space-y-2">
-            {menuItems.map((item) => {
-              const active = isMenuActive(item);
-              const groupOpen = mobileOpenGroup === item.id;
+              {/* 3. Right Actions: Language, Theme, Account & Mobile Menu Trigger */}
+              <div className="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
+                <LanguageSwitcher />
 
-              return (
-                <div
-                  key={item.id}
-                  className="rounded-xl border border-white/10 bg-white/5 overflow-hidden"
+                {/* Theme Toggle Button */}
+                {/* <button
+                  type="button"
+                  onClick={toggleDarkMode}
+                  title={darkMode ? "Light Mode" : "Dark Mode"}
+                  aria-label="Toggle Dark Mode"
+                  className="p-2 rounded-xl border border-border-soft/30 bg-white/10 text-surface-tint hover:bg-white/20 hover:text-white transition-all cursor-pointer"
                 >
-                  {item.dropdown ? (
-                    <>
-                      <div className="flex items-center justify-between">
-                        <Link
-                          href={item.href}
-                          onClick={(e) => handleSubmenuClick(e, item.href)}
-                          className={`flex-1 px-4 py-3 text-sm font-bold ${active ? "text-amber-300" : "text-white"
-                            }`}
-                        >
-                          {item.name}
-                        </Link>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setMobileOpenGroup(groupOpen ? null : item.id)
-                          }
-                          aria-label={`Expand ${item.name}`}
-                          className="px-4 py-3 text-border-soft hover:text-white cursor-pointer"
-                        >
-                          <ChevronDown
-                            className={`h-4 w-4 transition-transform duration-200 ${groupOpen ? "rotate-180 text-amber-300" : ""
-                              }`}
-                          />
-                        </button>
-                      </div>
+                  {darkMode ? (
+                    <Sun className="w-4 h-4 text-amber-300" />
+                  ) : (
+                    <Moon className="w-4 h-4 text-border-soft" />
+                  )}
+                </button> */}
 
-                      {groupOpen && (
-                        <div className="border-t border-white/10 bg-black/15 px-3 py-2 space-y-1">
-                          {item.dropdown.map((sub, i) => (
-                            <Link
-                              key={i}
-                              href={sub.href}
-                              onClick={(e) => handleSubmenuClick(e, sub.href)}
-                              className="flex items-center justify-between rounded-lg px-3 py-2 text-xs sm:text-sm font-medium text-surface-tint hover:bg-accent hover:text-white transition-colors"
-                            >
-                              <span>{sub.name}</span>
-                              <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" />
-                            </Link>
-                          ))}
+                {/* Desktop Auth Action */}
+                <div className="hidden md:flex items-center">
+                  {isLoggedIn ? (
+                    <div className="flex">
+                      <Link
+                        href={getDashboardPath()}
+                        title={t("menu.dashboard")}
+                        className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-accent hover:bg-accent-hover text-white border border-border-soft/40 text-xs sm:text-sm font-semibold shadow-sm transition-all cursor-pointer"
+                      >
+                        <User className="w-4 h-4 text-surface-tint" />
+                        <span className="hidden xl:inline">
+                          {t("menu.dashboard")}
+                        </span>
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={handleLogout}
+                        className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-rose-300 hover:bg-rose-500/20 font-medium text-left transition-colors cursor-pointer"
+                      >
+                        <LogOut className="w-3.5 h-3.5" />
+                        {/* <span>{t("menu.logout")}</span> */}
+                      </button>
+
+                      {/* <div className="absolute ltr:right-0 rtl:left-0 top-full pt-2 hidden group-hover/user:block z-50">
+                        <div className="bg-primary text-white rounded-xl shadow-2xl border border-border-soft/40 p-1.5 w-40 text-xs overflow-hidden backdrop-blur-xl">
+                          <Link
+                            href={getDashboardPath()}
+                            className="flex items-center gap-2 px-3 py-2 rounded-lg text-surface-tint hover:bg-accent hover:text-white font-medium transition-colors"
+                          >
+                            <LayoutDashboard className="w-3.5 h-3.5" />
+                            <span>{t("menu.dashboard")}</span>
+                          </Link>
+                          
                         </div>
-                      )}
-                    </>
+                      </div> */}
+                    </div>
                   ) : (
                     <Link
-                      href={item.href}
-                      onClick={(e) => handleSubmenuClick(e, item.href)}
-                      className={`block px-4 py-3 text-sm font-bold ${active ? "text-amber-300" : "text-white"
-                        }`}
+                      href="/login"
+                      title={t("menu.login")}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-accent hover:bg-accent-hover text-white font-bold text-xs sm:text-sm shadow-md transition-all cursor-pointer"
                     >
-                      {item.name}
+                      <LogIn className="w-4 h-4" />
+                      <span className="hidden xl:inline">{t("menu.login")}</span>
                     </Link>
                   )}
                 </div>
-              );
-            })}
 
-            {/* Mobile Auth Footer */}
-            <div className="pt-2 border-t border-white/15 flex items-center gap-2">
-              {isLoggedIn ? (
-                <>
-                  <Link
-                    href={getDashboardPath()}
-                    onClick={() => setIsMobileMenuOpen(false)}
-                    className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-accent hover:bg-accent-hover px-4 py-2.5 text-sm font-bold text-white"
-                  >
-                    <User className="h-4 w-4" />
-                    <span>{t("menu.dashboard")}</span>
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-300/30 bg-rose-500/20 px-4 py-2.5 text-sm font-bold text-rose-200 hover:bg-rose-500 hover:text-white cursor-pointer"
-                  >
-                    <LogOut className="h-4 w-4" />
-                    <span>{t("menu.logout") || "Logout"}</span>
-                  </button>
-                </>
-              ) : (
-                <Link
-                  href="/login"
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-accent hover:bg-accent-hover px-4 py-2.5 text-sm font-bold text-white"
-                >
-                  <LogIn className="h-4 w-4" />
-                  <span>{t("menu.login")}</span>
-                </Link>
-              )}
+
+
+              </div>
             </div>
+
+
           </div>
+
         </div>
-      )}
-    </header>
+        {/* Notice Ticker aligned to same container width */}
+        <div className="site-container pb-4">
+          <NavbarTicker initialTickerNotices={initialTickerNotices} />
+        </div>
+      </header>
+
+
+    </>
   );
 }

@@ -1,14 +1,16 @@
 import ClientPage from "./ClientPage";
-import { getServerLiveUser } from "@/lib/expressApi";
+import { expressGet, getServerAuthUser } from "@/lib/expressApi";
 
+export const dynamic = "force-dynamic";
 export default async function Page({ searchParams }) {
   const resolvedSearchParams = (await searchParams) || {};
-  const liveUser = await getServerLiveUser();
+  const user = await getServerAuthUser();
+  const liveUserRes = user?.email ? await expressGet("/api/user/me", { params: { email: user.email }, user, cache: "no-store", fallback: null }) : null;
 
   return (
     <ClientPage
-      initialData={{ liveUser }}
-      initialUser={liveUser}
+      initialData={{ liveUser: liveUserRes?.user || user }}
+      initialUser={user}
       initialSearchParams={resolvedSearchParams}
     />
   );

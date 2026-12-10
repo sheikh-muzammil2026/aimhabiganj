@@ -1,4 +1,3 @@
-import { cache } from "react";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 
@@ -18,9 +17,8 @@ export function getExpressBaseUrl() {
 /**
  * Retrieves the currently authenticated user session on the Next.js server
  * (for Server Components & Server Actions).
- * Wrapped in React.cache() so layout.js + page.jsx deduplicate auth within a single render.
  */
-export const getServerAuthUser = cache(async () => {
+export async function getServerAuthUser() {
   try {
     const reqHeaders = await headers();
     const session = await auth.api.getSession({ headers: reqHeaders });
@@ -29,34 +27,7 @@ export const getServerAuthUser = cache(async () => {
     console.warn("getServerAuthUser warning:", err?.message || err);
     return null;
   }
-});
-
-/**
- * Retrieves the live user record (merged with synced image & permissions) on the server,
- * deduplicated per request via React.cache() and tag-cached for 60s across navigations
- * (immediately expired via updateTag("user-profile") on profile/role/permission mutations).
- */
-export const getServerLiveUser = cache(async () => {
-  const sessionUser = await getServerAuthUser();
-  if (!sessionUser?.email) return sessionUser;
-
-  const emailLower = String(sessionUser.email).trim().toLowerCase();
-  const meRes = await expressGet("/api/user/me", {
-    params: { email: sessionUser.email },
-    user: sessionUser,
-    revalidate: 60,
-    tags: ["user-profile", `user-${emailLower}`],
-    fallback: null,
-  });
-
-  if (meRes?.success && meRes?.user) {
-    return {
-      ...sessionUser,
-      ...meRes.user,
-    };
-  }
-  return sessionUser;
-});
+}
 
 /**
  * Builds standard request headers forwarded to the Express backend,
