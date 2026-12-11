@@ -201,15 +201,11 @@ export default function Navbar({ initialTickerNotices = [] }) {
       basePath: "/about",
       dropdown: [
         { name: t("menu.profile"), href: "/about#profile" },
-        { name: t("menu.founder"), href: "/about#founder" },
         { name: t("menu.vision"), href: "/about#vision" },
-        { name: t("menu.committee"), href: "/about#committee" },
         { name: t("menu.features"), href: "/about#features" },
-        { name: t("menu.roadmap"), href: "/about#roadmap" },
-        { name: t("menu.policies"), href: "/about#policies" },
+        { name: t("menu.committee"), href: "/about#committee" },
         { name: t("menu.faculty"), href: "/about#faculty" },
         { name: t("menu.staff"), href: "/about#staff" },
-        { name: t("menu.roster"), href: "/about#roster" },
       ],
     },
     {
@@ -218,11 +214,10 @@ export default function Navbar({ initialTickerNotices = [] }) {
       href: "/academics",
       basePath: "/academics",
       dropdown: [
-        { name: t("menu.teachers"), href: "/academics#teachers" },
-        { name: t("menu.levels"), href: "/academics#levels" },
+        { name: t("menu.levels"), href: "/academics#departments" },
+        { name: t("menu.co_curricular"), href: "/academics#methodology" },
         { name: t("menu.syllabus"), href: "/academics#syllabus" },
-        { name: t("menu.co_curricular"), href: "/academics#co-curricular" },
-        { name: t("menu.class_routine"), href: "/academics#class-routine" },
+        { name: t("menu.teachers"), href: "/academics#teachers" },
         { name: t("menu.exam_routine"), href: "/academics/routine/class-wise" },
       ],
     },
@@ -242,10 +237,8 @@ export default function Navbar({ initialTickerNotices = [] }) {
       basePath: "/admission",
       isAdmission: true,
       dropdown: [
-        { name: t("menu.timeline"), href: "/admission#timeline" },
-        { name: t("menu.test"), href: "/admission#test" },
-        { name: t("menu.process"), href: "/admission#process" },
         { name: t("menu.fees"), href: "/admission#fees" },
+        { name: t("menu.process"), href: "/admission#process" },
         { name: t("menu.terms"), href: "/admission#terms" },
         { name: t("menu.online_form"), href: "/admission/form" },
       ],
@@ -257,10 +250,7 @@ export default function Navbar({ initialTickerNotices = [] }) {
       basePath: "/hostel",
       dropdown: [
         { name: t("menu.hostel_about"), href: "/hostel#about" },
-        { name: t("menu.hostel_directors"), href: "/hostel#directors" },
         { name: t("menu.hostel_rules"), href: "/hostel#rules" },
-        { name: t("menu.hostel_chart"), href: "/hostel#chart" },
-        { name: t("menu.hostel_routine"), href: "/hostel#routine" },
       ],
     },
     {
@@ -270,6 +260,7 @@ export default function Navbar({ initialTickerNotices = [] }) {
       basePath: "/contact",
       dropdown: [
         { name: t("menu.contact_info"), href: "/contact" },
+        { name: t("menu.donation"), href: "/contact#donation" },
         { name: t("menu.feedback"), href: "/contact#feedback" },
       ],
     },

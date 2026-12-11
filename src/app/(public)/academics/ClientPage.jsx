@@ -1,87 +1,97 @@
-// app/academics/page.js
 "use client";
 
-import { useEffect, useState } from "react";
-import ClassTeachers from "@/components/public/academics/ClassTeachers";
+import { useCallback, useEffect } from "react";
 import EducationLevels from "@/components/public/academics/EducationLevels";
-import { Syllabus, CoCurricular } from "@/components/public/academics/SyllabusAndCoCurricular";
+import {
+  CoCurricular,
+  Syllabus,
+} from "@/components/public/academics/SyllabusAndCoCurricular";
+import ClassTeachers from "@/components/public/academics/ClassTeachers";
 import RoutineSection from "@/components/public/academics/RoutineSection";
 
-export default function AcademicsPage() {
-  const [academicData] = useState({
-    teachers: null,
-    levels: null,
-    syllabus: null,
-    coCurricular: null,
-  });
+const HASH_ALIAS = {
+  departments: "levels",
+  methodology: "co-curricular",
+  "exam-routine": "class-routine",
+};
+
+export default function AcademicsPage({ initialData = {} }) {
+  const scrollToHash = useCallback((targetHash) => {
+    if (typeof window === "undefined") return;
+    const rawHash =
+      typeof targetHash === "string" ? targetHash : window.location.hash;
+    if (!rawHash) return;
+
+    const cleanId = rawHash.replace(/^#/, "");
+    const resolvedId = HASH_ALIAS[cleanId] || cleanId;
+    if (resolvedId === "levels") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    const element = document.getElementById(resolvedId);
+    if (element) {
+      requestAnimationFrame(() => {
+        element.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
+  }, []);
 
   useEffect(() => {
-    const scrollToHash = () => {
-      const hash = window.location.hash;
-      if (hash) {
-        const id = hash.replace("#", "");
-        if (id === "teachers") {
-          window.scrollTo({ top: 0, behavior: "smooth" });
-          return;
-        }
-        const element = document.getElementById(id);
-        if (element) {
-          element.scrollIntoView({ behavior: "smooth", block: "start" });
-        }
-      }
-    };
-
     scrollToHash();
-    const timer = setTimeout(scrollToHash, 250);
-    window.addEventListener("hashchange", scrollToHash);
+    const timer = setTimeout(() => scrollToHash(), 250);
+    const onHashChange = () => scrollToHash();
+    window.addEventListener("hashchange", onHashChange);
 
     return () => {
       clearTimeout(timer);
-      window.removeEventListener("hashchange", scrollToHash);
+      window.removeEventListener("hashchange", onHashChange);
     };
-  }, []);
+  }, [scrollToHash]);
 
   return (
     <div className="page-wrapper scroll-smooth">
-      
-      {/* ১. শ্রেণী শিক্ষকের তালিকা সেকশন */}
-      <section id="teachers" className="py-12 sm:py-16 scroll-mt-24 border-b border-border-soft/40 bg-white">
-        <ClassTeachers data={academicData?.teachers} />
+      {/* 1. All 6 Authentic Academic Departments (#departments / #levels) */}
+      <section
+        id="levels"
+        className="py-12 sm:py-16 scroll-mt-24 border-b border-border-soft/40 bg-surface-card"
+      >
+        <div id="departments" className="scroll-mt-24" />
+        <EducationLevels />
       </section>
 
-      {/* ২. শিক্ষা স্তর সেকশন (অল্টারনেট ব্যাকগ্রাউন্ড) */}
-      <section id="levels" className="py-12 sm:py-16 scroll-mt-24 border-b border-border-soft/40 bg-surface-tint/50">
-        <EducationLevels data={academicData?.levels} />
+      {/* 2. Teaching Methodology & Co-Curricular Activities (#methodology / #co-curricular) */}
+      <section
+        id="co-curricular"
+        className="py-12 sm:py-16 scroll-mt-24 border-b border-border-soft/40 bg-surface-subtle"
+      >
+        <div id="methodology" className="scroll-mt-24" />
+        <CoCurricular />
       </section>
 
-      {/* ৩. পাঠ্যক্রম (Syllabus) সেকশন */}
-      <section id="syllabus" className="py-12 sm:py-16 scroll-mt-24 border-b border-border-soft/40 bg-white">
-        <Syllabus data={academicData?.syllabus} />
+      {/* 3. Live DB-Backed Class-Wise Syllabus (#syllabus) */}
+      <section
+        id="syllabus"
+        className="py-12 sm:py-16 scroll-mt-24 border-b border-border-soft/40 bg-surface-card"
+      >
+        <Syllabus initialSyllabus={initialData?.syllabus} />
       </section>
 
-      {/* ৪. সহ-পাঠ্যক্রম সেকশন (অল্টারনেট ব্যাকগ্রাউন্ড) */}
-      <section id="co-curricular" className="py-12 sm:py-16 scroll-mt-24 border-b border-border-soft/40 bg-surface-tint/50">
-        <CoCurricular data={academicData?.coCurricular} />
+      {/* 4. Live DB-Backed Teachers Directory (#teachers) */}
+      <section
+        id="teachers"
+        className="py-12 sm:py-16 scroll-mt-24 border-b border-border-soft/40 bg-surface-subtle"
+      >
+        <ClassTeachers initialTeachers={initialData?.teachers} />
       </section>
 
-      {/* ৫. ক্লাস রুটিন সেকশন */}
-      <section id="class-routine" className="py-12 sm:py-16 scroll-mt-24 border-b border-border-soft/40 bg-white">
-        <RoutineSection 
-          title="ক্লাস রুটিন" 
-          subtitle="দৈনন্দিন পিরিয়ড ও ঘন্টা ভিত্তিক ক্লাসের সময়সূচী বিবরণী" 
-          type="class"
-        />
+      {/* 5. Live Class / Exam Routine & Results Portal Links (#class-routine) */}
+      <section
+        id="class-routine"
+        className="py-12 sm:py-16 scroll-mt-24 bg-surface-card"
+      >
+        <RoutineSection />
       </section>
-
-      {/* ৬. পরীক্ষা রুটিন সেকশন (সর্বশেষ সেকশন) */}
-      <section id="exam-routine" className="py-12 sm:py-16 scroll-mt-24 bg-surface-tint/50">
-        <RoutineSection 
-          title="পরীক্ষা রুটিন" 
-          subtitle="সাময়িক ও বার্ষিক পরীক্ষার সময়সূচী এবং হল বিন্যাস" 
-          type="exam"
-        />
-      </section>
-
     </div>
   );
 }
