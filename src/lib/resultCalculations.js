@@ -19,10 +19,12 @@
  */
 
 import { formatSubjectName } from "@/lib/subjectFormatter";
+import { isExcludedSubjectForClass } from "@/lib/subjectConfig";
 import { toBengaliDigits } from "@/lib/studentUtils";
 
 const ABSENT_TOKENS = new Set([
   "A",
+  "AB",
   "ABS",
   "ABSENT",
   "অনুঃ",
@@ -665,10 +667,10 @@ export function getGradeRemark(grade, fallback = "") {
  */
 export function calculateSubjectGrade(mark) {
   if (isAbsentToken(mark)) {
-    return { grade: "অনুঃ", gpa: "০.০০", point: 0.0 };
+    return { grade: "অনুঃ", gpa: "-", point: 0.0, isAbsent: true };
   }
   const num = typeof mark === "number" ? mark : parseFloat(mark);
-  if (isNaN(num)) return { grade: "-", gpa: "০.০০", point: 0.0 };
+  if (isNaN(num)) return { grade: "-", gpa: "-", point: 0.0, isAbsent: false };
   if (num >= 80) return { grade: "A+", gpa: "৫.০০", point: 5.0 };
   if (num >= 70) return { grade: "A", gpa: "৪.০০", point: 4.0 };
   if (num >= 60) return { grade: "A-", gpa: "৩.০০", point: 3.0 };
@@ -845,18 +847,18 @@ export function getFinalSubjectGradeForAnnual(item) {
   if (isAbsentToken(ann)) {
     return {
       grade: "অনুঃ",
-      gpa: "০.০০",
+      gpa: "-",
       point: 0.0,
-      failed3rd: true,
+      failed3rd: false,
       isAbsent3rd: true,
     };
   }
   if (ann === "-") {
     return {
       grade: "-",
-      gpa: "০.০০",
+      gpa: "-",
       point: 0.0,
-      failed3rd: true,
+      failed3rd: false,
       isAbsent3rd: true,
     };
   }
@@ -946,24 +948,29 @@ export function deduplicateSubjects(resultsList = []) {
  * canonical numeric & ASCII-digit summary values. Used directly by ClassWiseResult
  * (in combined mode) and wrapped by `calculateSummary` for IndividualResult.
  */
-export function evaluateSemesterSummary(resultsList = [], currentExamType) {
+export function evaluateSemesterSummary(
+  resultsList = [],
+  currentExamType,
+  className = "",
+) {
   const uniqueResults = deduplicateSubjects(resultsList).filter(
     (item) =>
       !isModelTestOnlyRecord(item) &&
-      !shouldExcludeSpokenEnglishForTerm(item, currentExamType),
+      !shouldExcludeSpokenEnglishForTerm(item, currentExamType) &&
+      !isExcludedSubjectForClass(item, className || item?.class),
   );
 
   if (!uniqueResults || uniqueResults.length === 0) {
     return {
       totalFullMarks: 0,
       totalMarks: 0,
-      average: "0.00",
-      totalGradePoints: "0.00",
-      gpa: "0.00",
-      grade: "-",
+      average: "-",
+      totalGradePoints: "-",
+      gpa: "-",
+      grade: "অনুঃ",
       status: "অনুপস্থিত",
       remark: "",
-      hasFailed: true,
+      hasFailed: false,
       isAbsentAll: true,
       isPartialAbsent: false,
       hasSemesterAbsence: true,
@@ -1031,12 +1038,12 @@ export function evaluateSemesterSummary(resultsList = [], currentExamType) {
       totalFullMarks,
       totalMarks: 0,
       average: "-",
-      totalGradePoints: "0.00",
-      gpa: "0.00",
+      totalGradePoints: "-",
+      gpa: "-",
       grade: "অনুঃ",
       status: "অনুপস্থিত",
       remark: "",
-      hasFailed: true,
+      hasFailed: false,
       isAbsentAll: true,
       isPartialAbsent: false,
       hasSemesterAbsence: true,
@@ -1053,26 +1060,6 @@ export function evaluateSemesterSummary(resultsList = [], currentExamType) {
         )
       : "0.00";
 
-  if (absentCount > 0) {
-    return {
-      totalFullMarks,
-      totalMarks: totalObtained,
-      average: avgMarks,
-      totalGradePoints: totalGradePoints.toFixed(2),
-      gpa: "0.00",
-      grade: "অসম্পূর্ণ",
-      status: "অসম্পূর্ণ",
-      remark: "",
-      hasFailed: true,
-      isAbsentAll: false,
-      isPartialAbsent: true,
-      hasSemesterAbsence: true,
-      totalSubjects,
-      validCount,
-      absentCount,
-    };
-  }
-
   if (hasFailedCompulsory) {
     return {
       totalFullMarks,
@@ -1085,8 +1072,28 @@ export function evaluateSemesterSummary(resultsList = [], currentExamType) {
       remark: getGradeRemark("F"),
       hasFailed: true,
       isAbsentAll: false,
-      isPartialAbsent: false,
+      isPartialAbsent: absentCount > 0,
       hasSemesterAbsence,
+      totalSubjects,
+      validCount,
+      absentCount,
+    };
+  }
+
+  if (absentCount > 0) {
+    return {
+      totalFullMarks,
+      totalMarks: totalObtained,
+      average: avgMarks,
+      totalGradePoints: totalGradePoints.toFixed(2),
+      gpa: "-",
+      grade: "অসম্পূর্ণ",
+      status: "অসম্পূর্ণ",
+      remark: "",
+      hasFailed: false,
+      isAbsentAll: false,
+      isPartialAbsent: true,
+      hasSemesterAbsence: true,
       totalSubjects,
       validCount,
       absentCount,
@@ -1122,16 +1129,24 @@ export function evaluateSemesterSummary(resultsList = [], currentExamType) {
 /**
  * Bengali-formatted summary wrapper used by IndividualResult marksheets.
  */
-export function calculateSummary(resultsList = [], currentExamType) {
-  const evalRes = evaluateSemesterSummary(resultsList, currentExamType);
+export function calculateSummary(
+  resultsList = [],
+  currentExamType,
+  className = "",
+) {
+  const evalRes = evaluateSemesterSummary(
+    resultsList,
+    currentExamType,
+    className,
+  );
 
   if (evalRes.totalSubjects === 0) {
     return {
       totalFullMarks: "০",
-      totalObtained: "০",
-      average: "০.০০",
-      grade: "-",
-      gpa: "০.০০",
+      totalObtained: "অনুপস্থিত",
+      average: "-",
+      grade: "অনুঃ",
+      gpa: "-",
       status: "অনুপস্থিত",
       remark: "",
     };
@@ -1143,7 +1158,7 @@ export function calculateSummary(resultsList = [], currentExamType) {
       totalObtained: "অনুপস্থিত",
       average: "-",
       grade: "অনুঃ",
-      gpa: "০.০০",
+      gpa: "-",
       status: "অনুপস্থিত",
       remark: "",
     };
@@ -1154,7 +1169,7 @@ export function calculateSummary(resultsList = [], currentExamType) {
     totalObtained: toBengaliDigits(evalRes.totalMarks),
     average: toBengaliDigits(evalRes.average),
     grade: evalRes.grade,
-    gpa: toBengaliDigits(evalRes.gpa),
+    gpa: evalRes.gpa === "-" ? "-" : toBengaliDigits(evalRes.gpa),
     status: evalRes.status,
     remark: evalRes.remark,
   };

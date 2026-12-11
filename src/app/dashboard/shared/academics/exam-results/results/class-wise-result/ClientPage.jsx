@@ -8,6 +8,7 @@ import { authClient } from "@/lib/auth-client";
 import { formatSubjectName } from "@/lib/subjectFormatter";
 import {
   getOrderedSubjectsForClass,
+  isExcludedSubjectForClass,
   sortSubjectsByClassOrder,
 } from "@/lib/subjectConfig";
 import {
@@ -271,14 +272,17 @@ function ClassWiseResultContent({ initialData = null }) {
 
         const passedStudents = [];
         const failedStudents = [];
+        const incompleteStudents = [];
         const absentStudents = [];
 
         fullResults.forEach((s) => {
           const calc = allCalcs.get(s.studentId);
           if (calc?.isAbsentAll) {
             absentStudents.push(s);
-          } else if (calc?.hasFailed || calc?.isPartialAbsent) {
+          } else if (calc?.hasFailed) {
             failedStudents.push(s);
+          } else if (calc?.isPartialAbsent) {
+            incompleteStudents.push(s);
           } else {
             passedStudents.push(s);
           }
@@ -308,6 +312,17 @@ function ClassWiseResultContent({ initialData = null }) {
           return rollA - rollB;
         });
 
+        // ২.৫ অসম্পূর্ণ (আংশিক অনুপস্থিত) শিক্ষার্থীদের মোট মার্ক (অবতরণ) ও পূর্ববর্তী রোল (আরোহণ) অনুযায়ী সাজানো
+        incompleteStudents.sort((a, b) => {
+          const calcA = allCalcs.get(a.studentId);
+          const calcB = allCalcs.get(b.studentId);
+          const markDiff = (calcB?.totalMarks || 0) - (calcA?.totalMarks || 0);
+          if (markDiff !== 0) return markDiff;
+          const rollA = parseInt(a.roll, 10) || 999999;
+          const rollB = parseInt(b.roll, 10) || 999999;
+          return rollA - rollB;
+        });
+
         // ৩. অনুপস্থিত শিক্ষার্থীদের পূর্ববর্তী রোল (আরোহণ) অনুযায়ী সাজানো
         absentStudents.sort((a, b) => {
           const rollA = parseInt(a.roll, 10) || 999999;
@@ -324,6 +339,13 @@ function ClassWiseResultContent({ initialData = null }) {
         });
 
         failedStudents.forEach((s) => {
+          rollUpdates.push({
+            studentId: s.studentId,
+            roll: String(currentRoll++),
+          });
+        });
+
+        incompleteStudents.forEach((s) => {
           rollUpdates.push({
             studentId: s.studentId,
             roll: String(currentRoll++),
@@ -533,24 +555,29 @@ function ClassWiseResultContent({ initialData = null }) {
     (student) => {
       // চূড়ান্ত সমন্বিত নম্বরপত্র: ব্যক্তিগত ফলাফলের (৩য় সাময়িক) ৩-টার্ম সমন্বিত গণনার হুবহু অভিন্ন লজিক
       if (examType === "combined") {
-        return evaluateSemesterSummary(student.allSubjects || [], "combined");
+        return evaluateSemesterSummary(
+          student.allSubjects || [],
+          "combined",
+          selectedClass,
+        );
       }
 
       const subjects = (student.allSubjects || []).filter(
         (sub) =>
           !isModelTestOnlyRecord(sub) &&
-          !shouldExcludeSpokenEnglishForTerm(sub, examType),
+          !shouldExcludeSpokenEnglishForTerm(sub, examType) &&
+          !isExcludedSubjectForClass(sub, selectedClass),
       );
       const totalSubs = subjects.length;
 
       if (totalSubs === 0) {
         return {
           totalMarks: 0,
-          average: "0.00",
-          totalGradePoints: "0.00",
-          gpa: "0.00",
-          grade: "F",
-          hasFailed: true,
+          average: "-",
+          totalGradePoints: "-",
+          gpa: "-",
+          grade: "অনুঃ",
+          hasFailed: false,
           isAbsentAll: true,
           isPartialAbsent: false,
           hasSemesterAbsence: true,
@@ -570,7 +597,6 @@ function ClassWiseResultContent({ initialData = null }) {
 
         if (isAbsent) {
           absentSubsCount++;
-          hasFailedSub = true;
         } else if (total < 40) {
           hasFailedSub = true;
           totalMarks += total;
@@ -590,14 +616,14 @@ function ClassWiseResultContent({ initialData = null }) {
       let grade = "F";
 
       if (isAbsentAll) {
-        gpa = "0.00";
+        gpa = "-";
         grade = "অনুঃ";
-      } else if (isPartialAbsent) {
-        gpa = "0.00";
-        grade = "অসম্পূর্ণ";
       } else if (hasFailedSub) {
         gpa = "0.00";
         grade = "F";
+      } else if (isPartialAbsent) {
+        gpa = "-";
+        grade = "অসম্পূর্ণ";
       } else {
         const calculatedGPA = Math.min(5.0, totalPoints / totalSubs);
         gpa = calculatedGPA.toFixed(2);
@@ -618,7 +644,7 @@ function ClassWiseResultContent({ initialData = null }) {
         hasSemesterAbsence,
       };
     },
-    [examType],
+    [examType, selectedClass],
   );
 
   const studentCalculationsMap = useMemo(() => {
@@ -638,8 +664,7 @@ function ClassWiseResultContent({ initialData = null }) {
           calc &&
           !calc.hasFailed &&
           !calc.isAbsentAll &&
-          !calc.isPartialAbsent &&
-          !calc.hasSemesterAbsence
+          !calc.isPartialAbsent
         );
       })
       .sort((a, b) => {
@@ -697,6 +722,7 @@ function ClassWiseResultContent({ initialData = null }) {
 
   const totalStudents = results.length;
   let absentCount = 0;
+  let incompleteCount = 0;
   let failedCount = 0;
   let passedCount = 0;
 
@@ -705,8 +731,10 @@ function ClassWiseResultContent({ initialData = null }) {
     if (!calc) return;
     if (calc.isAbsentAll) {
       absentCount++;
-    } else if (calc.hasFailed || calc.isPartialAbsent) {
+    } else if (calc.hasFailed) {
       failedCount++;
+    } else if (calc.isPartialAbsent) {
+      incompleteCount++;
     } else {
       passedCount++;
     }
@@ -727,6 +755,7 @@ function ClassWiseResultContent({ initialData = null }) {
           if (isModelTestTab) {
             return subs
               .filter((s) => {
+                if (isExcludedSubjectForClass(s, selectedClass)) return false;
                 const st = getModelTestMarkState(s?.modelTest);
                 return st.status === "present" || st.status === "absent";
               })
@@ -737,7 +766,8 @@ function ClassWiseResultContent({ initialData = null }) {
             .filter(
               (s) =>
                 !isModelTestOnlyRecord(s) &&
-                !shouldExcludeSpokenEnglishForTerm(s, examType),
+                !shouldExcludeSpokenEnglishForTerm(s, examType) &&
+                !isExcludedSubjectForClass(s, selectedClass),
             )
             .map((s) => s.subject)
             .filter(Boolean);
@@ -758,6 +788,7 @@ function ClassWiseResultContent({ initialData = null }) {
   const getStudentCTCalculations = useCallback(
     (student) => {
       const subjects = (student.allSubjects || []).filter((sub) => {
+        if (isExcludedSubjectForClass(sub, selectedClass)) return false;
         if (isModelTestTab) {
           const st = getModelTestMarkState(sub?.modelTest);
           return st.status === "present" || st.status === "absent";
@@ -812,7 +843,7 @@ function ClassWiseResultContent({ initialData = null }) {
         hasAnyAbsent,
       };
     },
-    [examType, isModelTestTab],
+    [examType, isModelTestTab, selectedClass],
   );
 
   const computeCTData = useCallback(
@@ -873,6 +904,7 @@ function ClassWiseResultContent({ initialData = null }) {
       let highestMarks = 0;
       let sumTotalMarks = 0;
       let presentStudents = 0;
+      let incompleteCount = 0;
       let absentCount = 0;
 
       studentList.forEach((s) => {
@@ -881,7 +913,11 @@ function ClassWiseResultContent({ initialData = null }) {
           if (calc.isAbsentAll) {
             absentCount++;
           } else {
-            presentStudents++;
+            if (calc.isPartialAbsent) {
+              incompleteCount++;
+            } else {
+              presentStudents++;
+            }
             sumTotalMarks += calc.totalCTMarks;
             if (calc.totalCTMarks > highestMarks) {
               highestMarks = calc.totalCTMarks;
@@ -890,9 +926,10 @@ function ClassWiseResultContent({ initialData = null }) {
         }
       });
 
+      const attendedStudents = presentStudents + incompleteCount;
       const classAverage =
-        presentStudents > 0
-          ? (sumTotalMarks / presentStudents).toFixed(2)
+        attendedStudents > 0
+          ? (sumTotalMarks / attendedStudents).toFixed(2)
           : "0.00";
 
       return {
@@ -902,6 +939,7 @@ function ClassWiseResultContent({ initialData = null }) {
         stats: {
           totalStudents: studentList.length,
           presentStudents,
+          incompleteCount,
           absentCount,
           highestMarks,
           classAverage,
@@ -1152,7 +1190,7 @@ function ClassWiseResultContent({ initialData = null }) {
             print-color-adjust: exact !important;
           }
           .grade-incomplete {
-            color: var(--color-text-body) !important;
+            color: #B45309 !important;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
           }
@@ -2003,6 +2041,14 @@ function ClassWiseResultContent({ initialData = null }) {
                       </span>
                       <span>•</span>
                       <span>
+                        {t("examResults.common.incomplete")}:{" "}
+                        <strong className="text-amber-600 dark:text-amber-400 font-extrabold">
+                          {ld(activeCTData.stats.incompleteCount ?? 0)}
+                        </strong>{" "}
+                        {t("examResults.common.personUnit")}
+                      </span>
+                      <span>•</span>
+                      <span>
                         {t("examResults.common.absent")}:{" "}
                         <strong className="text-amber-700 dark:text-amber-400 font-extrabold">
                           {ld(activeCTData.stats.absentCount)}
@@ -2195,8 +2241,7 @@ function ClassWiseResultContent({ initialData = null }) {
                       const merit =
                         calc.hasFailed ||
                         calc.isAbsentAll ||
-                        calc.isPartialAbsent ||
-                        calc.hasSemesterAbsence
+                        calc.isPartialAbsent
                           ? ""
                           : formatOrdinalRank(
                               meritRankMap.get(student.studentId),
@@ -2259,7 +2304,8 @@ function ClassWiseResultContent({ initialData = null }) {
                                     !shouldExcludeSpokenEnglishForTerm(
                                       s,
                                       examType,
-                                    ),
+                                    ) &&
+                                    !isExcludedSubjectForClass(s, selectedClass),
                                 ),
                                 selectedClass,
                                 syllabusMap,
@@ -2283,7 +2329,7 @@ function ClassWiseResultContent({ initialData = null }) {
                                       ? combinedMark
                                       : 0;
                                   isSubjectFailed =
-                                    isAbsent || subGrade.failed3rd;
+                                    !isAbsent && subGrade.failed3rd;
                                   const isSpoken = isSpokenEnglishSubject(sub);
                                   const formatTermVal = (v) =>
                                     v === "অনুপস্থিত"
@@ -2304,7 +2350,7 @@ function ClassWiseResultContent({ initialData = null }) {
                                     state.status === "absent" ||
                                     state.status === "empty";
                                   subTotal = isAbsent ? 0 : state.total;
-                                  isSubjectFailed = isAbsent || subTotal < 40;
+                                  isSubjectFailed = !isAbsent && subTotal < 40;
                                 }
 
                                 const isFailedCell =
@@ -2358,7 +2404,7 @@ function ClassWiseResultContent({ initialData = null }) {
                                 {t("examResults.common.gpa")}
                               </span>
                               <span className="font-bold text-slate-800 dark:text-text-body">
-                                {ld(calc.gpa)}
+                                {calc.gpa === "-" ? "-" : ld(calc.gpa)}
                               </span>
                             </div>
                             <div className="bg-slate-50 dark:bg-surface-subtle p-1.5 rounded">
@@ -2436,8 +2482,7 @@ function ClassWiseResultContent({ initialData = null }) {
                           const merit =
                             calc.hasFailed ||
                             calc.isAbsentAll ||
-                            calc.isPartialAbsent ||
-                            calc.hasSemesterAbsence
+                            calc.isPartialAbsent
                               ? ""
                               : formatOrdinalRank(
                                   meritRankMap.get(student.studentId),
@@ -2505,7 +2550,7 @@ function ClassWiseResultContent({ initialData = null }) {
                                       ? combinedMark
                                       : 0;
                                   isSubjectFailed =
-                                    isAbsent || subGrade.failed3rd;
+                                    !isAbsent && subGrade.failed3rd;
                                   const isSpoken =
                                     isSpokenEnglishSubject(matchedSub);
                                   const formatTermVal = (v) =>
@@ -2531,7 +2576,7 @@ function ClassWiseResultContent({ initialData = null }) {
                                     state.status === "absent" ||
                                     state.status === "empty";
                                   subTotal = isAbsent ? 0 : state.total;
-                                  isSubjectFailed = isAbsent || subTotal < 40;
+                                  isSubjectFailed = !isAbsent && subTotal < 40;
                                 }
 
                                 const isFailedCell =
@@ -2584,7 +2629,7 @@ function ClassWiseResultContent({ initialData = null }) {
                                   : ld(calc.totalGradePoints)}
                               </td>
                               <td className="p-1.5 border border-slate-300 dark:border-border-soft/70 font-bold text-center text-slate-900 dark:text-text-body">
-                                {ld(calc.gpa)}
+                                {calc.gpa === "-" ? "-" : ld(calc.gpa)}
                               </td>
                               <td
                                 className={`p-1.5 border border-slate-300 dark:border-border-soft/70 font-bold text-center ${
@@ -2637,6 +2682,13 @@ function ClassWiseResultContent({ initialData = null }) {
                       {t("examResults.common.failed")}:{" "}
                       <strong className="text-rose-600 dark:text-rose-400">
                         {ld(failedCount)}
+                      </strong>{" "}
+                      {t("examResults.common.personUnit")},
+                    </span>
+                    <span>
+                      {t("examResults.common.incomplete")}:{" "}
+                      <strong className="text-amber-600 dark:text-amber-400">
+                        {ld(incompleteCount)}
                       </strong>{" "}
                       {t("examResults.common.personUnit")},
                     </span>

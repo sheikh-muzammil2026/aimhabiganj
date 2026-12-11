@@ -28,7 +28,7 @@ const normalizeMarkValue = (val) => {
   if (val === undefined || val === null) return "";
   const str = toEnglishDigits(String(val)).trim();
   if (!str) return "";
-  if (/^(a|abs|absent|অনুঃ)$/i.test(str)) return "A";
+  if (/^(a|ab|abs|absent|অনুঃ|অনুপস্থিত)$/i.test(str)) return "A";
   const num = Number(str);
   return Number.isFinite(num) && num >= 0 ? num : NaN;
 };

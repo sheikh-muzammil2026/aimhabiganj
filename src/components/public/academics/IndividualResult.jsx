@@ -16,7 +16,10 @@ import { toast } from "react-toastify";
 import { useReactToPrint } from "react-to-print";
 import { authClient } from "@/lib/auth-client";
 import { formatSubjectName } from "@/lib/subjectFormatter";
-import { sortSubjectsByClassOrder } from "@/lib/subjectConfig";
+import {
+  isExcludedSubjectForClass,
+  sortSubjectsByClassOrder,
+} from "@/lib/subjectConfig";
 import {
   MODEL_TEST_FULL_MARKS,
   calculateModelTestEarnedMark,
@@ -38,7 +41,6 @@ import {
   getSubjectTotalFullMarks,
   getTermDataForKey,
   getTermFullMark,
-  hasAnySemesterAbsence,
   isAbsentToken,
   isAnnualExamType,
   isModelTestOnlyRecord,
@@ -203,22 +205,29 @@ export const getCTSubjectData = (item, currentExamType) => {
 };
 
 // ক্লাস টেস্ট (সিটি / CT) সামারি পরিসংখ্যান
-export const calculateCTSummary = (resultsList = [], currentExamType) => {
+export const calculateCTSummary = (
+  resultsList = [],
+  currentExamType,
+  className = "",
+) => {
   const uniqueResults = deduplicateSubjects(resultsList).filter(
     (item) =>
       !isModelTestOnlyRecord(item) &&
-      !shouldExcludeSpokenEnglishForTerm(item, currentExamType),
+      !shouldExcludeSpokenEnglishForTerm(item, currentExamType) &&
+      !isExcludedSubjectForClass(item, className || item?.class),
   );
   if (!uniqueResults || uniqueResults.length === 0) {
     return {
       totalFullMarks: "০",
-      totalObtained: "০",
-      percentage: "০.০০%",
-      average: "০.০০",
-      grade: "-",
+      totalObtained: "অনুঃ",
+      percentage: "-",
+      average: "-",
+      grade: "অনুঃ",
       status: "অনুপস্থিত",
-      remark: "-",
+      remark: "অনুপস্থিত",
+      hasFailed: false,
       isAbsentAll: true,
+      isPartialAbsent: false,
       numericTotalObtained: 0,
     };
   }
@@ -236,7 +245,6 @@ export const calculateCTSummary = (resultsList = [], currentExamType) => {
 
     if (ctData.isAbsent) {
       absentCount++;
-      hasFailed = true;
     } else if (ctData.hasMark) {
       totalObtained += ctData.numericMark;
       validCount++;
@@ -253,11 +261,12 @@ export const calculateCTSummary = (resultsList = [], currentExamType) => {
     return {
       totalFullMarks: toBengaliDigits(totalFull),
       totalObtained: "অনুঃ",
-      percentage: "০.০০%",
+      percentage: "-",
       average: "-",
       grade: "অনুঃ",
       status: "অনুপস্থিত",
       remark: "অনুপস্থিত",
+      hasFailed: false,
       isAbsentAll: true,
       isPartialAbsent: false,
       numericTotalObtained: 0,
@@ -294,14 +303,14 @@ export const calculateCTSummary = (resultsList = [], currentExamType) => {
     remark = "রাসেব (অনুত্তীর্ণ)";
   }
 
-  if (isPartialAbsent) {
-    status = "অসম্পূর্ণ";
-    remark = "অসম্পূর্ণ";
-    grade = "অসম্পূর্ণ";
-  } else if (hasFailed) {
+  if (hasFailed) {
     status = "অকৃতকার্য";
     grade = "F";
     remark = "রাসেব (অনুত্তীর্ণ)";
+  } else if (isPartialAbsent) {
+    status = "অসম্পূর্ণ";
+    remark = "অসম্পূর্ণ";
+    grade = "অসম্পূর্ণ";
   }
 
   return {
@@ -312,6 +321,7 @@ export const calculateCTSummary = (resultsList = [], currentExamType) => {
     grade,
     status,
     remark,
+    hasFailed,
     isAbsentAll: false,
     isPartialAbsent,
     numericTotalObtained: totalObtained,
@@ -389,8 +399,9 @@ export const getModelTestSubjectData = (item) => {
 };
 
 // স্বতন্ত্র মডেল টেস্ট সামারি পরিসংখ্যান
-export const calculateModelTestSummary = (resultsList = []) => {
+export const calculateModelTestSummary = (resultsList = [], className = "") => {
   const uniqueResults = deduplicateSubjects(resultsList).filter((item) => {
+    if (isExcludedSubjectForClass(item, className || item?.class)) return false;
     const st = getModelTestMarkState(item?.modelTest);
     return st.status === "present" || st.status === "absent";
   });
@@ -398,13 +409,14 @@ export const calculateModelTestSummary = (resultsList = []) => {
   if (!uniqueResults || uniqueResults.length === 0) {
     return {
       totalFullMarks: "০",
-      totalObtained: "০",
-      totalEarnedMarks: "০",
-      percentage: "০.০০%",
-      average: "০.০০",
-      grade: "-",
+      totalObtained: "অনুঃ",
+      totalEarnedMarks: "-",
+      percentage: "-",
+      average: "-",
+      grade: "অনুঃ",
       status: "অনুপস্থিত",
-      remark: "-",
+      remark: "অনুপস্থিত",
+      hasFailed: false,
       isAbsentAll: true,
       isPartialAbsent: false,
       numericTotalObtained: 0,
@@ -425,7 +437,6 @@ export const calculateModelTestSummary = (resultsList = []) => {
 
     if (mtData.isAbsent) {
       absentCount++;
-      hasFailed = true;
     } else if (mtData.hasMark) {
       totalObtained += mtData.numericMark;
       validCount++;
@@ -443,11 +454,12 @@ export const calculateModelTestSummary = (resultsList = []) => {
       totalFullMarks: toBengaliDigits(totalFull),
       totalObtained: "অনুঃ",
       totalEarnedMarks: "-",
-      percentage: "০.০০%",
+      percentage: "-",
       average: "-",
       grade: "অনুঃ",
       status: "অনুপস্থিত",
       remark: "অনুপস্থিত",
+      hasFailed: false,
       isAbsentAll: true,
       isPartialAbsent: false,
       numericTotalObtained: 0,
@@ -486,14 +498,14 @@ export const calculateModelTestSummary = (resultsList = []) => {
     remark = "রাসেব (অনুত্তীর্ণ)";
   }
 
-  if (isPartialAbsent) {
-    status = "অসম্পূর্ণ";
-    remark = "অসম্পূর্ণ";
-    grade = "অসম্পূর্ণ";
-  } else if (hasFailed) {
+  if (hasFailed) {
     status = "অকৃতকার্য";
     grade = "F";
     remark = "রাসেব (অনুত্তীর্ণ)";
+  } else if (isPartialAbsent) {
+    status = "অসম্পূর্ণ";
+    remark = "অসম্পূর্ণ";
+    grade = "অসম্পূর্ণ";
   }
 
   return {
@@ -505,6 +517,7 @@ export const calculateModelTestSummary = (resultsList = []) => {
     grade,
     status,
     remark,
+    hasFailed,
     isAbsentAll: false,
     isPartialAbsent,
     numericTotalObtained: totalObtained,
@@ -1143,18 +1156,19 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
 
     const passed = [];
     resultSheets.forEach((sheet) => {
+      const sheetClass = sheet.student?.class || "";
       const resultsList = deduplicateSubjects(sheet.results || []).filter(
         (item) =>
           !isModelTestOnlyRecord(item) &&
-          !shouldExcludeSpokenEnglishForTerm(item, activeExamType),
+          !shouldExcludeSpokenEnglishForTerm(item, activeExamType) &&
+          !isExcludedSubjectForClass(item, sheetClass || item?.class),
       );
-      const summary = calculateSummary(resultsList, activeExamType);
+      const summary = calculateSummary(resultsList, activeExamType, sheetClass);
       const isPassed =
         summary.status === "উত্তীর্ণ" &&
         summary.grade !== "F" &&
         summary.grade !== "অনুঃ" &&
-        summary.grade !== "অসম্পূর্ণ" &&
-        !hasAnySemesterAbsence(resultsList, activeExamType);
+        summary.grade !== "অসম্পূর্ণ";
 
       const totalMarks =
         resultsList.reduce((sum, item) => {
@@ -1213,8 +1227,9 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
 
     const passed = [];
     resultSheets.forEach((sheet) => {
+      const sheetClass = sheet.student?.class || "";
       const resultsList = deduplicateSubjects(sheet.results || []);
-      const summary = calculateCTSummary(resultsList, activeExamType);
+      const summary = calculateCTSummary(resultsList, activeExamType, sheetClass);
       const isPassed =
         summary.status === "উত্তীর্ণ" &&
         summary.grade !== "F" &&
@@ -1266,8 +1281,9 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
 
     const ranked = [];
     resultSheets.forEach((sheet) => {
+      const sheetClass = sheet.student?.class || "";
       const resultsList = deduplicateSubjects(sheet.results || []);
-      const summary = calculateModelTestSummary(resultsList);
+      const summary = calculateModelTestSummary(resultsList, sheetClass);
       const sid = String(sheet.studentId || sheet.student?.studentId || "");
       const rollNum =
         parseInt(
@@ -1721,7 +1737,9 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
                 resData.student?.studentImage ||
                 null;
 
-              const rawDeduped = deduplicateSubjects(resData.results || []);
+              const rawDeduped = deduplicateSubjects(resData.results || []).filter(
+                (item) => !isExcludedSubjectForClass(item, studentClass || item?.class),
+              );
               const filteredForMode =
                 activeResultMode === "modelTest"
                   ? rawDeduped.filter((item) => {
@@ -1747,8 +1765,8 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
               if (activeResultMode === "ct" || activeResultMode === "modelTest") {
                 const isMTMode = activeResultMode === "modelTest";
                 const ctSummary = isMTMode
-                  ? calculateModelTestSummary(results)
-                  : calculateCTSummary(results, activeExamType);
+                  ? calculateModelTestSummary(results, studentClass)
+                  : calculateCTSummary(results, activeExamType, studentClass);
                 const isCTDisqualified =
                   ctSummary.isAbsentAll ||
                   ctSummary.isPartialAbsent ||
@@ -2257,9 +2275,12 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
               }
 
               /* ================= TERM / ANNUAL MARKSHEET ================= */
-              const summary = calculateSummary(results, activeExamType);
+              const summary = calculateSummary(
+                results,
+                activeExamType,
+                studentClass,
+              );
               const isMeritDisqualified =
-                hasAnySemesterAbsence(results, activeExamType) ||
                 summary.status !== "উত্তীর্ণ" ||
                 summary.grade === "F" ||
                 summary.grade === "অনুঃ" ||
@@ -2705,8 +2726,9 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
                                             : gradeInfo.grade}
                                         </td>
                                         <td className="border border-gold-accent p-1.5">
-                                          {gradeInfo.grade === "অনুঃ"
-                                            ? ld("0.00")
+                                          {gradeInfo.grade === "অনুঃ" ||
+                                          gradeInfo.gpa === "-"
+                                            ? "-"
                                             : ld(gradeInfo.gpa)}
                                         </td>
                                       </tr>
@@ -2769,7 +2791,7 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
                                 <span className="block text-[10px] md:text-[9.5px] print:text-[9.5px] text-gray-600 font-normal whitespace-nowrap">
                                   {t("examResults.results.finalGpa")}
                                 </span>
-                                {ld(summary.gpa)}
+                                {summary.gpa === "-" ? "-" : ld(summary.gpa)}
                               </div>
 
                               <div className="bg-primary-dark/10 rounded-sm py-1 md:py-0.5 print:py-0.5 px-1 border border-primary-dark/20">

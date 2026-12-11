@@ -274,6 +274,9 @@ const CTResultPrintView = forwardRef(function CTResultPrintView(
                 {t("examResults.common.present")}: {ld(stats.presentStudents ?? results.length)}
               </div>
               <div>
+                {t("examResults.common.incomplete")}: {ld(stats.incompleteCount ?? 0)}
+              </div>
+              <div>
                 {t("examResults.common.absent")}: {ld(stats.absentCount ?? 0)}
               </div>
             </div>
@@ -475,6 +478,14 @@ const CTResultPrintView = forwardRef(function CTResultPrintView(
               {t("examResults.common.present")}:{" "}
               <strong className="text-emerald-700 font-extrabold font-ubuntu">
                 {ld(stats.presentStudents ?? results.length)}
+              </strong>{" "}
+              {t("examResults.common.personUnit")}
+            </span>
+            <span>•</span>
+            <span>
+              {t("examResults.common.incomplete")}:{" "}
+              <strong className="text-amber-600 font-extrabold font-ubuntu">
+                {ld(stats.incompleteCount ?? 0)}
               </strong>{" "}
               {t("examResults.common.personUnit")}
             </span>
