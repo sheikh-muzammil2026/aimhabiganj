@@ -20,20 +20,35 @@ import { sortSubjectsByClassOrder } from "@/lib/subjectConfig";
 import {
   MODEL_TEST_FULL_MARKS,
   calculateModelTestEarnedMark,
+  calculateSubjectGrade,
+  calculateSummary,
+  deduplicateSubjects,
   formatCleanDecimal,
+  formatExamDisplayLabel,
   formatOrdinalRank,
   getCTMarkState,
+  getFinalSubjectGradeForAnnual,
+  getGradeFromPoint,
+  getGradeRemark,
+  getMarkForExamType,
   getModelTestMarkState,
+  getNormalizedMarkForGrade,
+  getOverallGradeFromGPA,
   getSemesterMarkState,
+  getSubjectTotalFullMarks,
   getTermDataForKey,
+  getTermFullMark,
   hasAnySemesterAbsence,
   isAbsentToken,
+  isAnnualExamType,
   isModelTestOnlyRecord,
   isSpokenEnglishSubject,
+  isSubjectAbsent,
   localizeClassName,
   localizeExamName,
   localizeGradeRemark,
   localizeStatusCode,
+  parseExamData,
   shouldExcludeSpokenEnglishForTerm,
 } from "@/lib/resultCalculations";
 import {
@@ -97,425 +112,22 @@ const RESULT_SHEET_PAGE_STYLE = `
   }
 `;
 
-/**
- * Grade to remark conversion utility based on institutional academic standards.
- * @param {string} grade - Letter grade (A+, A, A-, B, C, F)
- * @param {string} [fallback=""] - Clean fallback string if grade is unmapped
- * @returns {string} Mapped Bengali remark or fallback
- */
-export const getGradeRemark = (grade, fallback = "") => {
-  if (!grade || typeof grade !== "string") return fallback;
-  const normalizedGrade = grade.trim().toUpperCase();
-  switch (normalizedGrade) {
-    case "A+":
-      return "মুমতাজ";
-    case "A":
-      return "জায়্যিদ জিদ্দান";
-    case "A-":
-      return "জায়্যিদ";
-    case "B":
-      return "মাকবুল প্লাস";
-    case "C":
-      return "মাকবুল";
-    case "F":
-      return "রাসেব";
-    default:
-      return fallback;
-  }
-};
-
-// বিষয়ভিত্তিক গ্রেড এবং গ্রেড পয়েন্ট নির্ধারণ
-export const calculateSubjectGrade = (mark) => {
-  if (isAbsentToken(mark)) {
-    return { grade: "অনুঃ", gpa: "০.০০", point: 0.0 };
-  }
-  const num = typeof mark === "number" ? mark : parseFloat(mark);
-  if (isNaN(num)) return { grade: "-", gpa: "০.০০", point: 0.0 };
-  if (num >= 80) return { grade: "A+", gpa: "৫.০০", point: 5.0 };
-  if (num >= 70) return { grade: "A", gpa: "৪.০০", point: 4.0 };
-  if (num >= 60) return { grade: "A-", gpa: "৩.০০", point: 3.0 };
-  if (num >= 50) return { grade: "B", gpa: "২.০০", point: 2.0 };
-  if (num >= 40) return { grade: "C", gpa: "১.০০", point: 1.0 };
-  return { grade: "F", gpa: "০.০০", point: 0.0 };
-};
-
-// GPA পয়েন্ট অনুযায়ী লেটার গ্রেড বের করার নিয়ম
-export const getGradeFromPoint = (point) => {
-  const num = parseFloat(point) || 0;
-  if (num >= 5.0) return "A+";
-  if (num >= 4.0) return "A";
-  if (num >= 3.0) return "A-";
-  if (num >= 2.0) return "B";
-  if (num >= 1.0) return "C";
-  return "F";
-};
-
-// সামগ্রিক জিপিএ থেকে আন্তর্জাতিক গ্রেড বাউন্ডারি নির্ধারণ
-export const getOverallGradeFromGPA = (gpaVal) => {
-  return getGradeFromPoint(gpaVal);
-};
-
-// অবজেক্টের CT ও Exam যোগ করে সেমিস্টার পরীক্ষার মোট নম্বর বের করার হেলপার
-// সেমিস্টার পরীক্ষায় অনুপস্থিত থাকলে (সিটি নম্বর থাকলেও) 'অনুপস্থিত' রিটার্ন করবে
-export const parseExamData = (examObj) => {
-  const state = getSemesterMarkState(examObj);
-  if (state.status === "absent") return "অনুপস্থিত";
-  if (state.status === "empty") return "-";
-  return state.total;
-};
-
-export const isAnnualExamType = (examName) => {
-  if (!examName || typeof examName !== "string") return false;
-  const normalized = examName.replace(/\s+/g, " ").trim();
-  return (
-    normalized === "বার্ষিক পরীক্ষা" ||
-    normalized === "বার্ষিক পরিক্ষা" ||
-    normalized === "বার্ষিক" ||
-    normalized === "৩য় সাময়িক পরীক্ষা" ||
-    normalized === "৩য় সাময়িক" ||
-    normalized.toLowerCase() === "annual"
-  );
-};
-
-// ডাটাবেজের 'বার্ষিক পরীক্ষা' / 'বার্ষিক পরিক্ষা' লেবেলকে UI-তে '৩য় সাময়িক পরীক্ষা' (অথবা সংক্ষিপ্ত '৩য় সাময়িক') হিসেবে প্রদর্শন
-export const formatExamDisplayLabel = (examName, { short = false } = {}) => {
-  if (!examName || typeof examName !== "string") return examName || "";
-  if (isAnnualExamType(examName)) {
-    return short ? "৩য় সাময়িক" : "৩য় সাময়িক পরীক্ষা";
-  }
-  return examName.trim();
-};
-
-// একক টার্মের জন্য একটি বিষয়ের পূর্ণমান (Full Marks) নির্ধারণ (ডিফল্ট ১০০)
-export const getTermFullMark = (item, termKey) => {
-  const termData =
-    termKey === "term1"
-      ? item?.term1 || item?.["১ম সাময়িক পরীক্ষা"] || {}
-      : termKey === "term2"
-        ? item?.term2 || item?.["২য় সাময়িক পরীক্ষা"] || {}
-        : item?.annual || item?.["বার্ষিক পরীক্ষা"] || {};
-
-  const candidates = [
-    termData?.fullMarks,
-    termData?.fullMark,
-    termData?.totalMarks,
-    item?.fullMarks,
-    item?.fullMark,
-    item?.totalMarks,
-  ];
-  for (const val of candidates) {
-    const parsed = typeof val === "number" ? val : parseFloat(val);
-    if (!Number.isNaN(parsed) && parsed > 0) {
-      return parsed;
-    }
-  }
-  return 100;
-};
-
-// সক্রিয় পরীক্ষার ধরন অনুযায়ী একটি বিষয়ের মোট পূর্ণমান (বার্ষিক/৩য় সাময়িকে ৩ টার্মের যোগফল; তবে স্পোকেন ইংলিশে শুধু ৩য় সাময়িক)
-export const getSubjectTotalFullMarks = (item, currentExamType) => {
-  if (isAnnualExamType(currentExamType)) {
-    if (isSpokenEnglishSubject(item)) {
-      return getTermFullMark(item, "annual");
-    }
-    return (
-      getTermFullMark(item, "term1") +
-      getTermFullMark(item, "term2") +
-      getTermFullMark(item, "annual")
-    );
-  }
-  if (currentExamType === "১ম সাময়িক পরীক্ষা") {
-    return getTermFullMark(item, "term1");
-  }
-  if (currentExamType === "২য় সাময়িক পরীক্ষা") {
-    return getTermFullMark(item, "term2");
-  }
-  return getTermFullMark(item, "term1");
-};
-
-// সাবজেক্ট অনুসারে নির্দিষ্ট পরীক্ষার জন্য মার্কস বের করার হেলপার
-export const getMarkForExamType = (item, currentExamType) => {
-  const term1Data = item.term1 || item["১ম সাময়িক পরীক্ষা"] || {};
-  const term2Data = item.term2 || item["২য় সাময়িক পরীক্ষা"] || {};
-  const annualData = item.annual || item["বার্ষিক পরীক্ষা"] || {};
-
-  const t1 = parseExamData(term1Data);
-  const t2 = parseExamData(term2Data);
-  const ann = parseExamData(annualData);
-
-  if (currentExamType === "১ম সাময়িক পরীক্ষা") {
-    return t1;
-  } else if (currentExamType === "২য় সাময়িক পরীক্ষা") {
-    return t2;
-  } else if (isAnnualExamType(currentExamType)) {
-    // স্পোকেন ইংলিশ ১ম ও ২য় সাময়িকে অনুষ্ঠিত হয়নি—শুধু ৩য় সাময়িক হিসাব হবে
-    if (isSpokenEnglishSubject(item)) {
-      return ann;
-    }
-
-    // ৩য় সাময়িকে অনুপস্থিত থাকলে অনুপস্থিত দেখাবে
-    if (isAbsentToken(ann)) return "অনুপস্থিত";
-    if (t1 === "-" && t2 === "-" && ann === "-") return "-";
-    if (ann === "-") return "অনুপস্থিত";
-
-    const num1 = typeof t1 === "number" ? t1 : 0;
-    const num2 = typeof t2 === "number" ? t2 : 0;
-    const numAnn = typeof ann === "number" ? ann : 0;
-
-    return num1 + num2 + numAnn;
-  }
-  return "-";
-};
-
-// বার্ষিক/সমন্বিত পরীক্ষায় প্রতিটি বিষয়ের ফাইনাল গ্রেড ও জিপি বের করা:
-// - পাস/ফেল strictly ৩য় সাময়িক (annual) ফলাফলের ওপর নির্ভরশীল
-// - ১ম/২য় সাময়িকে ফেল বা অনুপস্থিত থাকলেও ৩য় সাময়িকে পাস করলে ফেল হবে না
-// - ৩ টার্মের সম্মিলিত গ্রেড পয়েন্ট গড় (মুমতাজ ও মেধাক্রম) অক্ষুণ্ণ থাকবে
-// - স্পোকেন ইংলিশে কেবল ৩য় সাময়িক হিসাব হবে
-export const getFinalSubjectGradeForAnnual = (item) => {
-  const term1Data = item.term1 || item["১ম সাময়িক পরীক্ষা"] || {};
-  const term2Data = item.term2 || item["২য় সাময়িক পরীক্ষা"] || {};
-  const annualData = item.annual || item["বার্ষিক পরীক্ষা"] || {};
-
-  const isSpoken = isSpokenEnglishSubject(item);
-  const ann = parseExamData(annualData);
-
-  if (isAbsentToken(ann)) {
-    return {
-      grade: "অনুঃ",
-      gpa: "০.০০",
-      point: 0.0,
-      failed3rd: true,
-      isAbsent3rd: true,
-    };
-  }
-  if (ann === "-") {
-    return {
-      grade: "-",
-      gpa: "০.০০",
-      point: 0.0,
-      failed3rd: true,
-      isAbsent3rd: true,
-    };
-  }
-
-  const gAnn = calculateSubjectGrade(ann);
-
-  // ৩য় সাময়িকে ফেল হলে সমন্বিত ফলাফলেও ফেল
-  if (gAnn.point === 0) {
-    return {
-      grade: "F",
-      gpa: "০.০০",
-      point: 0.0,
-      failed3rd: true,
-      isAbsent3rd: false,
-    };
-  }
-
-  // স্পোকেন ইংলিশে শুধু ৩য় সাময়িক গ্রেড ও পয়েন্ট প্রযোজ্য
-  if (isSpoken) {
-    return {
-      ...gAnn,
-      failed3rd: false,
-      isAbsent3rd: false,
-    };
-  }
-
-  const t1 = parseExamData(term1Data);
-  const t2 = parseExamData(term2Data);
-  const g1 =
-    typeof t1 === "number" ? calculateSubjectGrade(t1) : { point: 0.0 };
-  const g2 =
-    typeof t2 === "number" ? calculateSubjectGrade(t2) : { point: 0.0 };
-
-  const avgPoint = (g1.point + g2.point + gAnn.point) / 3;
-  const rawGrade = getGradeFromPoint(avgPoint);
-  // ৩য় সাময়িকে উত্তীর্ণ হলে এই বিষয়ে 'F' দেখানো হবে না
-  const finalGrade = rawGrade === "F" ? "C" : rawGrade;
-
-  return {
-    grade: finalGrade,
-    gpa: toBengaliDigits(avgPoint.toFixed(2)),
-    point: avgPoint,
-    failed3rd: false,
-    isAbsent3rd: false,
-  };
-};
-
-// বার্ষিক পরীক্ষায় শতকরা বা ১০০-এর স্কেলে মার্ক নরমালাইজেশন
-export const getNormalizedMarkForGrade = (item, currentExamType) => {
-  const mark = getMarkForExamType(item, currentExamType);
-  if (isAbsentToken(mark) || mark === "-") return mark;
-  if (isAnnualExamType(currentExamType)) {
-    if (isSpokenEnglishSubject(item)) {
-      return mark;
-    }
-    return mark / 3;
-  }
-  return mark;
-};
-
-// নির্দিষ্ট বিষয়ে শিক্ষার্থী সেমিস্টার পরীক্ষায় অনুপস্থিত কি না যাচাই
-// (সমন্বিত বার্ষিক পরীক্ষার ক্ষেত্রে ৩য় সাময়িকের উপস্থিতি যাচাই করা হয়)
-export const isSubjectAbsent = (item, currentExamType) => {
-  const termData = getTermDataForKey(item, currentExamType);
-  const state = getSemesterMarkState(termData);
-  return state.status === "absent" || state.status === "empty";
-};
-
-// ডুপ্লিকেট সাবজেক্ট এন্ট্রি রিমুভ করার হেল্পার
-export const deduplicateSubjects = (resultsList = []) => {
-  if (!Array.isArray(resultsList) || resultsList.length === 0) return [];
-  return Array.from(
-    new Map(
-      resultsList.map((item, idx) => [
-        String(
-          item?.subjectCode ||
-          item?.subjectId ||
-          item?.subjectName ||
-          formatSubjectName(item?.subject) ||
-          item?.subject ||
-          `subject-${idx}`,
-        ).trim(),
-        item,
-      ]),
-    ).values(),
-  );
-};
-
-// আন্তর্জাতিক গ্রেডিং সিস্টেম ও উপস্থিতি ভিত্তিক সামারি ক্যালকুলেশন
-export const calculateSummary = (resultsList = [], currentExamType) => {
-  const uniqueResults = deduplicateSubjects(resultsList).filter(
-    (item) =>
-      !isModelTestOnlyRecord(item) &&
-      !shouldExcludeSpokenEnglishForTerm(item, currentExamType),
-  );
-  if (!uniqueResults || uniqueResults.length === 0) {
-    return {
-      totalFullMarks: "০",
-      totalObtained: "০",
-      average: "০.০০",
-      grade: "-",
-      gpa: "০.০০",
-      status: "অনুপস্থিত",
-      remark: "",
-    };
-  }
-
-  const totalSubjects = uniqueResults.length;
-  const isAnnual = isAnnualExamType(currentExamType);
-  let absentCount = 0;
-  let totalFullMarks = 0;
-  let totalObtained = 0;
-  let validCount = 0;
-  let hasFailedCompulsory = false;
-  let totalGradePoints = 0;
-  let totalNormalizedMarks = 0;
-
-  uniqueResults.forEach((item) => {
-    totalFullMarks += getSubjectTotalFullMarks(item, currentExamType);
-    const isAbsent = isSubjectAbsent(item, currentExamType);
-    if (isAbsent) {
-      absentCount++;
-    } else {
-      const mark = getMarkForExamType(item, currentExamType);
-      if (typeof mark === "number") {
-        totalObtained += mark;
-        validCount++;
-      }
-
-      let subGrade;
-      if (isAnnual) {
-        subGrade = getFinalSubjectGradeForAnnual(item);
-        const normMark = getNormalizedMarkForGrade(item, currentExamType);
-        if (typeof normMark === "number") {
-          totalNormalizedMarks += normMark;
-        }
-        // সমন্বিত ফলাফলে পাস/ফেল strictly ৩য় সাময়িক ফলাফলের ওপর নির্ভরশীল
-        if (subGrade.failed3rd) {
-          hasFailedCompulsory = true;
-        }
-      } else {
-        const normalizedMark = getNormalizedMarkForGrade(
-          item,
-          currentExamType,
-        );
-        subGrade = calculateSubjectGrade(normalizedMark);
-        if (subGrade.grade === "F" || subGrade.point === 0) {
-          hasFailedCompulsory = true;
-        }
-      }
-
-      totalGradePoints += subGrade.point;
-    }
-  });
-
-  if (absentCount === totalSubjects) {
-    return {
-      totalFullMarks: toBengaliDigits(totalFullMarks),
-      totalObtained: "অনুপস্থিত",
-      average: "-",
-      grade: "অনুঃ",
-      gpa: "০.০০",
-      status: "অনুপস্থিত",
-      remark: "",
-    };
-  }
-
-  if (absentCount > 0) {
-    return {
-      totalFullMarks: toBengaliDigits(totalFullMarks),
-      totalObtained: toBengaliDigits(totalObtained),
-      average:
-        validCount > 0
-          ? toBengaliDigits(
-            (
-              (isAnnual ? totalNormalizedMarks : totalObtained) / validCount
-            ).toFixed(2),
-          )
-          : "০.০০",
-      grade: "অসম্পূর্ণ",
-      gpa: "০.০০",
-      status: "অসম্পূর্ণ",
-      remark: "",
-    };
-  }
-
-  const avgMarks =
-    validCount > 0
-      ? ((isAnnual ? totalNormalizedMarks : totalObtained) / validCount).toFixed(
-        2,
-      )
-      : "0.00";
-
-  if (hasFailedCompulsory) {
-    return {
-      totalFullMarks: toBengaliDigits(totalFullMarks),
-      totalObtained: toBengaliDigits(totalObtained),
-      average: toBengaliDigits(avgMarks),
-      grade: "F",
-      gpa: "০.০০",
-      status: "অকৃতকার্য",
-      remark: getGradeRemark("F"),
-    };
-  }
-
-  const rawGPA = Math.min(5.0, totalGradePoints / totalSubjects);
-  const calculatedGPA = rawGPA.toFixed(2);
-  const rawOverallGrade = getOverallGradeFromGPA(rawGPA);
-  // ৩য় সাময়িকে সকল বিষয়ে উত্তীর্ণ হলে সমন্বিত গ্রেড কখনো 'F' হবে না
-  const overallGrade =
-    isAnnual && rawOverallGrade === "F" ? "C" : rawOverallGrade;
-
-  return {
-    totalFullMarks: toBengaliDigits(totalFullMarks),
-    totalObtained: toBengaliDigits(totalObtained),
-    average: toBengaliDigits(avgMarks),
-    grade: overallGrade,
-    gpa: toBengaliDigits(calculatedGPA),
-    status: "উত্তীর্ণ",
-    remark: getGradeRemark(overallGrade),
-  };
+export {
+  getGradeRemark,
+  calculateSubjectGrade,
+  getGradeFromPoint,
+  getOverallGradeFromGPA,
+  parseExamData,
+  isAnnualExamType,
+  formatExamDisplayLabel,
+  getTermFullMark,
+  getSubjectTotalFullMarks,
+  getMarkForExamType,
+  getFinalSubjectGradeForAnnual,
+  getNormalizedMarkForGrade,
+  isSubjectAbsent,
+  deduplicateSubjects,
+  calculateSummary,
 };
 
 // --- ক্লাস টেস্ট (সিটি / CT) মার্কস বিশ্লেষণ হেলপার ---

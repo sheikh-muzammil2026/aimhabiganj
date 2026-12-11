@@ -12,17 +12,24 @@ import {
 } from "@/lib/subjectConfig";
 import {
   calculateModelTestEarnedMark,
+  deduplicateSubjects,
+  evaluateSemesterSummary,
   formatCleanDecimal,
   formatOrdinalRank,
   getCTMarkState,
+  getFinalSubjectGradeForAnnual,
+  getMarkForExamType,
   getModelTestMarkState,
   getSemesterMarkState,
   hasAnySemesterAbsence,
   isModelTestOnlyRecord,
+  isSpokenEnglishSubject,
+  isSubjectAbsent,
   localizeClassName,
   localizeDeptName,
   localizeExamName,
   localizeStatusCode,
+  parseExamData,
   shouldExcludeSpokenEnglishForTerm,
 } from "@/lib/resultCalculations";
 import { useLanguage } from "@/context/LanguageContext";
@@ -111,6 +118,8 @@ function ClassWiseResultContent({ initialData = null }) {
   // ট্যাব স্টেট: 'term' (সাময়িক ফলাফল), 'ct' (ক্লাস টেস্ট), 'modelTest' (স্বতন্ত্র মডেল টেস্ট)
   const [activeTab, setActiveTab] = useState("term");
   const isModelTestTab = activeTab === "modelTest";
+  const isCombinedExam = activeTab === "term" && examType === "combined";
+  const apiExamType = examType === "combined" ? "annual" : examType;
   const [fullClassResultsForPrint, setFullClassResultsForPrint] = useState([]);
   const [isPreparingCTPrint, setIsPreparingCTPrint] = useState(false);
   const ctPrintRef = useRef(null);
@@ -119,7 +128,7 @@ function ClassWiseResultContent({ initialData = null }) {
     contentRef: ctPrintRef,
     documentTitle: isModelTestTab
       ? `Model-Test-Result-${selectedClass}-${year}`
-      : `CT-Result-${selectedClass}-${examType}-${year}`,
+      : `CT-Result-${selectedClass}-${apiExamType}-${year}`,
     pageStyle: CT_PAGE_STYLE,
   });
 
@@ -131,10 +140,10 @@ function ClassWiseResultContent({ initialData = null }) {
       const queryParams = new URLSearchParams({
         class: selectedClass,
         year: year,
-        term: examType,
+        term: apiExamType,
         tab: activeTab,
-        page: String(currentPage),
-        limit: String(currentLimit),
+        page: isCombinedExam ? "1" : String(currentPage),
+        limit: isCombinedExam ? "1000" : String(currentLimit),
       });
 
       const res = await serverRequest(
@@ -200,7 +209,16 @@ function ClassWiseResultContent({ initialData = null }) {
     } finally {
       setLoading(false);
     }
-  }, [selectedClass, year, examType, activeTab, currentPage, currentLimit, t]);
+  }, [
+    selectedClass,
+    year,
+    apiExamType,
+    isCombinedExam,
+    activeTab,
+    currentPage,
+    currentLimit,
+    t,
+  ]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -225,7 +243,7 @@ function ClassWiseResultContent({ initialData = null }) {
         const queryParams = new URLSearchParams({
           class: selectedClass,
           year: year,
-          term: examType,
+          term: apiExamType,
           page: "1",
           limit: "1000",
         });
@@ -329,7 +347,7 @@ function ClassWiseResultContent({ initialData = null }) {
         },
         body: JSON.stringify({
           class: selectedClass,
-          examType: examType,
+          examType: apiExamType,
           year: year,
           publishTarget: "semester",
           isPublished: nextStatus,
@@ -387,7 +405,7 @@ function ClassWiseResultContent({ initialData = null }) {
         },
         body: JSON.stringify({
           class: selectedClass,
-          examType: examType,
+          examType: apiExamType,
           year: year,
           publishTarget: "ct",
           isPublished: nextCTStatus,
@@ -513,6 +531,11 @@ function ClassWiseResultContent({ initialData = null }) {
 
   const getStudentCalculations = useCallback(
     (student) => {
+      // চূড়ান্ত সমন্বিত নম্বরপত্র: ব্যক্তিগত ফলাফলের (৩য় সাময়িক) ৩-টার্ম সমন্বিত গণনার হুবহু অভিন্ন লজিক
+      if (examType === "combined") {
+        return evaluateSemesterSummary(student.allSubjects || [], "combined");
+      }
+
       const subjects = (student.allSubjects || []).filter(
         (sub) =>
           !isModelTestOnlyRecord(sub) &&
@@ -920,7 +943,7 @@ function ClassWiseResultContent({ initialData = null }) {
       const queryParams = new URLSearchParams({
         class: selectedClass,
         year: year,
-        term: examType,
+        term: apiExamType,
         tab: isModelTestTab ? "modelTest" : "ct",
         page: "1",
         limit: "1000",
@@ -1226,7 +1249,12 @@ function ClassWiseResultContent({ initialData = null }) {
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab("ct")}
+              onClick={() => {
+                if (examType === "combined") {
+                  setExamType("annual");
+                }
+                setActiveTab("ct");
+              }}
               className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all duration-200 flex items-center gap-2 cursor-pointer ${
                 activeTab === "ct"
                   ? "bg-primary text-white shadow-sm"
@@ -1258,7 +1286,9 @@ function ClassWiseResultContent({ initialData = null }) {
                     ? t("examResults.results.classWiseTitleMT")
                     : activeTab === "ct"
                       ? t("examResults.results.classWiseTitleCT")
-                      : t("examResults.results.classWiseTitleTerm")}
+                      : isCombinedExam
+                        ? t("examResults.results.classWiseTitleCombined")
+                        : t("examResults.results.classWiseTitleTerm")}
                 </h1>
                 {activeTab === "modelTest" ? (
                   <span
@@ -1322,7 +1352,9 @@ function ClassWiseResultContent({ initialData = null }) {
                   ? t("examResults.results.classWiseDescMT")
                   : activeTab === "ct"
                     ? t("examResults.results.classWiseDescCT")
-                    : t("examResults.results.classWiseDescTerm")}
+                    : isCombinedExam
+                      ? t("examResults.results.classWiseDescCombined")
+                      : t("examResults.results.classWiseDescTerm")}
               </p>
             </div>
 
@@ -1534,6 +1566,11 @@ function ClassWiseResultContent({ initialData = null }) {
                   <option value="term1">{t("examResults.common.firstTerm")}</option>
                   <option value="term2">{t("examResults.common.secondTerm")}</option>
                   <option value="annual">{t("examResults.common.thirdTerm")}</option>
+                  {activeTab === "term" && (
+                    <option value="combined">
+                      {t("examResults.common.finalCombinedMarksheet")}
+                    </option>
+                  )}
                 </select>
               )}
             </div>
@@ -2055,6 +2092,11 @@ function ClassWiseResultContent({ initialData = null }) {
                             {ld((year || "").split(/[-–/]/)[0].trim())}
                           </span>
                         </p>
+                        {isCombinedExam && (
+                          <p className="text-[9.5px] sm:text-[10.5px] font-semibold text-slate-600 dark:text-text-muted print:text-slate-700 mt-0.5 leading-tight">
+                            {t("examResults.results.annualCombinedSubtitle")}
+                          </p>
+                        )}
                       </div>
 
                       <div className="grading-box-container w-30 h-30 print:w-30 print:h-30 flex-shrink-0 flex justify-end">
@@ -2208,7 +2250,10 @@ function ClassWiseResultContent({ initialData = null }) {
                             </span>
                             <div className="flex flex-wrap gap-1.5">
                               {sortSubjectsByClassOrder(
-                                (student.allSubjects || []).filter(
+                                (isCombinedExam
+                                  ? deduplicateSubjects(student.allSubjects || [])
+                                  : student.allSubjects || []
+                                ).filter(
                                   (s) =>
                                     !isModelTestOnlyRecord(s) &&
                                     !shouldExcludeSpokenEnglishForTerm(
@@ -2220,19 +2265,55 @@ function ClassWiseResultContent({ initialData = null }) {
                                 syllabusMap,
                                 (s) => s?.subject,
                               ).map((sub, idx) => {
-                                const termData = sub[examType] || {};
-                                const state = getSemesterMarkState(termData);
-                                const isAbsent =
-                                  state.status === "absent" ||
-                                  state.status === "empty";
-                                const subTotal = isAbsent ? 0 : state.total;
-                                const isSubjectFailed = isAbsent || subTotal < 40;
+                                let isAbsent = false;
+                                let subTotal = 0;
+                                let isSubjectFailed = false;
+                                let subjectTooltip = undefined;
+
+                                if (isCombinedExam) {
+                                  isAbsent = isSubjectAbsent(sub, "combined");
+                                  const combinedMark = getMarkForExamType(
+                                    sub,
+                                    "combined",
+                                  );
+                                  const subGrade =
+                                    getFinalSubjectGradeForAnnual(sub);
+                                  subTotal =
+                                    typeof combinedMark === "number"
+                                      ? combinedMark
+                                      : 0;
+                                  isSubjectFailed =
+                                    isAbsent || subGrade.failed3rd;
+                                  const isSpoken = isSpokenEnglishSubject(sub);
+                                  const formatTermVal = (v) =>
+                                    v === "অনুপস্থিত"
+                                      ? t("examResults.common.absent")
+                                      : v === "-"
+                                        ? "-"
+                                        : ld(v);
+                                  const annVal = parseExamData(
+                                    sub.annual || sub["বার্ষিক পরীক্ষা"],
+                                  );
+                                  subjectTooltip = isSpoken
+                                    ? `${localizeExamName("annual", language, { short: true })}: ${formatTermVal(annVal)}`
+                                    : `${localizeExamName("term1", language, { short: true })}: ${formatTermVal(parseExamData(sub.term1 || sub["১ম সাময়িক পরীক্ষা"]))} | ${localizeExamName("term2", language, { short: true })}: ${formatTermVal(parseExamData(sub.term2 || sub["২য় সাময়িক পরীক্ষা"]))} | ${localizeExamName("annual", language, { short: true })}: ${formatTermVal(annVal)}`;
+                                } else {
+                                  const termData = sub[examType] || {};
+                                  const state = getSemesterMarkState(termData);
+                                  isAbsent =
+                                    state.status === "absent" ||
+                                    state.status === "empty";
+                                  subTotal = isAbsent ? 0 : state.total;
+                                  isSubjectFailed = isAbsent || subTotal < 40;
+                                }
+
                                 const isFailedCell =
                                   !isPublished && calc?.hasFailed && isSubjectFailed;
 
                                 return (
                                   <span
                                     key={idx}
+                                    title={subjectTooltip}
                                     className={`inline-flex items-center gap-1 px-2 py-1 rounded text-xs border ${
                                       isAbsent
                                         ? "bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-700/60 font-bold"
@@ -2289,7 +2370,8 @@ function ClassWiseResultContent({ initialData = null }) {
                                   calc.grade === "F"
                                     ? "text-red-600/30"
                                     : calc.grade === "অসম্পূর্ণ" ||
-                                        calc.grade === "অনুঃ"
+                                        calc.grade === "অনুঃ" ||
+                                        calc.grade === "-"
                                       ? "text-amber-700 dark:text-amber-300"
                                       : "text-emerald-700 dark:text-emerald-400"
                                 }`}
@@ -2385,7 +2467,10 @@ function ClassWiseResultContent({ initialData = null }) {
                               </td>
 
                               {allSubjectsList.map((subjName, idx) => {
-                                const matchedSub = student.allSubjects?.find(
+                                const subjectSource = isCombinedExam
+                                  ? deduplicateSubjects(student.allSubjects || [])
+                                  : student.allSubjects || [];
+                                const matchedSub = subjectSource.find(
                                   (s) => s.subject === subjName,
                                 );
                                 if (!matchedSub) {
@@ -2399,14 +2484,56 @@ function ClassWiseResultContent({ initialData = null }) {
                                   );
                                 }
 
-                                const termData = matchedSub[examType] || {};
-                                const state = getSemesterMarkState(termData);
-                                const isAbsent =
-                                  state.status === "absent" ||
-                                  state.status === "empty";
+                                let isAbsent = false;
+                                let subTotal = 0;
+                                let isSubjectFailed = false;
+                                let cellTooltip = undefined;
 
-                                const subTotal = isAbsent ? 0 : state.total;
-                                const isSubjectFailed = isAbsent || subTotal < 40;
+                                if (isCombinedExam) {
+                                  isAbsent = isSubjectAbsent(
+                                    matchedSub,
+                                    "combined",
+                                  );
+                                  const combinedMark = getMarkForExamType(
+                                    matchedSub,
+                                    "combined",
+                                  );
+                                  const subGrade =
+                                    getFinalSubjectGradeForAnnual(matchedSub);
+                                  subTotal =
+                                    typeof combinedMark === "number"
+                                      ? combinedMark
+                                      : 0;
+                                  isSubjectFailed =
+                                    isAbsent || subGrade.failed3rd;
+                                  const isSpoken =
+                                    isSpokenEnglishSubject(matchedSub);
+                                  const formatTermVal = (v) =>
+                                    v === "অনুপস্থিত"
+                                      ? t("examResults.common.absent")
+                                      : v === "-"
+                                        ? "-"
+                                        : ld(v);
+                                  const annVal = parseExamData(
+                                    matchedSub.annual ||
+                                      matchedSub["বার্ষিক পরীক্ষা"],
+                                  );
+                                  const gradeSuffix = subGrade?.grade
+                                    ? ` | ${t("examResults.common.grade")}: ${localizeStatusCode(subGrade.grade, language)} (${ld(subGrade.point.toFixed(2))})`
+                                    : "";
+                                  cellTooltip = isSpoken
+                                    ? `${localizeExamName("annual", language, { short: true })}: ${formatTermVal(annVal)}${gradeSuffix}`
+                                    : `${localizeExamName("term1", language, { short: true })}: ${formatTermVal(parseExamData(matchedSub.term1 || matchedSub["১ম সাময়িক পরীক্ষা"]))} | ${localizeExamName("term2", language, { short: true })}: ${formatTermVal(parseExamData(matchedSub.term2 || matchedSub["২য় সাময়িক পরীক্ষা"]))} | ${localizeExamName("annual", language, { short: true })}: ${formatTermVal(annVal)}${gradeSuffix}`;
+                                } else {
+                                  const termData = matchedSub[examType] || {};
+                                  const state = getSemesterMarkState(termData);
+                                  isAbsent =
+                                    state.status === "absent" ||
+                                    state.status === "empty";
+                                  subTotal = isAbsent ? 0 : state.total;
+                                  isSubjectFailed = isAbsent || subTotal < 40;
+                                }
+
                                 const isFailedCell =
                                   !isPublished && calc?.hasFailed && isSubjectFailed;
 
@@ -2414,7 +2541,7 @@ function ClassWiseResultContent({ initialData = null }) {
                                   return (
                                     <td
                                       key={idx}
-                                      title={t("examResults.common.absent")}
+                                      title={cellTooltip || t("examResults.common.absent")}
                                       className="p-1 border border-slate-300 dark:border-border-soft/70 text-center font-bold text-[9.5px] sm:text-[10px] print:text-[8px] whitespace-nowrap absent-subject-cell"
                                     >
                                       {t("examResults.common.absent")}
@@ -2425,6 +2552,7 @@ function ClassWiseResultContent({ initialData = null }) {
                                 return (
                                   <td
                                     key={idx}
+                                    title={cellTooltip}
                                     className={`p-1 border border-slate-300 dark:border-border-soft/70 text-center font-semibold ${
                                       isFailedCell
                                         ? "failed-subject-cell"
@@ -2464,7 +2592,8 @@ function ClassWiseResultContent({ initialData = null }) {
                                     ? "text-red-600/30 grade-f"
                                     : calc.grade === "অসম্পূর্ণ" ||
                                         calc.grade === "অনুঃ" ||
-                                        calc.grade === "ABS"
+                                        calc.grade === "ABS" ||
+                                        calc.grade === "-"
                                       ? "text-amber-700 dark:text-amber-300 grade-incomplete"
                                       : "text-emerald-700 dark:text-emerald-400"
                                 }`}
@@ -2543,7 +2672,7 @@ function ClassWiseResultContent({ initialData = null }) {
             </div>
           )}
 
-          {results.length > 0 && (
+          {results.length > 0 && !isCombinedExam && (
             <div className="no-print mt-4">
               <Pagination
                 currentPage={currentPage}
@@ -2583,7 +2712,7 @@ function ClassWiseResultContent({ initialData = null }) {
                   : results
               }
               selectedClass={selectedClass}
-              examType={examType}
+              examType={apiExamType}
               year={year}
               allSubjectsList={allSubjectsList}
               ctCalculationsMap={printCTData.calcsMap}
