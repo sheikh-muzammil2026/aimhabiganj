@@ -1526,7 +1526,7 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
                         value="বার্ষিক পরীক্ষা"
                         className="bg-white dark:bg-surface-card text-text-body"
                       >
-                        {t("examResults.common.thirdTerm")}
+                        চূড়ান্ত সমন্বিত নম্বরপত্র
                       </option>
                     </select>
                   )}
