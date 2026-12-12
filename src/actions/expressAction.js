@@ -51,6 +51,7 @@ function resolveRevalidationPaths(apiPath) {
     paths.add("/dashboard/accountant/finance/category-management");
   }
   if (clean.includes("/marks") || clean.includes("/results")) {
+    paths.add("/");
     paths.add("/results");
     paths.add("/dashboard/admin");
     paths.add("/dashboard/shared/academics/exam-results/results/input");

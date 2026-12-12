@@ -377,17 +377,16 @@ function ClassWiseResultContent({ initialData = null }) {
         }),
       });
 
-      if (!res.ok) {
-        throw new Error(`Failed to update publish status: ${res.status}`);
-      }
-
-      const data = await res.json();
-      if (data.success) {
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.success) {
         setIsPublished(
           typeof data.isPublished === "boolean" ? data.isPublished : nextStatus,
         );
         if (typeof data.isCTPublished === "boolean") {
           setIsCTPublished(data.isCTPublished);
+        }
+        if (typeof data.isModelTestPublished === "boolean") {
+          setIsModelTestPublished(data.isModelTestPublished);
         }
         toast.success(
           data.message ||
@@ -397,7 +396,9 @@ function ClassWiseResultContent({ initialData = null }) {
         );
         fetchClassResults();
       } else {
-        toast.error(data.message || t("examResults.results.statusChangeFailed"));
+        toast.error(
+          data?.message || t("examResults.results.statusChangeFailed"),
+        );
       }
     } catch (error) {
       console.error("Publish toggle error:", error);
@@ -434,12 +435,8 @@ function ClassWiseResultContent({ initialData = null }) {
         }),
       });
 
-      if (!res.ok) {
-        throw new Error(`Failed to update CT publish status: ${res.status}`);
-      }
-
-      const data = await res.json();
-      if (data.success) {
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.success) {
         setIsCTPublished(
           typeof data.isCTPublished === "boolean"
             ? data.isCTPublished
@@ -459,7 +456,9 @@ function ClassWiseResultContent({ initialData = null }) {
         );
         fetchClassResults();
       } else {
-        toast.error(data.message || t("examResults.results.statusChangeFailed"));
+        toast.error(
+          data?.message || t("examResults.results.statusChangeFailed"),
+        );
       }
     } catch (error) {
       console.error("CT Publish toggle error:", error);
@@ -496,12 +495,8 @@ function ClassWiseResultContent({ initialData = null }) {
         }),
       });
 
-      if (!res.ok) {
-        throw new Error(`Failed to update Model Test publish status: ${res.status}`);
-      }
-
-      const data = await res.json();
-      if (data.success) {
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.success) {
         setIsModelTestPublished(
           typeof data.isModelTestPublished === "boolean"
             ? data.isModelTestPublished
@@ -521,7 +516,9 @@ function ClassWiseResultContent({ initialData = null }) {
         );
         fetchClassResults();
       } else {
-        toast.error(data.message || t("examResults.results.statusChangeFailed"));
+        toast.error(
+          data?.message || t("examResults.results.statusChangeFailed"),
+        );
       }
     } catch (error) {
       console.error("Model Test Publish toggle error:", error);
