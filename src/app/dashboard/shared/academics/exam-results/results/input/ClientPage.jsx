@@ -344,6 +344,12 @@ function TeacherMarkInputContent({ initialData = null }) {
           );
           return;
         }
+        if (typeof normMt === "number" && (normMt < 0 || normMt > 20)) {
+          toast.error(
+            `${st.studentName} (আইডি: ${ld(st.studentId)}): মডেল টেস্ট নম্বর ০ থেকে ২০-এর মধ্যে হতে হবে (পাওয়া গেছে: ${ld(normMt)})।`,
+          );
+          return;
+        }
         normalizedMarksData.push({
           ...st,
           studentId: String(st.studentId ?? "").trim(),
@@ -360,6 +366,30 @@ function TeacherMarkInputContent({ initialData = null }) {
               roll: ld(st.roll),
               id: ld(st.studentId),
             }),
+          );
+          return;
+        }
+        if (!isCtLocked && typeof normCt === "number" && (normCt < 0 || normCt > 20)) {
+          toast.error(
+            `${st.studentName} (আইডি: ${ld(st.studentId)}): সিটি (CT) নম্বর ০ থেকে ২০-এর মধ্যে হতে হবে (পাওয়া গেছে: ${ld(normCt)})।`,
+          );
+          return;
+        }
+        if (!isExamLocked && typeof normExam === "number" && (normExam < 0 || normExam > 100)) {
+          toast.error(
+            `${st.studentName} (আইডি: ${ld(st.studentId)}): মূল পরীক্ষার নম্বর ০ থেকে ১০০-এর মধ্যে হতে হবে (পাওয়া গেছে: ${ld(normExam)})।`,
+          );
+          return;
+        }
+        if (
+          !isCtLocked &&
+          !isExamLocked &&
+          typeof normCt === "number" &&
+          typeof normExam === "number" &&
+          Math.round((normCt + normExam) * 100) / 100 > 100
+        ) {
+          toast.error(
+            `${st.studentName} (আইডি: ${ld(st.studentId)}): সিটি (${ld(normCt)}) + মূল পরীক্ষা (${ld(normExam)}) সর্বোচ্চ ১০০-এর বেশি হতে পারবে না।`,
           );
           return;
         }
@@ -758,8 +788,11 @@ function TeacherMarkInputContent({ initialData = null }) {
                           </span>
                           <input
                             type="text"
+                            inputMode="decimal"
+                            autoComplete="off"
                             step="any"
                             min="0"
+                            max="20"
                             value={student.modelTestMark}
                             onChange={(e) =>
                               handleMarkChange(
@@ -781,8 +814,11 @@ function TeacherMarkInputContent({ initialData = null }) {
                             </span>
                             <input
                               type="text"
+                              inputMode="decimal"
+                              autoComplete="off"
                               step="any"
                               min="0"
+                              max="20"
                               value={student.ctMark}
                               onChange={(e) =>
                                 handleMarkChange(idx, "ctMark", e.target.value)
@@ -799,8 +835,11 @@ function TeacherMarkInputContent({ initialData = null }) {
                             </span>
                             <input
                               type="text"
+                              inputMode="decimal"
+                              autoComplete="off"
                               step="any"
                               min="0"
+                              max="100"
                               value={student.examMark}
                               onChange={(e) =>
                                 handleMarkChange(

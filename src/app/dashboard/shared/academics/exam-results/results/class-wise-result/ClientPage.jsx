@@ -587,6 +587,7 @@ function ClassWiseResultContent({ initialData = null }) {
       let totalMarks = 0;
       let totalPoints = 0;
       let absentSubsCount = 0;
+      let validCount = 0;
       let hasFailedSub = false;
 
       subjects.forEach((sub) => {
@@ -599,17 +600,20 @@ function ClassWiseResultContent({ initialData = null }) {
           absentSubsCount++;
         } else if (total < 40) {
           hasFailedSub = true;
+          validCount++;
           totalMarks += total;
         } else {
+          validCount++;
           totalMarks += total;
           totalPoints += getSubjectPoint(total);
         }
       });
 
+      totalMarks = Math.round(totalMarks * 100) / 100;
       const isAbsentAll = absentSubsCount === totalSubs;
       const isPartialAbsent = absentSubsCount > 0 && absentSubsCount < totalSubs;
       const average =
-        totalSubs > 0 ? (totalMarks / totalSubs).toFixed(2) : "0.00";
+        validCount > 0 ? (totalMarks / validCount).toFixed(2) : "-";
       const totalGradePoints = totalPoints.toFixed(2);
 
       let gpa = "0.00";

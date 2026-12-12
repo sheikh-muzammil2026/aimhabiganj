@@ -31,6 +31,11 @@ const ABSENT_TOKENS = new Set([
   "অনুপস্থিত",
 ]);
 
+export function roundMark(val) {
+  if (typeof val !== "number" || !Number.isFinite(val)) return 0;
+  return Math.round(val * 100) / 100;
+}
+
 /**
  * Checks whether a raw cell value represents an explicit absence marker.
  */
@@ -182,7 +187,7 @@ export function getSemesterMarkState(termData) {
   const ctContribution = ctNum ?? 0;
   return {
     status: "present",
-    total: ctContribution + examNum,
+    total: roundMark(ctContribution + examNum),
     ct: ctContribution,
     exam: examNum,
     isAbsent: false,
@@ -824,7 +829,7 @@ export function getMarkForExamType(item, currentExamType) {
     const num2 = typeof t2 === "number" ? t2 : 0;
     const numAnn = typeof ann === "number" ? ann : 0;
 
-    return num1 + num2 + numAnn;
+    return roundMark(num1 + num2 + numAnn);
   }
   return "-";
 }
@@ -1053,12 +1058,14 @@ export function evaluateSemesterSummary(
     };
   }
 
+  totalObtained = roundMark(totalObtained);
+
   const avgMarks =
     validCount > 0
       ? ((isAnnual ? totalNormalizedMarks : totalObtained) / validCount).toFixed(
           2,
         )
-      : "0.00";
+      : "-";
 
   if (hasFailedCompulsory) {
     return {
