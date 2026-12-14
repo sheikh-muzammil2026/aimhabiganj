@@ -1,121 +1,12 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import {
   expressGet,
   expressMutate,
   getServerAuthUser,
 } from "@/lib/expressApi";
-
-/**
- * Maps an Express API endpoint path to the Next.js routes that should be
- * revalidated after a successful mutation (POST / PUT / PATCH / DELETE).
- */
-function resolveRevalidationPaths(apiPath) {
-  const clean = String(apiPath || "").split("?")[0].toLowerCase();
-  const paths = new Set();
-
-  if (clean.includes("/notices")) {
-    paths.add("/");
-    paths.add("/notices");
-    paths.add("/dashboard/admin");
-    paths.add("/dashboard/admin/notice");
-    paths.add("/dashboard/staff/notices");
-    paths.add("/dashboard/parent/notices");
-  }
-  if (clean.includes("/gallery")) {
-    paths.add("/");
-    paths.add("/gallery");
-    paths.add("/dashboard/shared/gallery");
-    paths.add("/dashboard/shared/gallery/list");
-  }
-  if (clean.includes("/admission")) {
-    paths.add("/admission");
-    paths.add("/admission/form");
-    paths.add("/dashboard/admin");
-    paths.add("/dashboard/admin/admission");
-    paths.add("/dashboard/admin/students-management");
-  }
-  if (clean.includes("/students")) {
-    paths.add("/dashboard/admin");
-    paths.add("/dashboard/admin/students-management");
-    paths.add("/dashboard/admin/students-management/inactive");
-    paths.add("/dashboard/admin/students-management/parents");
-    paths.add("/dashboard/admin/students-management/id-card");
-    paths.add("/dashboard/admin/students-management/certificates");
-    paths.add("/dashboard/admin/students-management/attendance-report");
-  }
-  if (clean.includes("/finance")) {
-    paths.add("/dashboard/admin");
-    paths.add("/dashboard/accountant/finance");
-    paths.add("/dashboard/accountant/finance/category-management");
-  }
-  if (clean.includes("/marks") || clean.includes("/results")) {
-    paths.add("/");
-    paths.add("/results");
-    paths.add("/dashboard/admin");
-    paths.add("/dashboard/shared/academics/exam-results/results/input");
-    paths.add("/dashboard/shared/academics/exam-results/results/class-wise-result");
-    paths.add("/dashboard/shared/academics/exam-results/results/individual-result");
-    paths.add("/dashboard/parent/results");
-  }
-  if (clean.includes("/seat-plan") || clean.includes("/admit-card") || clean.includes("/exams")) {
-    paths.add("/dashboard/shared/academics/exam-results/exam/seat-plan/hall-map");
-    paths.add("/dashboard/shared/academics/exam-results/exam/seat-plan/seat-entry");
-    paths.add("/dashboard/shared/academics/exam-results/exam/seat-plan/seat-stickers");
-    paths.add("/dashboard/shared/academics/exam-results/exam/seat-plan/Hall&Class-wise-summary");
-    paths.add("/dashboard/shared/academics/exam-results/exam/admit-card");
-  }
-  if (clean.includes("/routine")) {
-    paths.add("/academics/routine/class-wise");
-    paths.add("/dashboard/shared/academics/exam-results/exam/routine");
-    paths.add("/dashboard/parent/routines");
-  }
-  if (clean.includes("/syllabus")) {
-    paths.add("/academics");
-    paths.add("/dashboard/shared/academics/syllabus");
-  }
-  if (clean.includes("/teacher") || clean.includes("/attendance")) {
-    paths.add("/");
-    paths.add("/about");
-    paths.add("/teachers");
-    paths.add("/dashboard/admin");
-    paths.add("/dashboard/admin/teachers-management/attendance");
-    paths.add("/dashboard/admin/teachers-management/teachers-id-card");
-    paths.add("/dashboard/teacher");
-    paths.add("/dashboard/teacher/teachers-attendance");
-  }
-  if (clean.includes("/staff")) {
-    paths.add("/about");
-    paths.add("/staffs");
-    paths.add("/dashboard/admin");
-    paths.add("/dashboard/admin/staff-management");
-    paths.add("/dashboard/admin/staff-management/attendance");
-    paths.add("/dashboard/admin/staff-management/staff-id-card");
-    paths.add("/dashboard/staff");
-    paths.add("/dashboard/staff/attendance");
-    paths.add("/dashboard/staff/id-card");
-  }
-  if (clean.includes("/parent-feedback")) {
-    paths.add("/parent-feedback");
-    paths.add("/dashboard/admin/parent-management");
-  }
-  if (clean.includes("/parent/")) {
-    paths.add("/dashboard/parent");
-    paths.add("/dashboard/parent/attendance");
-    paths.add("/dashboard/parent/child-profile");
-    paths.add("/dashboard/parent/notices");
-    paths.add("/dashboard/parent/payments");
-    paths.add("/dashboard/parent/results");
-    paths.add("/dashboard/parent/routines");
-  }
-  if (clean.includes("/admin/users") || clean.includes("/user/")) {
-    paths.add("/dashboard/admin/administration");
-    paths.add("/dashboard/profile-settings");
-  }
-
-  return Array.from(paths);
-}
+import { resolveRevalidationTargets } from "@/lib/cacheRevalidation";
 
 /**
  * Normalizes raw client paths or full URLs into clean Express API relative paths.
@@ -160,7 +51,8 @@ function normalizeExpressPath(rawUrl) {
 
 /**
  * Core Server Action: executes an Express API request strictly on the Next.js server
- * and revalidates affected Next.js routes on mutations.
+ * and immediately invalidates affected Next.js Data Cache tags (updateTag) & routes (revalidatePath)
+ * on successful mutations.
  */
 export async function executeExpressAction({
   url,
@@ -168,6 +60,7 @@ export async function executeExpressAction({
   body = undefined,
   headers = {},
   revalidatePaths = [],
+  revalidateTags = [],
 } = {}) {
   const upperMethod = String(method || "GET").toUpperCase();
   const normalizedPath = normalizeExpressPath(url);
@@ -210,11 +103,27 @@ export async function executeExpressAction({
     });
 
     if (payload?.success !== false) {
-      const targets = new Set([
-        ...resolveRevalidationPaths(normalizedPath),
+      const resolved = resolveRevalidationTargets(normalizedPath);
+      const targetTags = new Set([
+        ...resolved.tags,
+        ...(Array.isArray(revalidateTags) ? revalidateTags : []),
+      ]);
+      const targetPaths = new Set([
+        ...resolved.paths,
         ...(Array.isArray(revalidatePaths) ? revalidatePaths : []),
       ]);
-      for (const p of targets) {
+
+      // Immediate read-your-own-writes tag invalidation (Next.js 16 updateTag)
+      for (const tag of targetTags) {
+        if (typeof tag === "string" && tag.trim().length > 0 && tag.length <= 256) {
+          try {
+            updateTag(tag.trim());
+          } catch (_) {}
+        }
+      }
+
+      // Route-level Full Route Cache & Client Router Cache invalidation
+      for (const p of targetPaths) {
         try {
           revalidatePath(p);
         } catch (_) {}

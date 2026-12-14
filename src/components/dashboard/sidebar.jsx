@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
@@ -22,6 +23,7 @@ import {
   Frame,
 } from "lucide-react";
 import { IoNotificationsCircle } from "react-icons/io5";
+import LinkPendingHint from "@/components/shared/LinkPendingHint";
 
 export default function Sidebar({ initialUser = null }) {
   const pathname = usePathname();
@@ -69,8 +71,10 @@ export default function Sidebar({ initialUser = null }) {
   const [activeMobileDrawer, setActiveMobileDrawer] = useState(null); // 'full' (অন্যান্য) অথবা নির্দিষ্ট item object
 
   // Better Auth সেশন ও SSR-supplied initialUser (zero client-side fetch)
-  const { data: session, isPending, refetch } = authClient.useSession();
+  const { data: session, isPending: sessionPending, refetch } =
+    authClient.useSession();
   const liveUser = initialUser;
+  const isPending = sessionPending && !liveUser;
 
   useEffect(() => {
     let channel;
@@ -81,26 +85,29 @@ export default function Sidebar({ initialUser = null }) {
           event.data?.type === "PERMISSIONS_UPDATED" ||
           event.data?.type === "ROLE_UPDATED"
         ) {
-          router.refresh();
           if (typeof refetch === "function") refetch();
         }
       };
     } catch (_) {}
 
     const handleCustomSync = () => {
-      router.refresh();
       if (typeof refetch === "function") refetch();
+    };
+    const handleStorageSync = (event) => {
+      if (event.key === "aim-auth-sync" && typeof refetch === "function") {
+        refetch();
+      }
     };
 
     window.addEventListener("aim-auth-sync", handleCustomSync);
-    window.addEventListener("storage", handleCustomSync);
+    window.addEventListener("storage", handleStorageSync);
 
     return () => {
       if (channel) channel.close();
       window.removeEventListener("aim-auth-sync", handleCustomSync);
-      window.removeEventListener("storage", handleCustomSync);
+      window.removeEventListener("storage", handleStorageSync);
     };
-  }, [router, refetch]);
+  }, [refetch]);
 
   const user = liveUser || session?.user;
   const userRole = (
@@ -163,10 +170,6 @@ export default function Sidebar({ initialUser = null }) {
       permissions: ["manage_academics"],
       dropdown: [
         {
-          title: "সিলেবাস",
-          href: "/dashboard/shared/academics/syllabus",
-        },
-        {
           title: "ক্লাস রুটিন",
           href: "/dashboard/shared/academics/class-routine",
         },
@@ -176,10 +179,6 @@ export default function Sidebar({ initialUser = null }) {
             {
               title: "পরীক্ষা",
               submenu: [
-                {
-                  title: "পরীক্ষা ফি",
-                  href: "/dashboard/shared/academics/exam-results/exam/exam-fee",
-                },
                 {
                   title: "পরীক্ষা রুটিন",
                   href: "/dashboard/shared/academics/exam-results/exam/routine",
@@ -238,27 +237,12 @@ export default function Sidebar({ initialUser = null }) {
     },
     {
       id: "admission",
-      title: "ভর্তি ব্যবস্থাপনা",
+      title: "ভর্তি আবেদন",
       icon: "📝",
       lucideIcon: <Sparkles className="w-5 h-5" />,
+      href: "/dashboard/admin/admission",
       roles: ["admin"],
       permissions: ["manage_admissions"],
-      dropdown: [
-        {
-          title: "ভর্তির সময়",
-          href: "/dashboard/admin/admission?section=timeline",
-        },
-        {
-          title: "ভর্তি পরীক্ষা",
-          href: "/dashboard/admin/admission?section=test",
-        },
-        {
-          title: "ভর্তি প্রক্রিয়া",
-          href: "/dashboard/admin/admission?section=process",
-        },
-        { title: "ভর্তি ফি", href: "/dashboard/admin/admission?section=fees" },
-        { title: "সকল আবেদন", href: "/dashboard/admin/admission" },
-      ],
     },
     {
       id: "gallery",
@@ -619,13 +603,20 @@ export default function Sidebar({ initialUser = null }) {
       <Link
         key={node.href || index}
         href={node.href || "#"}
-        className={`block py-1.5 px-3 text-[10px] sm:text-[11px] rounded-md transition-all duration-200 font-medium ${isChildActive
+        prefetch={false}
+        onMouseEnter={() => {
+          if (node.href && node.href !== "#") {
+            router.prefetch(node.href);
+          }
+        }}
+        className={`flex items-center justify-between gap-2 py-1.5 px-3 text-[10px] sm:text-[11px] rounded-md transition-all duration-200 font-medium ${isChildActive
           ? "text-white font-bold bg-accent/50 border-l-2 border-white pl-2"
           : "text-border-soft hover:text-white hover:bg-accent-hover/20 hover:pl-4"
           }`}
         style={{ paddingLeft: `${12 + level * 6}px` }}
       >
-        {level === 0 ? "✨" : "✦"} {node.title}
+        <span className="truncate">{level === 0 ? "✨" : "✦"} {node.title}</span>
+        <LinkPendingHint />
       </Link>
     );
   };
@@ -785,11 +776,13 @@ export default function Sidebar({ initialUser = null }) {
             href="/"
             className="group flex items-center gap-2.5 focus:outline-none"
           >
-            <div className="w-10 h-10 rounded-full border border-border-soft p-0.5 flex-shrink-0 flex items-center justify-center bg-white shadow-sm">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+            <div className="relative w-10 h-10 rounded-full border border-border-soft p-0.5 flex-shrink-0 flex items-center justify-center bg-white shadow-sm overflow-hidden">
+              <Image
                 src={siteConfig.assets.logo}
                 alt={`${siteConfig.name.short} Logo`}
+                width={40}
+                height={40}
+                sizes="40px"
                 className="w-full h-full object-contain rounded-full"
               />
             </div>
@@ -850,28 +843,32 @@ export default function Sidebar({ initialUser = null }) {
                   ) : (
                     <Link
                       href={item.href || "#"}
-                      className={`flex items-center gap-3 px-3 py-2.5 text-xs sm:text-sm rounded-xl transition-all duration-300 group/link ${isActive
+                      prefetch={false}
+                      onMouseEnter={() => {
+                        if (item.href && item.href !== "#") {
+                          router.prefetch(item.href);
+                        }
+                      }}
+                      className={`flex items-center justify-between gap-3 px-3 py-2.5 text-xs sm:text-sm rounded-xl transition-all duration-300 group/link ${isActive
                         ? "bg-accent text-white font-black shadow-md border-r-4 border-white scale-[1.02]"
                         : "text-surface-tint/90 hover:bg-accent-hover/40 hover:text-white hover:translate-x-1"
                         }`}
                     >
-                      <span className="text-base transform group-hover/link:scale-110 transition-transform">
-                        {item.icon}
+                      <span className="flex items-center gap-3 min-w-0">
+                        <span className="text-base transform group-hover/link:scale-110 transition-transform">
+                          {item.icon}
+                        </span>
+                        <span className="font-semibold tracking-wide truncate">
+                          {item.title}
+                        </span>
                       </span>
-                      <span className="font-semibold tracking-wide">
-                        {item.title}
-                      </span>
+                      <LinkPendingHint />
                     </Link>
                   )}
 
-                  {/* ড্রপডাউন মেনু */}
-                  {hasDropdown && (
-                    <div
-                      className={`pl-4 space-y-1 border-l-2 border-border-soft/40 ml-5 transition-all duration-300 ${isDropdownOpen
-                        ? "max-h-[2000px] opacity-100 py-1"
-                        : "max-h-0 opacity-0 overflow-hidden"
-                        }`}
-                    >
+                  {/* ড্রপডাউন মেনু — only mount nested Link elements when open to prevent idle prefetch storms */}
+                  {hasDropdown && isDropdownOpen && (
+                    <div className="pl-4 space-y-1 border-l-2 border-border-soft/40 ml-5 py-1 transition-all duration-200">
                       {item.dropdown.map((sub, subIdx) =>
                         renderDesktopSubmenu(sub, subIdx, 0),
                       )}
@@ -884,7 +881,7 @@ export default function Sidebar({ initialUser = null }) {
         </div>
 
         {/* ইউজার প্রোফাইল কার্ড */}
-        {!isPending && session && (
+        {!isPending && user && (
           <div className="p-3 border-t border-border-soft/30 bg-primary-hover/60">
             <Link
               href="/dashboard/profile-settings"

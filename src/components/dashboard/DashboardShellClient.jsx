@@ -29,13 +29,18 @@ export default function DashboardShellClient({ initialUser, children }) {
     } catch (_) {}
 
     const handleCustomSync = () => router.refresh();
+    const handleStorageSync = (event) => {
+      if (event.key === "aim-auth-sync") {
+        router.refresh();
+      }
+    };
     window.addEventListener("aim-auth-sync", handleCustomSync);
-    window.addEventListener("storage", handleCustomSync);
+    window.addEventListener("storage", handleStorageSync);
 
     return () => {
       if (channel) channel.close();
       window.removeEventListener("aim-auth-sync", handleCustomSync);
-      window.removeEventListener("storage", handleCustomSync);
+      window.removeEventListener("storage", handleStorageSync);
     };
   }, [router]);
 

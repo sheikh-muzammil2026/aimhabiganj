@@ -82,14 +82,12 @@ export default function HeroSection() {
         />
         <div className="absolute inset-0 bg-gradient-to-b from-surface-tint/90 via-surface-tint/85 to-surface-tint" />
         <div
-          className={`absolute -top-24 ${
-            isArabic ? "left-1/4" : "right-1/4"
-          } w-[520px] h-[520px] rounded-full bg-accent/10 blur-[130px] pointer-events-none`}
+          className={`absolute -top-24 ${isArabic ? "left-1/4" : "right-1/4"
+            } w-[520px] h-[520px] rounded-full bg-accent/10 blur-[130px] pointer-events-none`}
         />
         <div
-          className={`absolute bottom-0 ${
-            isArabic ? "right-0" : "left-0"
-          } w-[420px] h-[420px] rounded-full bg-border-soft/25 blur-[120px] pointer-events-none`}
+          className={`absolute bottom-0 ${isArabic ? "right-0" : "left-0"
+            } w-[420px] h-[420px] rounded-full bg-border-soft/25 blur-[120px] pointer-events-none`}
         />
         <div
           className="absolute inset-0 opacity-[0.4]"
@@ -174,11 +172,10 @@ export default function HeroSection() {
                 {heroSlides.map((slide, index) => (
                   <div
                     key={slide.src}
-                    className={`absolute inset-0 transition-all duration-1000 ease-in-out ${
-                      index === currentSlide
+                    className={`absolute inset-0 transition-all duration-1000 ease-in-out ${index === currentSlide
                         ? "opacity-100 scale-100 z-0"
                         : "opacity-0 scale-105 pointer-events-none z-0"
-                    }`}
+                      }`}
                   >
                     <Image
                       src={slide.src}
@@ -194,18 +191,16 @@ export default function HeroSection() {
                 <div className="absolute inset-0 bg-gradient-to-t from-primary/85 via-transparent to-transparent pointer-events-none" />
 
                 <div
-                  className={`absolute top-4 ${
-                    isArabic ? "left-4" : "right-4"
-                  } z-10 px-3 py-1 rounded-full bg-accent text-white text-xs font-bold shadow-md border border-white/20`}
+                  className={`absolute top-4 ${isArabic ? "left-4" : "right-4"
+                    } z-10 px-3 py-1 rounded-full bg-accent text-white text-xs font-bold shadow-md border border-white/20`}
                 >
                   {siteConfig.admissionConfig.badgeText[language] ||
                     siteConfig.admissionConfig.badgeText.bn}
                 </div>
 
                 <div
-                  className={`absolute top-4 ${
-                    isArabic ? "right-4" : "left-4"
-                  } z-10 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-primary/70 backdrop-blur-xs border border-border-soft/30`}
+                  className={`absolute top-4 ${isArabic ? "right-4" : "left-4"
+                    } z-10 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-primary/70 backdrop-blur-xs border border-border-soft/30`}
                 >
                   {heroSlides.map((_, idx) => (
                     <button
@@ -213,11 +208,10 @@ export default function HeroSection() {
                       type="button"
                       onClick={() => setCurrentSlide(idx)}
                       aria-label={`Slide ${idx + 1}`}
-                      className={`h-1.5 rounded-full transition-all duration-300 ${
-                        idx === currentSlide
+                      className={`h-1.5 rounded-full transition-all duration-300 ${idx === currentSlide
                           ? "w-5 bg-accent"
                           : "w-1.5 bg-white/60 hover:bg-white"
-                      }`}
+                        }`}
                     />
                   ))}
                 </div>

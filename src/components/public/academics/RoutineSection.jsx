@@ -1,5 +1,3 @@
-"use client";
-
 import Link from "next/link";
 import { ArrowRight, CalendarDays, FileCheck2 } from "lucide-react";
 

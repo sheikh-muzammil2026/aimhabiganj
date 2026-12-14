@@ -21,6 +21,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import siteConfig from "@/config/siteConfig";
 import NavbarTicker from "./NavbarTicker";
 import LanguageSwitcher from "./LanguageSwitcher";
+import LinkPendingHint from "./LinkPendingHint";
 
 const FIRST_SECTION_HASHES = new Set([
   "profile",
@@ -301,10 +302,12 @@ export default function Navbar({ initialTickerNotices = [] }) {
               <div className="flex items-center gap-1 select-none py-1">
                 <Link
                   href={item.href}
+                  prefetch={true}
                   onClick={(e) => handleSubmenuClick(e, item.href)}
-                  className={`text-[14px] xl:text-[15px] transition-colors cursor-pointer pb-1 border-b-2 whitespace-nowrap ${linkColorClass}`}
+                  className={`inline-flex items-center gap-1.5 text-[14px] xl:text-[15px] transition-colors cursor-pointer pb-1 border-b-2 whitespace-nowrap ${linkColorClass}`}
                 >
-                  {item.name}
+                  <span>{item.name}</span>
+                  <LinkPendingHint />
                 </Link>
                 <button
                   type="button"
@@ -333,10 +336,14 @@ export default function Navbar({ initialTickerNotices = [] }) {
                     <Link
                       key={i}
                       href={sub.href}
+                      prefetch={isOpen ? true : false}
                       onClick={(e) => handleSubmenuClick(e, sub.href)}
                       className="group/sub flex items-center justify-between px-3 py-2 rounded-lg text-[13px] font-medium text-surface-tint hover:bg-accent hover:text-white transition-colors"
                     >
-                      <span>{sub.name}</span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span>{sub.name}</span>
+                        <LinkPendingHint />
+                      </span>
                       <ChevronRight className="w-3.5 h-3.5 text-border-soft group-hover/sub:text-white rtl:rotate-180 transition-colors" />
                     </Link>
                   ))}
@@ -346,10 +353,12 @@ export default function Navbar({ initialTickerNotices = [] }) {
           ) : (
             <Link
               href={item.href}
+              prefetch={true}
               onClick={(e) => handleSubmenuClick(e, item.href)}
-              className={`text-[14px] xl:text-[15px] transition-colors block pb-1 border-b-2 whitespace-nowrap py-1 ${linkColorClass}`}
+              className={`inline-flex items-center gap-1.5 text-[14px] xl:text-[15px] transition-colors pb-1 border-b-2 whitespace-nowrap py-1 ${linkColorClass}`}
             >
-              {item.name}
+              <span>{item.name}</span>
+              <LinkPendingHint />
             </Link>
           )}
         </div>
@@ -420,6 +429,8 @@ export default function Navbar({ initialTickerNotices = [] }) {
                     <div className="flex">
                       <Link
                         href={getDashboardPath()}
+                        prefetch={false}
+                        onMouseEnter={() => router.prefetch(getDashboardPath())}
                         title={t("menu.dashboard")}
                         className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-accent hover:bg-accent-hover text-white border border-border-soft/40 text-xs sm:text-sm font-semibold shadow-sm transition-all cursor-pointer"
                       >
@@ -427,6 +438,7 @@ export default function Navbar({ initialTickerNotices = [] }) {
                         <span className="hidden xl:inline">
                           {t("menu.dashboard")}
                         </span>
+                        <LinkPendingHint />
                       </Link>
                       <button
                         type="button"

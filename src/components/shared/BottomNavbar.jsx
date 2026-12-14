@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { useLanguage } from "@/context/LanguageContext";
 import siteConfig from "@/config/siteConfig";
+import LinkPendingHint from "./LinkPendingHint";
 import {
   Home,
   FileText,
@@ -237,10 +238,12 @@ export default function BottomNavbar() {
           {primaryItems.map((item, idx) => {
             const isActive = pathname === item.href;
 
+            const isDashboardHref = item.href?.startsWith("/dashboard");
             return (
               <Link
                 key={idx}
                 href={item.href}
+                prefetch={isDashboardHref ? false : true}
                 onClick={(e) => handleSubmenuClick(e, item.href)}
                 className={`flex flex-col items-center justify-center flex-1 h-full transition-all duration-300 relative group ${isActive
                   ? "text-white font-bold"
@@ -258,8 +261,9 @@ export default function BottomNavbar() {
                 >
                   {item.icon}
                 </div>
-                <span className="text-[10.5px] mt-1 break-keep text-center tracking-tight font-medium">
-                  {item.name}
+                <span className="text-[10.5px] mt-1 break-keep text-center tracking-tight font-medium inline-flex items-center gap-1">
+                  <span>{item.name}</span>
+                  <LinkPendingHint />
                 </span>
               </Link>
             );

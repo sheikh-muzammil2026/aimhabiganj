@@ -1,5 +1,3 @@
-"use client";
-
 import { AlertCircle, Banknote, Receipt, Table2 } from "lucide-react";
 import siteConfig from "@/config/siteConfig";
 

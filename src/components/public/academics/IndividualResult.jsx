@@ -645,9 +645,16 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
 
   const sessionYears = ["২০২৬", "২০২৫", "২০২৪", "২০২৩", "২০২২"];
 
-  // ০. ডায়নামিক সিলেবাস ফেচ
+  // ০. ডায়নামিক সিলেবাস ফেচ (শুধুমাত্র SSR থেকে না এলে)
+  const hasInitialSyllabus = Boolean(
+    initialSyllabus?.success &&
+      (initialSyllabus?.categories ||
+        (initialSyllabus?.classSubjects &&
+          Object.keys(initialSyllabus.classSubjects).length > 0)),
+  );
+
   useEffect(() => {
-    if (syllabusFetchedRef.current) return;
+    if (hasInitialSyllabus || syllabusFetchedRef.current) return;
     syllabusFetchedRef.current = true;
     const fetchSyllabus = async () => {
       try {
@@ -664,7 +671,7 @@ function ResultSheetGeneratorContent({ initialSyllabus = null }) {
       }
     };
     fetchSyllabus();
-  }, []);
+  }, [hasInitialSyllabus]);
 
   // ১ ও ২. সমন্বিত সার্চ ও রেজাল্ট ফেচিং (শুধুমাত্র সার্চ সাবমিট অথবা সরাসরি শেয়ারেবল URL লোডে কল হবে)
   const executeSearch = useCallback(

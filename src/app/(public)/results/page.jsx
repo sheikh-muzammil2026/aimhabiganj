@@ -1,6 +1,6 @@
 import ResultSheetGenerator from "@/components/public/academics/IndividualResult";
 import { getSiteMetadata } from "@/config/siteConfig";
-import { expressGet } from "@/lib/expressApi";
+import { getPublicStudentResult, getPublicSyllabus } from "@/lib/serverData";
 
 export const metadata = getSiteMetadata({
   title: "ফলাফল | Results",
@@ -13,17 +13,9 @@ export default async function ResultsPage({ searchParams }) {
   const examType = resolvedSearchParams.examType || "term1";
 
   const [syllabusRes, studentResultRes] = await Promise.all([
-    expressGet("/api/syllabus", {
-      revalidate: 300,
-      tags: ["syllabus"],
-      fallback: { success: false, data: [], classSubjects: {} },
-    }),
+    getPublicSyllabus(),
     studentId
-      ? expressGet(`/api/results/student/${encodeURIComponent(studentId)}`, {
-          params: { year, examType },
-          cache: "no-store",
-          fallback: null,
-        })
+      ? getPublicStudentResult(studentId, { year, examType })
       : Promise.resolve(null),
   ]);
 

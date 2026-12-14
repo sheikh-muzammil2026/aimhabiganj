@@ -1,5 +1,3 @@
-"use client";
-
 import { Compass, HeartHandshake, MapPin, Target } from "lucide-react";
 import siteConfig from "@/config/siteConfig";
 

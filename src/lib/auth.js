@@ -69,6 +69,12 @@ export const auth = betterAuth({
     enabled: true,
     autoSignIn: false,
   },
+  session: {
+    cookieCache: {
+      enabled: true,
+      maxAge: 5 * 60, // 5-minute signed cookie cache to avoid redundant MongoDB lookups per navigation
+    },
+  },
   user: {
     additionalFields: {
       role: {

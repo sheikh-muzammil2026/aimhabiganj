@@ -34,6 +34,7 @@ export async function serverRequest(url, options = {}) {
     body,
     headers,
     revalidatePaths: options?.revalidatePaths,
+    revalidateTags: options?.revalidateTags,
   });
 
   return {

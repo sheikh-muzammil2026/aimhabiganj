@@ -1,5 +1,3 @@
-"use client";
-
 import { CheckCircle2, FileCheck2, Shirt, Snowflake } from "lucide-react";
 import siteConfig from "@/config/siteConfig";
 

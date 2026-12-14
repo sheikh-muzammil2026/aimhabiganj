@@ -17,9 +17,15 @@ import {
   Sparkles,
 } from "lucide-react";
 
-export default function ProfileSettingsPage() {
-  const { data: session, isPending, refetch } = authClient.useSession();
-  const user = session?.user;
+export default function ProfileSettingsPage({
+  initialData = {},
+  initialUser = null,
+}) {
+  const { data: session, isPending: sessionPending, refetch } =
+    authClient.useSession();
+  const ssrUser = initialData?.liveUser || initialUser || null;
+  const user = session?.user || ssrUser;
+  const isPending = sessionPending && !ssrUser;
 
   const API_BASE_URL =
     process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:5000";

@@ -1,5 +1,3 @@
-"use client";
-
 import { Award, Briefcase, GraduationCap, Shield, UserCheck } from "lucide-react";
 import siteConfig from "@/config/siteConfig";
 

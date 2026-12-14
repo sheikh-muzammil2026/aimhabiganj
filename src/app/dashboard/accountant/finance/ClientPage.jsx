@@ -179,17 +179,24 @@ const parsePayerName = (payerName = "") => {
   };
 };
 
-export default function FinanceDashboard() {
+export default function FinanceDashboard({
+  initialData = {},
+  initialUser = null,
+  initialSearchParams = {},
+}) {
   const { data: session } = authClient.useSession();
-  const [liveUserRole, setLiveUserRole] = useState("");
+  const [liveUserRole, setLiveUserRole] = useState(
+    () => (initialUser?.role ? String(initialUser.role).toLowerCase() : ""),
+  );
   const [activeTab, setActiveTab] = useState("overview"); // overview, income, expense, report
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
 
-  const currentUserEmail = session?.user?.email || "";
+  const currentUserEmail = initialUser?.email || session?.user?.email || "";
   const resolvedRole = (
     liveUserRole ||
+    initialUser?.role ||
     session?.user?.role ||
     ""
   ).toLowerCase();
@@ -208,10 +215,9 @@ export default function FinanceDashboard() {
     [currentUserEmail],
   );
 
-  // Sync live user role from DB so RBAC stays accurate even if role changed after login
+  // Sync live user role from DB only when SSR did not supply initialUser.role
   useEffect(() => {
-    if (!currentUserEmail) {
-      setLiveUserRole("");
+    if (initialUser?.role || !currentUserEmail) {
       return;
     }
     let active = true;
@@ -227,11 +233,11 @@ export default function FinanceDashboard() {
           setLiveUserRole(String(data.user.role).toLowerCase());
         }
       })
-      .catch(() => { });
+      .catch(() => {});
     return () => {
       active = false;
     };
-  }, [currentUserEmail]);
+  }, [currentUserEmail, initialUser?.role]);
 
   // Date states
   const today = new Date();
@@ -239,38 +245,68 @@ export default function FinanceDashboard() {
   const currentMonthNum = String(today.getMonth() + 1).padStart(2, "0");
 
   // Filter States for Overview & Reports (Default to current month/year for active rolling balance view)
-  const [reportYear, setReportYear] = useState(currentYear);
-  const [reportMonth, setReportMonth] = useState(currentMonthNum);
-  const [reportAccount, setReportAccount] = useState("all");
-  const [summaryData, setSummaryData] = useState({
-    totalIncome: 0,
-    totalExpense: 0,
-    netBalance: 0,
-    openingBalance: 0,
-    totalUsableFund: 0,
-    overallOpeningBalance: 0,
-    overallIncome: 0,
-    overallExpense: 0,
-    overallBalance: 0,
-    activeMonths: [],
-    funds: FUND_ACCOUNTS,
-    fundBreakdown: [],
-    incomeBreakdown: [],
-    expenseBreakdown: [],
-  });
+  const [reportYear, setReportYear] = useState(
+    () => initialSearchParams?.year || currentYear,
+  );
+  const [reportMonth, setReportMonth] = useState(
+    () => initialSearchParams?.month || currentMonthNum,
+  );
+  const [reportAccount, setReportAccount] = useState(
+    () => initialSearchParams?.accountNumber || "all",
+  );
+  const hasInitialSummary = Boolean(initialData?.summary?.success && initialData?.summary?.data);
+  const [summaryData, setSummaryData] = useState(() =>
+    hasInitialSummary
+      ? initialData.summary.data
+      : {
+          totalIncome: 0,
+          totalExpense: 0,
+          netBalance: 0,
+          openingBalance: 0,
+          totalUsableFund: 0,
+          overallOpeningBalance: 0,
+          overallIncome: 0,
+          overallExpense: 0,
+          overallBalance: 0,
+          activeMonths: [],
+          funds: FUND_ACCOUNTS,
+          fundBreakdown: [],
+          incomeBreakdown: [],
+          expenseBreakdown: [],
+        },
+  );
 
-  // Overview transactions states
-  const [transactions, setTransactions] = useState([]);
-  const [txPage, setTxPage] = useState(1);
-  const [txTotalPages, setTxTotalPages] = useState(1);
-  const [txFilterType, setTxFilterType] = useState("all");
+  // Overview transactions states (hydrated from SSR)
+  const hasInitialTx = Boolean(initialData?.transactions?.success);
+  const [transactions, setTransactions] = useState(() =>
+    hasInitialTx && Array.isArray(initialData.transactions.data)
+      ? initialData.transactions.data
+      : [],
+  );
+  const [txPage, setTxPage] = useState(
+    () => Number(initialSearchParams?.page) || 1,
+  );
+  const [txTotalPages, setTxTotalPages] = useState(
+    () => initialData?.transactions?.totalPages || 1,
+  );
+  const [txFilterType, setTxFilterType] = useState(
+    () => initialSearchParams?.type || "all",
+  );
   const [txSearch, setTxSearch] = useState("");
   const [txStartDate, setTxStartDate] = useState("");
   const [txEndDate, setTxEndDate] = useState("");
 
-  // Pending transactions states
-  const [pendingTransactions, setPendingTransactions] = useState([]);
+  // Pending transactions states (hydrated from SSR)
+  const hasInitialPending = Boolean(initialData?.pendingTransactions?.success);
+  const [pendingTransactions, setPendingTransactions] = useState(() =>
+    hasInitialPending && Array.isArray(initialData.pendingTransactions.data)
+      ? initialData.pendingTransactions.data
+      : [],
+  );
   const [pendingLoading, setPendingLoading] = useState(false);
+
+  const skipInitialSummaryRef = useRef(hasInitialSummary);
+  const skipInitialTxRef = useRef(hasInitialTx && hasInitialPending);
 
   // Edit states
   const [editingId, setEditingId] = useState(null);
@@ -565,14 +601,22 @@ export default function FinanceDashboard() {
     }
   };
 
-  // Fetch Summary and Transactions on load or filter change
+  // Fetch Summary and Transactions on filter change (skip redundant mount fetch when SSR hydrated)
   useEffect(() => {
+    if (skipInitialSummaryRef.current) {
+      skipInitialSummaryRef.current = false;
+      return;
+    }
     Promise.resolve().then(() => {
       fetchSummary();
     });
   }, [fetchSummary]);
 
   useEffect(() => {
+    if (skipInitialTxRef.current) {
+      skipInitialTxRef.current = false;
+      return;
+    }
     Promise.resolve().then(() => {
       fetchTransactions();
       fetchPendingTransactions();

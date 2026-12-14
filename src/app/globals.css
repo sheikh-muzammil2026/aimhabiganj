@@ -879,3 +879,48 @@ html {
     print-color-adjust: exact;
   }
 }
+
+/* ==============================================================================
+   INSTANT LINK NAVIGATION FEEDBACK (Next.js 16 useLinkStatus)
+   ============================================================================== */
+@keyframes linkHintFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+}
+
+@keyframes linkHintPulse {
+  0%,
+  100% {
+    opacity: 0.9;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.link-pending-hint {
+  display: inline-block;
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 9999px;
+  background-color: currentColor;
+  opacity: 0;
+  visibility: hidden;
+  flex-shrink: 0;
+}
+
+.link-pending-hint.is-pending {
+  visibility: visible;
+  animation-name: linkHintFadeIn, linkHintPulse;
+  animation-duration: 180ms, 900ms;
+  animation-delay: 100ms, 100ms;
+  animation-timing-function: ease, ease-in-out;
+  animation-iteration-count: 1, infinite;
+  animation-fill-mode: forwards, none;
+}

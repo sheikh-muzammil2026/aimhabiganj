@@ -20,9 +20,9 @@ export default async function EditAdmissionPage({ params }) {
       id={id}
       initialRecord={initialRecord?.data || initialRecord || null}
       apiEndpoint="/api/admissions/edit"
-      backHref="/dashboard/admin/admission?section=requests"
-      backLabel="⬅ নির্দেশিকাতে ফিরে যান"
-      redirectHref="/dashboard/admin/admission?section=requests"
+      backHref="/dashboard/admin/admission"
+      backLabel="⬅ আবেদন তালিকায় ফিরে যান"
+      redirectHref="/dashboard/admin/admission"
     />
   );
 }
