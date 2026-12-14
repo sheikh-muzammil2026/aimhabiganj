@@ -2,6 +2,7 @@
 
 import React from "react";
 import siteConfig from "@/config/siteConfig";
+import { sanitizeFeeHeadLabel } from "@/lib/financeLateFee";
 import {
   Document,
   Page,
@@ -497,13 +498,13 @@ function VoucherHalf({ tx, copyType, baseUrl = "" }) {
             </Text>
           </View>
 
-          {items.slice(0, 4).map((item, index) => (
+          {items.slice(0, 6).map((item, index) => (
             <View key={index} style={styles.tableRow}>
               <Text style={[styles.tableCell, styles.colSl]}>
                 {toBanglaNum(index + 1)}
               </Text>
               <Text style={[styles.tableCell, styles.colHead]}>
-                {item.head || "সাধারণ আয়"}
+                {sanitizeFeeHeadLabel(item.head) || "সাধারণ আয়"}
               </Text>
               <Text
                 style={[

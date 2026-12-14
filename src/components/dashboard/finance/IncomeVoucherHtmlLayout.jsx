@@ -8,6 +8,7 @@ import {
   resolveVoucherParty,
   VoucherHeader,
 } from "@/components/dashboard/finance/VoucherSharedParts";
+import { sanitizeFeeHeadLabel } from "@/lib/financeLateFee";
 
 // Single Half for Income Voucher (Office Copy or Donor/Student Copy)
 function VoucherSingleHalf({
@@ -129,7 +130,7 @@ function VoucherSingleHalf({
                     {formatBanglaNumber(index + 1)}
                   </td>
                   <td className="p-1 border border-slate-300 font-semibold text-slate-800">
-                    {item.head || "সাধারণ আয়"}
+                    {sanitizeFeeHeadLabel(item.head) || "সাধারণ আয়"}
                   </td>
                   <td className="p-1 border border-slate-300 text-right font-bold">
                     ৳{" "}
@@ -189,7 +190,9 @@ function VoucherSingleHalf({
         {tx.description && (
           <div className="text-[9px] bg-slate-50 px-2 py-1 rounded border border-slate-200 mt-1">
             <span className="font-bold text-slate-500">মন্তব্য: </span>
-            <span className="text-slate-700">{tx.description}</span>
+            <span className="text-slate-700">
+              {sanitizeFeeHeadLabel(tx.description)}
+            </span>
           </div>
         )}
 

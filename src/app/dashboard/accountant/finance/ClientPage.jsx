@@ -23,6 +23,7 @@ import { FaFacebook } from "react-icons/fa";
 import Overview from "@/components/dashboard/finance/Overview";
 import IncomeEntry from "@/components/dashboard/finance/IncomeEntry";
 import ExpenseEntry from "@/components/dashboard/finance/ExpenseEntry";
+import DueVoucherTab from "@/components/dashboard/finance/DueVoucherTab";
 import MonthlyReport from "@/components/dashboard/finance/MonthlyReport";
 import IncomeVoucherHtmlLayout from "@/components/dashboard/finance/IncomeVoucherHtmlLayout";
 import ExpenseVoucherHtmlLayout from "@/components/dashboard/finance/ExpenseVoucherHtmlLayout";
@@ -105,7 +106,7 @@ const INCOME_HEADS = [
   "ডে-কেয়ার",
   "কোর্স/কোচিং",
   "পরীক্ষা ফি",
-  "জরিমানা",
+  "বিলম্ব ফি",
   "স্লিপিং বেড/ড্রেস",
   "খাতা/ডায়েরী/কিতাব/বেইজ/আইডি কার্ড",
   "শিক্ষা সফর",
@@ -322,6 +323,8 @@ export default function FinanceDashboard({
     studentName: "",
     className: "",
     discount: "",
+    lateFee: 0,
+    paidMonths: [],
     date: today.toISOString().split("T")[0],
     month: `${currentYear}-${currentMonthNum}`,
     paymentMethod: "Cash",
@@ -680,6 +683,10 @@ export default function FinanceDashboard({
           studentName: incomeForm.studentName,
           className: incomeForm.className,
           discount: incomeForm.discount,
+          lateFee: incomeForm.lateFee || 0,
+          paidMonths: Array.isArray(incomeForm.paidMonths)
+            ? incomeForm.paidMonths
+            : [],
           date: incomeForm.date,
           month: incomeForm.month,
           paymentMethod: incomeForm.paymentMethod,
@@ -706,6 +713,8 @@ export default function FinanceDashboard({
           studentName: "",
           className: "",
           discount: "",
+          lateFee: 0,
+          paidMonths: [],
           date: today.toISOString().split("T")[0],
           month: currentYear + "-" + currentMonthNum,
           paymentMethod: "Cash",
@@ -1013,6 +1022,7 @@ export default function FinanceDashboard({
             { id: "overview", label: "📊 সকল রসিদ" },
             { id: "income", label: "📥 আয় এন্ট্রি" },
             { id: "expense", label: "📤 ব্যয় এন্ট্রি" },
+            { id: "due", label: "📄 বকেয়া ভাউচার" },
             { id: "report", label: "📋 আর্থিক বিবরণী" },
             { id: "pending", label: "⏳ পেন্ডিং রসিদ" },
           ].map((tab) => (
@@ -1066,11 +1076,29 @@ export default function FinanceDashboard({
             setIncomeForm={setIncomeForm}
             INCOME_HEADS={INCOME_HEADS}
             FUND_ACCOUNTS={FUND_ACCOUNTS}
+            initialCategories={initialData?.categories?.data || []}
             loading={loading}
             onSubmit={handleIncomeSubmit}
             setActiveTab={setActiveTab}
             formatBanglaNumber={formatBanglaNumber}
             isEditing={Boolean(editingId && editingType === "income")}
+          />
+        )}
+
+        {activeTab === "due" && (
+          <DueVoucherTab
+            formatBanglaNumber={formatBanglaNumber}
+            onCollectInIncome={(stu) => {
+              setIncomeForm((prev) => ({
+                ...prev,
+                payerType: "student",
+                donorName: "",
+                studentId: stu.studentId,
+                studentName: stu.name,
+                className: stu.className,
+              }));
+              setActiveTab("income");
+            }}
           />
         )}
 

@@ -134,7 +134,7 @@ const INITIAL_FORM_DATA = {
     orphanCertificate: "",
   },
 
-  // officeSection
+  // officeSection (decoupled from finance)
   officeUse: {
     markTilawat: "",
     markArabic: "",
@@ -144,12 +144,9 @@ const INITIAL_FORM_DATA = {
     totalMarks: 0,
     recommendedClass: "",
     rollNumber: "",
-    monthlyFee: "",
-    feeCategory: "",
     examinerId1: "",
     examinerId2: "",
     examinerId3: "",
-    receiptNo: "",
   },
 };
 
@@ -260,12 +257,9 @@ export default function StudentAdmissionEditor({
               totalMarks: 0,
               recommendedClass: "",
               rollNumber: "",
-              monthlyFee: "",
-              feeCategory: "",
               examinerId1: "",
               examinerId2: "",
               examinerId3: "",
-              receiptNo: "",
               ...(s.officeUse || {}),
             },
           });
