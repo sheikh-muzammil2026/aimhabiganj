@@ -121,6 +121,9 @@ function NavigationProgressBarInner() {
       start();
     };
 
+    let mounted = true;
+    let deferredStartTimer = null;
+
     const originalPushState = window.history.pushState.bind(window.history);
     window.history.pushState = function patchedPushState(state, unused, url) {
       if (url) {
@@ -132,7 +135,11 @@ function NavigationProgressBarInner() {
             (nextUrl.pathname !== currentUrl.pathname ||
               nextUrl.search !== currentUrl.search)
           ) {
-            start();
+            if (deferredStartTimer) clearTimeout(deferredStartTimer);
+            deferredStartTimer = setTimeout(() => {
+              deferredStartTimer = null;
+              if (mounted) start();
+            }, 0);
           }
         } catch {
           // Ignore malformed relative URLs
@@ -145,6 +152,8 @@ function NavigationProgressBarInner() {
     window.addEventListener("popstate", handlePopState);
 
     return () => {
+      mounted = false;
+      if (deferredStartTimer) clearTimeout(deferredStartTimer);
       clearTimers();
       document.removeEventListener("click", handleClick, false);
       window.removeEventListener("popstate", handlePopState);
