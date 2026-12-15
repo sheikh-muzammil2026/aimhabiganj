@@ -23,6 +23,7 @@ import { FaFacebook } from "react-icons/fa";
 import Overview from "@/components/dashboard/finance/Overview";
 import IncomeEntry from "@/components/dashboard/finance/IncomeEntry";
 import ExpenseEntry from "@/components/dashboard/finance/ExpenseEntry";
+import AdvanceManagementTab from "@/components/dashboard/finance/AdvanceManagementTab";
 import DueVoucherTab from "@/components/dashboard/finance/DueVoucherTab";
 import MonthlyReport from "@/components/dashboard/finance/MonthlyReport";
 import IncomeVoucherHtmlLayout from "@/components/dashboard/finance/IncomeVoucherHtmlLayout";
@@ -306,6 +307,15 @@ export default function FinanceDashboard({
   );
   const [pendingLoading, setPendingLoading] = useState(false);
 
+  // Advances state (hydrated from SSR)
+  const hasInitialAdvances = Boolean(initialData?.advances?.success);
+  const [advances, setAdvances] = useState(() =>
+    hasInitialAdvances && Array.isArray(initialData.advances.data)
+      ? initialData.advances.data
+      : [],
+  );
+  const [advancesLoading, setAdvancesLoading] = useState(false);
+
   const skipInitialSummaryRef = useRef(hasInitialSummary);
   const skipInitialTxRef = useRef(hasInitialTx && hasInitialPending);
 
@@ -332,11 +342,14 @@ export default function FinanceDashboard({
     items: [{ head: INCOME_HEADS[0], amount: "" }],
   });
 
-  // Expense Form States (Renamed Recipient placeholder to Spender + fund accountNumber)
+  // Expense Form States (Renamed Recipient placeholder to Spender + fund accountNumber + optional Advance link)
   const [expenseForm, setExpenseForm] = useState({
     voucherNo: "",
     accountNumber: "19071310000015",
     receiverName: "", // Maps to Spender Name
+    paymentMode: "direct", // "direct" | "advance"
+    advanceId: "",
+    advanceNo: "",
     advanceAmount: "",
     chequeNo: "",
     date: today.toISOString().split("T")[0],
@@ -347,6 +360,7 @@ export default function FinanceDashboard({
 
   // Print Preview / Media Print State
   const [printData, setPrintData] = useState(null);
+  const incomeVoucherRef = useRef(null);
   const expenseVoucherRef = useRef(null);
 
   // Alert Handler Helper
@@ -464,6 +478,23 @@ export default function FinanceDashboard({
     }
   }, [setPendingLoading, setPendingTransactions]);
 
+  const fetchAdvances = useCallback(async () => {
+    try {
+      setAdvancesLoading(true);
+      const res = await serverRequest(
+        API_BASE_URL + "/api/finance/advances?status=all",
+      );
+      const data = await res.json();
+      if (data?.success) {
+        setAdvances(Array.isArray(data.data) ? data.data : []);
+      }
+    } catch (err) {
+      console.error("Error fetching advances:", err);
+    } finally {
+      setAdvancesLoading(false);
+    }
+  }, [setAdvancesLoading, setAdvances]);
+
   const handleApprove = async (txId, type) => {
     if (!isAdmin) {
       triggerNotification(
@@ -487,6 +518,7 @@ export default function FinanceDashboard({
         fetchSummary();
         fetchTransactions();
         fetchPendingTransactions();
+        fetchAdvances();
       } else {
         triggerNotification("error", data.message || "অনুমোদন করা যায়নি।");
       }
@@ -521,6 +553,7 @@ export default function FinanceDashboard({
         fetchSummary();
         fetchTransactions();
         fetchPendingTransactions();
+        fetchAdvances();
       } else {
         triggerNotification("error", data.message || "মুছে ফেলা যায়নি।");
       }
@@ -572,6 +605,9 @@ export default function FinanceDashboard({
         voucherNo: tx.voucherNo || "",
         accountNumber: tx.accountNumber || "19071310000015",
         receiverName: tx.receiverName || "",
+        paymentMode: tx.advanceId ? "advance" : "direct",
+        advanceId: tx.advanceId || "",
+        advanceNo: tx.advanceNo || "",
         advanceAmount:
           tx.advanceAmount !== undefined ? tx.advanceAmount.toString() : "",
         chequeNo: tx.chequeNo || "",
@@ -813,6 +849,14 @@ export default function FinanceDashboard({
       return;
     }
 
+    if (expenseForm.paymentMode === "advance" && !expenseForm.advanceId) {
+      triggerNotification(
+        "error",
+        "অগ্রিম থেকে সমন্বয় করার জন্য একটি চলমান অগ্রিম ভাউচার নির্বাচন করুন।",
+      );
+      return;
+    }
+
     try {
       setLoading(true);
       const url =
@@ -821,11 +865,16 @@ export default function FinanceDashboard({
           : API_BASE_URL + "/api/finance/expense";
       const method = editingId && editingType === "expense" ? "PUT" : "POST";
 
+      const isAdvanceMode =
+        expenseForm.paymentMode === "advance" && Boolean(expenseForm.advanceId);
+
       const res = await serverRequest(url, {
         method: method,
         headers: getAuthHeaders(true),
         body: JSON.stringify({
           ...expenseForm,
+          advanceId: isAdvanceMode ? expenseForm.advanceId : "",
+          advanceAmount: isAdvanceMode ? 0 : expenseForm.advanceAmount,
           accountNumber: expenseForm.accountNumber || "19071310000015",
           items: validItems,
         }),
@@ -837,13 +886,18 @@ export default function FinanceDashboard({
           "success",
           editingId
             ? "ব্যয় ভাউচার সফলভাবে আপডেট করা হয়েছে!"
-            : `ব্যয় ভাউচার সফলভাবে সংরক্ষণ করা হয়েছে! (ভাউচার নং: ${savedVoucherNo})`,
+            : isAdvanceMode
+              ? `ব্যয় ভাউচার (${savedVoucherNo}) অগ্রিম (${data.data?.advanceNo || expenseForm.advanceNo}) এর সাথে সমন্বয় করা হয়েছে!`
+              : `ব্যয় ভাউচার সফলভাবে সংরক্ষণ করা হয়েছে! (ভাউচার নং: ${savedVoucherNo})`,
         );
         // Reset form
         setExpenseForm({
           voucherNo: "",
           accountNumber: "19071310000015",
           receiverName: "",
+          paymentMode: "direct",
+          advanceId: "",
+          advanceNo: "",
           advanceAmount: "",
           chequeNo: "",
           date: today.toISOString().split("T")[0],
@@ -868,6 +922,7 @@ export default function FinanceDashboard({
         fetchSummary();
         fetchTransactions();
         fetchPendingTransactions();
+        fetchAdvances();
         setActiveTab("overview");
       } else {
         triggerNotification("error", data.message || "ভাউচার সেভ করা যায়নি।");
@@ -911,7 +966,7 @@ export default function FinanceDashboard({
         @media print {
           @page {
             size: ${printData?.type === "income" ? "A4 landscape" : "A4 portrait"};
-            margin: ${printData?.type === "income" ? "5mm" : "10mm"};
+            margin: ${printData?.type === "income" ? "0mm" : "10mm"};
           }
           body {
             background-color: white !important;
@@ -1022,6 +1077,7 @@ export default function FinanceDashboard({
             { id: "overview", label: "📊 সকল রসিদ" },
             { id: "income", label: "📥 আয় এন্ট্রি" },
             { id: "expense", label: "📤 ব্যয় এন্ট্রি" },
+            { id: "advance", label: "💳 অগ্রিম হিসাব" },
             { id: "due", label: "📄 বকেয়া ভাউচার" },
             { id: "report", label: "📋 আর্থিক বিবরণী" },
             { id: "pending", label: "⏳ পেন্ডিং রসিদ" },
@@ -1108,12 +1164,55 @@ export default function FinanceDashboard({
             setExpenseForm={setExpenseForm}
             EXPENSE_HEADS={EXPENSE_HEADS}
             FUND_ACCOUNTS={FUND_ACCOUNTS}
+            activeAdvances={advances.filter(
+              (a) =>
+                a.status === "active" ||
+                (editingId &&
+                  editingType === "expense" &&
+                  String(a._id) === String(expenseForm.advanceId)),
+            )}
             loading={loading}
             onSubmit={handleExpenseSubmit}
             onReimbursementStatusUpdate={handleReimbursementStatusUpdate}
             setActiveTab={setActiveTab}
             formatBanglaNumber={formatBanglaNumber}
             isEditing={Boolean(editingId && editingType === "expense")}
+          />
+        )}
+
+        {activeTab === "advance" && (
+          <AdvanceManagementTab
+            advances={advances}
+            funds={summaryData?.funds || FUND_ACCOUNTS}
+            loading={advancesLoading}
+            apiBaseUrl={API_BASE_URL}
+            getAuthHeaders={getAuthHeaders}
+            formatBanglaNumber={formatBanglaNumber}
+            onAdvancesUpdated={async () => {
+              await Promise.all([
+                fetchAdvances(),
+                fetchSummary(),
+                fetchTransactions(),
+              ]);
+            }}
+            onCreateLinkedExpense={(adv) => {
+              setEditingId(null);
+              setEditingType(null);
+              setExpenseForm((prev) => ({
+                ...prev,
+                voucherNo: "",
+                paymentMode: "advance",
+                advanceId: String(adv._id),
+                advanceNo: adv.advanceNo,
+                accountNumber: adv.accountNumber || prev.accountNumber,
+                receiverName: adv.recipientName || "",
+                advanceAmount: "",
+              }));
+              setActiveTab("expense");
+            }}
+            showToast={(msg, type = "success") =>
+              triggerNotification(type, msg)
+            }
           />
         )}
 
@@ -1203,7 +1302,14 @@ export default function FinanceDashboard({
                         </td>
                         <td className="p-3">{formatBanglaNumber(tx.date)}</td>
                         <td className="p-3 font-mono font-bold text-emerald-955">
-                          {tx.type === "income" ? tx.receiptNo : tx.voucherNo}
+                          <div>
+                            {tx.type === "income" ? tx.receiptNo : tx.voucherNo}
+                          </div>
+                          {tx.type === "expense" && tx.advanceNo && (
+                            <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold">
+                              অগ্রিম সমন্বয় ({tx.advanceNo})
+                            </span>
+                          )}
                         </td>
                         <td className="p-3 font-semibold text-slate-800">
                           {tx.type === "income"
@@ -1294,7 +1400,7 @@ export default function FinanceDashboard({
                   {printData.type === "report"
                     ? "রিপোর্ট প্রিন্ট প্রিভিউ"
                     : printData.type === "income"
-                      ? "আদায় রসিদ প্রিন্ট প্রিভিউ (A4 Landscape - অফিস ও গ্রাহক কপি)"
+                      ? "আদায় রসিদ প্রিন্ট প্রিভিউ (A4 Landscape সাদা-কালো — উপরের অর্ধেকে অফিস ও স্টুডেন্ট/দাতা কপি)"
                       : "ব্যয় ভাউচার প্রিন্ট প্রিভিউ"}
                 </span>
               </h3>
@@ -1310,12 +1416,17 @@ export default function FinanceDashboard({
             {/* Modal Body (Scrollable preview) */}
             <div className="p-4 sm:p-6 overflow-y-auto flex-1 bg-slate-100/60">
               {printData.type === "income" ? (
-                <div className="bg-white border border-slate-300 p-4 sm:p-6 shadow-sm rounded-xl w-full mx-auto">
-                  <IncomeVoucherHtmlLayout
-                    tx={printData}
-                    formatBanglaNumber={formatBanglaNumber}
-                    parsePayerName={parsePayerName}
-                  />
+                <div className="overflow-x-auto flex justify-center">
+                  <div
+                    ref={incomeVoucherRef}
+                    className="bg-white border border-slate-300 shadow-md inline-block"
+                  >
+                    <IncomeVoucherHtmlLayout
+                      tx={printData}
+                      formatBanglaNumber={formatBanglaNumber}
+                      parsePayerName={parsePayerName}
+                    />
+                  </div>
                 </div>
               ) : (
                 <div className="bg-white border border-slate-250 p-6 sm:p-8 shadow-sm rounded-xl max-w-xl mx-auto">
@@ -1353,7 +1464,10 @@ export default function FinanceDashboard({
               </button>
 
               {printData.type === "income" ? (
-                <IncomeVoucherPdfActions tx={printData} />
+                <IncomeVoucherPdfActions
+                  tx={printData}
+                  contentRef={incomeVoucherRef}
+                />
               ) : printData.type === "report" ? (
                 <button
                   onClick={() => window.print()}
