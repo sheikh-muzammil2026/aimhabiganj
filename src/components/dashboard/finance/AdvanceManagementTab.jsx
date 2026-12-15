@@ -16,14 +16,9 @@ import {
   FileText,
   AlertTriangle,
 } from "lucide-react";
-import { useReactToPrint } from "react-to-print";
 import { serverRequest } from "@/lib/serverActionClient";
 import AdvanceSlipHtmlLayout from "@/components/dashboard/finance/AdvanceSlipHtmlLayout";
-import {
-  buildVoucherPageStyle,
-  getVoucherPrintFonts,
-  preloadVoucherFonts,
-} from "@/components/dashboard/finance/VoucherSharedParts";
+import { useReliablePrint } from "@/components/dashboard/finance/VoucherSharedParts";
 
 const PAYMENT_METHODS = [
   { value: "Cash", label: "নগদ (Cash)" },
@@ -84,42 +79,30 @@ export default function AdvanceManagementTab({
   const [printTarget, setPrintTarget] = useState(null); // { advance, mode }
   const slipPrintRef = useRef(null);
 
-  const printFonts = useMemo(() => getVoucherPrintFonts(), []);
-  const slipPageStyle = useMemo(
-    () =>
-      buildVoucherPageStyle({
-        size: "A5 portrait",
-        margin: "0mm",
-        extraCss: `
-          html, body {
-            width: 100% !important;
-            height: 100% !important;
-            margin: 0 !important;
-            padding: 0 !important;
-            background: #ffffff !important;
-          }
-          .advance-slip-a5-sheet {
-            width: 148mm !important;
-            max-width: 148mm !important;
-            min-height: 209mm !important;
-            margin: 0 auto !important;
-            padding: 6mm !important;
-            box-sizing: border-box !important;
-            page-break-inside: avoid !important;
-            break-inside: avoid !important;
-          }
-        `,
-      }),
-    [],
-  );
-
-  const handlePrintSlip = useReactToPrint({
+  const handlePrintSlip = useReliablePrint({
     contentRef: slipPrintRef,
     documentTitle: `Advance-Slip-${printTarget?.advance?.advanceNo || "ADB"}`,
-    bodyClass: "font-bornomala",
-    fonts: printFonts,
-    pageStyle: slipPageStyle,
-    onBeforePrint: preloadVoucherFonts,
+    size: "A5 portrait",
+    margin: "0mm",
+    extraCss: `
+      html, body {
+        width: 100% !important;
+        height: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+      }
+      .advance-slip-a5-sheet {
+        width: 148mm !important;
+        max-width: 148mm !important;
+        min-height: 209mm !important;
+        margin: 0 auto !important;
+        padding: 6mm !important;
+        box-sizing: border-box !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+    `,
   });
 
   const summary = useMemo(() => {

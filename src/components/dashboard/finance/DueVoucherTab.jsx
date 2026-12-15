@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useReactToPrint } from "react-to-print";
 import {
   Search,
   Printer,
@@ -18,11 +17,7 @@ import {
 import { serverRequest } from "@/lib/serverActionClient";
 import { CLASS_ORDER } from "@/lib/studentUtils";
 import DueVoucherHtmlLayout from "@/components/dashboard/finance/DueVoucherHtmlLayout";
-import {
-  buildVoucherPageStyle,
-  getVoucherPrintFonts,
-  preloadVoucherFonts,
-} from "@/components/dashboard/finance/VoucherSharedParts";
+import { useReliablePrint } from "@/components/dashboard/finance/VoucherSharedParts";
 import {
   LATE_FEE_LABEL,
   calculateLateFee,
@@ -83,48 +78,36 @@ export default function DueVoucherTab({
 
   const printRef = useRef(null);
 
-  const printFonts = useMemo(() => getVoucherPrintFonts(), []);
-  const pageStyle = useMemo(
-    () =>
-      buildVoucherPageStyle({
-        size: "A5 portrait",
-        margin: "0mm",
-        extraCss: `
-          html,
-          body {
-            width: 100% !important;
-            height: 100% !important;
-            margin: 0 !important;
-            padding: 0 !important;
-            background: var(--color-surface-card) !important;
-          }
-
-          .due-voucher-a5-sheet {
-            width: 148mm !important;
-            max-width: 148mm !important;
-            height: 209mm !important;
-            min-height: 209mm !important;
-            margin: 0 auto !important;
-            padding: 6mm !important;
-            box-sizing: border-box !important;
-            page-break-inside: avoid !important;
-            break-inside: avoid !important;
-            overflow: hidden !important;
-          }
-        `,
-      }),
-    [],
-  );
-
-  const handlePrintDueVoucher = useReactToPrint({
+  const handlePrintDueVoucher = useReliablePrint({
     contentRef: printRef,
     documentTitle: selectedLedger?.student?.studentId
       ? `Due-Voucher-${selectedLedger.student.studentId}-${issueDate}`
       : `Due-Voucher-${issueDate}`,
-    bodyClass: "font-bornomala",
-    fonts: printFonts,
-    pageStyle,
-    onBeforePrint: preloadVoucherFonts,
+    size: "A5 portrait",
+    margin: "0mm",
+    extraCss: `
+      html,
+      body {
+        width: 100% !important;
+        height: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: var(--color-surface-card) !important;
+      }
+
+      .due-voucher-a5-sheet {
+        width: 148mm !important;
+        max-width: 148mm !important;
+        height: 209mm !important;
+        min-height: 209mm !important;
+        margin: 0 auto !important;
+        padding: 6mm !important;
+        box-sizing: border-box !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+        overflow: hidden !important;
+      }
+    `,
   });
 
   // Load class/search filtered student dues

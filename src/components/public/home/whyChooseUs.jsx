@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import siteConfig from "@/config/siteConfig";
+import { PrincipalSignature } from "@/components/shared/print/PrintSignatures";
 
 const HOME_HIGHLIGHTS = [
   {
@@ -201,17 +202,12 @@ export default function WhyChooseUs() {
                       </p>
                     </div>
 
-                    {principal.signature && (
-                      <div className="bg-white px-2.5 py-1 rounded-lg border border-border-soft/80 shadow-2xs">
-                        <Image
-                          src={principal.signature}
-                          alt={principalDesignation}
-                          width={96}
-                          height={36}
-                          className="h-8 w-auto object-contain"
-                        />
-                      </div>
-                    )}
+                    <PrincipalSignature
+                      variant="web"
+                      size="md"
+                      alt={principalDesignation}
+                      className="shrink-0"
+                    />
                   </div>
                 </div>
               </div>

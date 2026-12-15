@@ -15,14 +15,9 @@ import {
   CheckCircle2,
   Eye,
 } from "lucide-react";
-import { useReactToPrint } from "react-to-print";
 import { serverRequest } from "@/lib/serverActionClient";
 import SalaryDeductionPrintLayout from "@/components/dashboard/finance/SalaryDeductionPrintLayout";
-import {
-  buildVoucherPageStyle,
-  getVoucherPrintFonts,
-  preloadVoucherFonts,
-} from "@/components/dashboard/finance/VoucherSharedParts";
+import { useReliablePrint } from "@/components/dashboard/finance/VoucherSharedParts";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_SERVER_API ||
@@ -74,44 +69,32 @@ export default function SalaryDeductionClientPage({
   const [showPrintPreview, setShowPrintPreview] = useState(false);
 
   const printRef = useRef(null);
-  const printFonts = useMemo(() => getVoucherPrintFonts(), []);
-  const printPageStyle = useMemo(
-    () =>
-      buildVoucherPageStyle({
-        size: "A4 portrait",
-        margin: "0mm",
-        extraCss: `
-          html, body {
-            width: 210mm !important;
-            margin: 0 !important;
-            padding: 0 !important;
-            background: #ffffff !important;
-            color: #000000 !important;
-          }
-          .salary-deduction-a4-sheet {
-            width: 210mm !important;
-            max-width: 210mm !important;
-            margin: 0 auto !important;
-            padding: 10mm 12mm !important;
-            box-sizing: border-box !important;
-          }
-        `,
-      }),
-    [],
-  );
-
   const monthLabel =
     BANGLA_MONTHS.find((m) => m.value === month)?.label || month;
   const typeFilterLabel =
     TYPE_OPTIONS.find((t) => t.value === typeFilter)?.label || "সকল শিক্ষক";
 
-  const handlePrint = useReactToPrint({
+  const handlePrint = useReliablePrint({
     contentRef: printRef,
     documentTitle: `Salary-Deduction-Days-${year}-${month}`,
-    bodyClass: "font-bornomala",
-    fonts: printFonts,
-    pageStyle: printPageStyle,
-    onBeforePrint: preloadVoucherFonts,
+    size: "A4 portrait",
+    margin: "0mm",
+    extraCss: `
+      html, body {
+        width: 210mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      .salary-deduction-a4-sheet {
+        width: 210mm !important;
+        max-width: 210mm !important;
+        margin: 0 auto !important;
+        padding: 10mm 12mm !important;
+        box-sizing: border-box !important;
+      }
+    `,
   });
 
   const fetchReport = useCallback(

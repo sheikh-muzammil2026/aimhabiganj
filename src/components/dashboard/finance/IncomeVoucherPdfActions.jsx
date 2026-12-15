@@ -1,14 +1,12 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React from "react";
 import { Printer, Download, RefreshCw } from "lucide-react";
-import { useReactToPrint } from "react-to-print";
 import { PDFDownloadLink } from "@react-pdf/renderer";
 import IncomeVoucherPdfDocument from "./IncomeVoucherPdfDocument";
 import {
   buildIncomeA4LandscapePageStyle,
-  getVoucherPrintFonts,
-  preloadVoucherFonts,
+  useReliablePrint,
 } from "@/components/dashboard/finance/VoucherSharedParts";
 
 export default function IncomeVoucherPdfActions({ tx, contentRef }) {
@@ -19,16 +17,11 @@ export default function IncomeVoucherPdfActions({ tx, contentRef }) {
   );
 
   const documentTitle = `Income-Voucher-${tx?.receiptNo || tx?._id || "Receipt"}`;
-  const printFonts = useMemo(() => getVoucherPrintFonts(), []);
-  const pageStyle = useMemo(() => buildIncomeA4LandscapePageStyle(), []);
 
-  const handlePrintIncomeVoucher = useReactToPrint({
+  const handlePrintIncomeVoucher = useReliablePrint({
     contentRef,
     documentTitle,
-    bodyClass: "font-bornomala",
-    fonts: printFonts,
-    pageStyle,
-    onBeforePrint: preloadVoucherFonts,
+    pageStyleBuilder: buildIncomeA4LandscapePageStyle,
   });
 
   if (!tx) return null;

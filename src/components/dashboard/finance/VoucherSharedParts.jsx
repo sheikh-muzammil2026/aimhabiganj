@@ -1,8 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { useCallback, useMemo, useRef, useSyncExternalStore } from "react";
 import Image from "next/image";
 import { MdEmail, MdInstallMobile } from "react-icons/md";
+import { useReactToPrint } from "react-to-print";
 import siteConfig from "@/config/siteConfig";
 
 export const VOUCHER_FONT_FAMILY = "var(--font-family-bn)";
@@ -62,10 +63,11 @@ export function amountToBanglaWords(amount) {
   return `${wholeText} টাকা মাত্র`;
 }
 
-export function buildIncomeA4LandscapePageStyle() {
+export function buildIncomeA4LandscapePageStyle(originOverride) {
   return buildVoucherPageStyle({
     size: "A4 landscape",
     margin: "0mm",
+    origin: originOverride,
     extraCss: `
       html,
       body {
@@ -167,8 +169,14 @@ export function buildVoucherPageStyle({
   size = "A5 portrait",
   margin = "10mm",
   extraCss = "",
+  origin: originOverride,
 } = {}) {
-  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const origin =
+    originOverride !== undefined
+      ? originOverride
+      : typeof window !== "undefined"
+        ? window.location.origin
+        : "";
   return `
     @font-face {
       font-family: "Bornomala";
@@ -240,6 +248,73 @@ export function buildVoucherPageStyle({
       ${extraCss}
     }
   `;
+}
+
+const emptySubscribe = () => () => {};
+const getClientOrigin = () =>
+  typeof window !== "undefined" ? window.location.origin : "";
+const getServerOrigin = () => "";
+
+/**
+ * Reliable wrapper around `useReactToPrint` (v3.3.0) that prevents:
+ * 1. `contentWindow` is null errors caused by premature `#printWindow` iframe removal
+ *    on rapid/double clicks or before Chrome's 500ms print timer completes.
+ * 2. SSR-cached empty origin in `@font-face` URLs inside `about:srcdoc` iframes.
+ * 3. `react-to-print` v3.3.0's `fonts` option stalling on `FontFace.loaded` without calling `.load()`.
+ */
+export function useReliablePrint({
+  contentRef,
+  documentTitle = "Document",
+  bodyClass = "font-bornomala",
+  size = "A4 portrait",
+  margin = "0mm",
+  extraCss = "",
+  pageStyleBuilder = null,
+}) {
+  const origin = useSyncExternalStore(
+    emptySubscribe,
+    getClientOrigin,
+    getServerOrigin,
+  );
+  const printingRef = useRef(false);
+  const safetyTimerRef = useRef(null);
+
+  const pageStyle = useMemo(() => {
+    if (typeof pageStyleBuilder === "function") {
+      return pageStyleBuilder(origin);
+    }
+    return buildVoucherPageStyle({ size, margin, extraCss, origin });
+  }, [pageStyleBuilder, size, margin, extraCss, origin]);
+
+  const releaseLock = useCallback(() => {
+    printingRef.current = false;
+    if (safetyTimerRef.current) {
+      clearTimeout(safetyTimerRef.current);
+      safetyTimerRef.current = null;
+    }
+  }, []);
+
+  const rawPrint = useReactToPrint({
+    contentRef,
+    documentTitle,
+    bodyClass,
+    pageStyle,
+    preserveAfterPrint: true,
+    onBeforePrint: preloadVoucherFonts,
+    onAfterPrint: releaseLock,
+    onPrintError: (_location, err) => {
+      releaseLock();
+      console.error("Print error:", err);
+    },
+  });
+
+  return useCallback(() => {
+    if (printingRef.current) return;
+    if (!contentRef?.current) return;
+    printingRef.current = true;
+    safetyTimerRef.current = setTimeout(releaseLock, 4000);
+    rawPrint();
+  }, [contentRef, rawPrint, releaseLock]);
 }
 
 export function resolveVoucherParty(tx, parsePayerName) {
