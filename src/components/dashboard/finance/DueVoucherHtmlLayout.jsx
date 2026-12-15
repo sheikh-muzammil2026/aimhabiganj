@@ -1,10 +1,10 @@
 "use client";
 
 import React from "react";
-import Image from "next/image";
 import siteConfig from "@/config/siteConfig";
 import PrintSocialFooter from "@/components/shared/print/PrintSocialFooter";
 import {
+  usePreloadedLogoDataUrl,
   VoucherHeader,
   VOUCHER_FONT_FAMILY,
 } from "@/components/dashboard/finance/VoucherSharedParts";
@@ -16,6 +16,9 @@ import {
 } from "@/lib/financeLateFee";
 
 export default function DueVoucherHtmlLayout({ voucher }) {
+  const logoSrc = siteConfig.assets?.logo || "/aimlogo1.png";
+  const resolvedLogoSrc = usePreloadedLogoDataUrl(logoSrc);
+
   if (!voucher || !voucher.student) return null;
 
   const {
@@ -26,14 +29,32 @@ export default function DueVoucherHtmlLayout({ voucher }) {
     items = [],
     lateFee = 0,
     subtotal = 0,
+    grossAmount,
+    discountAmount = 0,
+    netAmount,
     grandTotal = 0,
     guardianNote = "",
   } = voucher;
 
-  const logoSrc = siteConfig.assets?.logo || "/aimlogo1.png";
   const parsedLateFee = Number(lateFee) || 0;
   const parsedSubtotal = Number(subtotal) || 0;
-  const parsedGrandTotal = Number(grandTotal) || 0;
+  const parsedGrossTotal =
+    grossAmount !== undefined
+      ? Number(grossAmount) || 0
+      : parsedSubtotal + parsedLateFee;
+  const parsedDiscount = Math.min(
+    parsedGrossTotal,
+    Math.max(0, Number(discountAmount) || 0),
+  );
+  const parsedNetTotal =
+    netAmount !== undefined
+      ? Math.max(0, Number(netAmount) || 0)
+      : Math.max(
+          0,
+          parsedDiscount > 0
+            ? parsedGrossTotal - parsedDiscount
+            : Number(grandTotal) || parsedGrossTotal,
+        );
 
   return (
     <div
@@ -45,14 +66,15 @@ export default function DueVoucherHtmlLayout({ voucher }) {
       <div className="w-full flex-1 border-[4px] border-double border-gold-accent p-3.5 flex flex-col justify-between box-border relative bg-white overflow-hidden">
         {/* Background Watermark */}
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0 opacity-[0.06]">
-          <Image
-            src={logoSrc}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={resolvedLogoSrc}
             alt="Watermark Logo"
             width={220}
             height={220}
-            unoptimized
             loading="eager"
-            className="object-contain"
+            decoding="sync"
+            className="w-[220px] h-[220px] object-contain"
           />
         </div>
 
@@ -212,17 +234,50 @@ export default function DueVoucherHtmlLayout({ voucher }) {
                   </>
                 )}
 
+                {parsedDiscount > 0 && (
+                  <>
+                    <tr className="bg-slate-50/90 font-bold text-slate-700">
+                      <td
+                        colSpan={2}
+                        className="p-1.5 border border-slate-300 text-right"
+                      >
+                        মোট বকেয়া:
+                      </td>
+                      <td className="p-1.5 border border-slate-300 text-right whitespace-nowrap">
+                        ৳{" "}
+                        {formatBanglaNumber(
+                          parsedGrossTotal.toLocaleString("bn-BD"),
+                        )}
+                      </td>
+                    </tr>
+                    <tr className="bg-emerald-50/70 text-emerald-900 font-bold">
+                      <td
+                        colSpan={2}
+                        className="p-1.5 border border-slate-300 text-right"
+                      >
+                        ডিসকাউন্ট / ছাড়:
+                      </td>
+                      <td className="p-1.5 border border-slate-300 text-right whitespace-nowrap">
+                        - ৳{" "}
+                        {formatBanglaNumber(
+                          parsedDiscount.toLocaleString("bn-BD"),
+                        )}
+                      </td>
+                    </tr>
+                  </>
+                )}
+
                 <tr className="bg-surface-tint font-black text-primary">
                   <td
                     colSpan={2}
                     className="p-2 border border-slate-300 text-right text-[11px]"
                   >
-                    সর্বমোট প্রদেয় বকেয়া টাকা:
+                    সর্বমোট বকেয়া (প্রদেয় টাকা):
                   </td>
                   <td className="p-2 border border-slate-300 text-right text-[12px] whitespace-nowrap">
                     ৳{" "}
                     {formatBanglaNumber(
-                      parsedGrandTotal.toLocaleString("bn-BD"),
+                      parsedNetTotal.toLocaleString("bn-BD"),
                     )}
                   </td>
                 </tr>
@@ -233,7 +288,7 @@ export default function DueVoucherHtmlLayout({ voucher }) {
             <div className="mt-2 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-[10px]">
               <span className="font-bold text-slate-500">কথায়: </span>
               <span className="font-black text-slate-800">
-                {amountToBanglaWords(parsedGrandTotal)}
+                {amountToBanglaWords(parsedNetTotal)}
               </span>
             </div>
 

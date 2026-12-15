@@ -323,6 +323,8 @@ export default function FinanceDashboard({
     discount: "",
     lateFee: 0,
     paidMonths: [],
+    dueVoucherId: "",
+    dueVoucherNo: "",
     date: today.toISOString().split("T")[0],
     month: `${currentYear}-${currentMonthNum}`,
     paymentMethod: "Cash",
@@ -623,6 +625,8 @@ export default function FinanceDashboard({
           paidMonths: Array.isArray(incomeForm.paidMonths)
             ? incomeForm.paidMonths
             : [],
+          dueVoucherId: incomeForm.dueVoucherId || "",
+          dueVoucherNo: incomeForm.dueVoucherNo || "",
           date: incomeForm.date,
           month: incomeForm.month,
           paymentMethod: incomeForm.paymentMethod,
@@ -651,6 +655,8 @@ export default function FinanceDashboard({
           discount: "",
           lateFee: 0,
           paidMonths: [],
+          dueVoucherId: "",
+          dueVoucherNo: "",
           date: today.toISOString().split("T")[0],
           month: currentYear + "-" + currentMonthNum,
           paymentMethod: "Cash",
@@ -1040,7 +1046,61 @@ export default function FinanceDashboard({
         {activeTab === "due" && (
           <DueVoucherTab
             formatBanglaNumber={formatBanglaNumber}
-            onCollectInIncome={(stu) => {
+            getAuthHeaders={getAuthHeaders}
+            showToast={(msg, type = "success") =>
+              triggerNotification(type, msg)
+            }
+            onCollectInIncome={(stu, dueVoucher) => {
+              const mappedItems = [];
+              if (dueVoucher && Array.isArray(dueVoucher.items)) {
+                let tuitionSum = 0;
+                let boardingSum = 0;
+                for (const it of dueVoucher.items) {
+                  const amt = Math.max(0, Number(it.amount) || 0);
+                  if (amt <= 0) continue;
+                  if (it.category === "monthly") {
+                    const bFee = Number(it.boardingFee) || 0;
+                    const tFee = Number(it.tuitionFee) || 0;
+                    if (bFee > 0 && tFee > 0) {
+                      const tPart = Math.min(amt, tFee);
+                      const bPart = Math.max(0, amt - tPart);
+                      tuitionSum += tPart;
+                      boardingSum += bPart;
+                    } else {
+                      tuitionSum += amt;
+                    }
+                  } else if (it.category === "session") {
+                    mappedItems.push({
+                      head: "সেশন ভর্তি ফি",
+                      amount: String(amt),
+                    });
+                  } else {
+                    mappedItems.push({
+                      head: it.head || it.label || "অন্যান্য",
+                      amount: String(amt),
+                    });
+                  }
+                }
+                if (boardingSum > 0) {
+                  mappedItems.unshift({
+                    head: "বোর্ডিং ফি (থাকা+খাওয়া)",
+                    amount: String(Math.round((boardingSum + Number.EPSILON) * 100) / 100),
+                  });
+                }
+                if (tuitionSum > 0) {
+                  mappedItems.unshift({
+                    head: "মাসিক টিউশন",
+                    amount: String(Math.round((tuitionSum + Number.EPSILON) * 100) / 100),
+                  });
+                }
+                if ((Number(dueVoucher.lateFee) || 0) > 0) {
+                  mappedItems.push({
+                    head: "বিলম্ব ফি",
+                    amount: String(dueVoucher.lateFee),
+                  });
+                }
+              }
+
               setIncomeForm((prev) => ({
                 ...prev,
                 payerType: "student",
@@ -1048,6 +1108,26 @@ export default function FinanceDashboard({
                 studentId: stu.studentId,
                 studentName: stu.name,
                 className: stu.className,
+                ...(dueVoucher
+                  ? {
+                      accountNumber: "19071310000015",
+                      discount:
+                        (Number(dueVoucher.discountAmount) || 0) > 0
+                          ? String(dueVoucher.discountAmount)
+                          : "",
+                      lateFee: Number(dueVoucher.lateFee) || 0,
+                      paidMonths: Array.isArray(dueVoucher.selectedMonths)
+                        ? dueVoucher.selectedMonths
+                        : [],
+                      dueVoucherId: dueVoucher._id || "",
+                      dueVoucherNo: dueVoucher.voucherNo || "",
+                      description: dueVoucher.voucherNo
+                        ? `বকেয়া ভাউচার: ${dueVoucher.voucherNo}`
+                        : prev.description,
+                      items:
+                        mappedItems.length > 0 ? mappedItems : prev.items,
+                    }
+                  : {}),
               }));
               setActiveTab("income");
             }}
@@ -1147,7 +1227,7 @@ export default function FinanceDashboard({
                   {printData.type === "report"
                     ? "রিপোর্ট প্রিন্ট প্রিভিউ"
                     : printData.type === "income"
-                      ? "আদায় রসিদ প্রিন্ট প্রিভিউ (A4 Landscape সাদা-কালো — উপরের অর্ধেকে অফিস ও স্টুডেন্ট/দাতা কপি)"
+                      ? "আদায় রসিদ প্রিন্ট প্রিভিউ (A4 Landscape ৯০° সাদা-কালো — হেডার ডানে, ফুটার বামে)"
                       : "ব্যয় ভাউচার প্রিন্ট প্রিভিউ"}
                 </span>
               </h3>

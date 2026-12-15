@@ -57,8 +57,10 @@ const BW = {
 };
 
 // Paper-Saving A4 Landscape (841.89pt × 595.28pt = 297mm × 210mm):
-// Top Half (50% = 105mm): Top-Left Office Copy (148.5mm × 105mm) + Top-Right Student/Donor Copy (148.5mm × 105mm)
-// Bottom Half (50% = 105mm): Completely blank white space for 180° sheet reuse
+// Top Half (841.89pt × 297.64pt = 297mm × 105mm):
+//   Each 420.94pt × 297.64pt (148.5mm × 105mm) cell contains a 90° clockwise
+//   rotated 277.8pt × 399.68pt (98mm × 141mm) card => Header on RIGHT, Footer on LEFT
+// Bottom Half (841.89pt × 297.64pt = 297mm × 105mm): Completely blank white space
 const styles = StyleSheet.create({
   page: {
     backgroundColor: BW.white,
@@ -84,9 +86,25 @@ const styles = StyleSheet.create({
   copyCell: {
     width: "50%",
     height: "100%",
-    paddingVertical: 10,
-    paddingHorizontal: 10,
+    paddingVertical: 9.92,
+    paddingHorizontal: 10.63,
     position: "relative",
+    overflow: "hidden",
+  },
+  slotInner: {
+    width: 399.68,
+    height: 277.8,
+    position: "relative",
+    overflow: "hidden",
+  },
+  rotatedCard: {
+    position: "absolute",
+    left: 60.94,
+    top: -60.94,
+    width: 277.8,
+    height: 399.68,
+    transform: "rotate(90deg)",
+    transformOrigin: "center center",
   },
   centerCutGuide: {
     position: "absolute",
@@ -110,25 +128,26 @@ const styles = StyleSheet.create({
     height: "100%",
     borderWidth: 0.5,
     borderColor: BW.black,
-    paddingVertical: 5,
+    paddingVertical: 6,
     paddingHorizontal: 7,
     flexDirection: "column",
     justifyContent: "space-between",
     position: "relative",
   },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+  headerBlock: {
     borderBottomWidth: 1,
     borderBottomColor: BW.black,
-    paddingBottom: 3,
+    paddingBottom: 4,
     marginBottom: 4,
   },
+  headerTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
   logoBox: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
     borderWidth: 0.8,
     borderColor: BW.black,
     alignItems: "center",
@@ -136,57 +155,65 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   logoImage: {
-    width: 22,
-    height: 22,
+    width: 20,
+    height: 20,
     objectFit: "contain",
   },
   headerCenter: {
     flex: 1,
-    paddingHorizontal: 5,
+    paddingLeft: 5,
     alignItems: "center",
   },
   instName: {
-    fontSize: 10,
+    fontSize: 9.2,
     fontWeight: "bold",
     color: BW.black,
     textAlign: "center",
   },
   instAddress: {
-    fontSize: 6.5,
+    fontSize: 6.2,
     color: BW.dark,
     textAlign: "center",
     marginTop: 0.5,
   },
-  headerRight: {
-    alignItems: "flex-end",
+  headerSubRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: 3,
+  },
+  receiptBadge: {
+    backgroundColor: BW.black,
+    borderRadius: 2.5,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+  },
+  receiptTitleText: {
+    fontSize: 6.5,
+    fontWeight: "bold",
+    color: BW.white,
   },
   copyBadge: {
     backgroundColor: BW.tint,
     borderWidth: 0.8,
     borderColor: BW.black,
-    borderRadius: 3,
+    borderRadius: 2.5,
     paddingHorizontal: 5,
     paddingVertical: 1,
   },
   copyBadgeText: {
-    fontSize: 6.8,
+    fontSize: 6.5,
     fontWeight: "bold",
     color: BW.black,
-  },
-  receiptTitleText: {
-    fontSize: 6,
-    fontWeight: "bold",
-    color: BW.dark,
-    marginTop: 1,
   },
   metaBox: {
     borderWidth: 0.7,
     borderColor: BW.black,
-    paddingVertical: 2.5,
+    paddingVertical: 3,
     paddingHorizontal: 5,
     marginBottom: 4,
   },
-  metaRow1: {
+  metaRowDashed: {
     flexDirection: "row",
     justifyContent: "space-between",
     borderBottomWidth: 0.4,
@@ -195,17 +222,17 @@ const styles = StyleSheet.create({
     paddingBottom: 1.5,
     marginBottom: 1.5,
   },
-  metaRow2: {
+  metaRowLast: {
     flexDirection: "row",
     justifyContent: "space-between",
   },
   metaText: {
-    fontSize: 6.8,
+    fontSize: 6.6,
     color: BW.black,
     fontWeight: "bold",
   },
   metaMuted: {
-    fontSize: 6.8,
+    fontSize: 6.6,
     color: BW.dark,
   },
   table: {
@@ -218,11 +245,11 @@ const styles = StyleSheet.create({
     backgroundColor: BW.tint,
     borderBottomWidth: 0.8,
     borderBottomColor: BW.black,
-    paddingVertical: 2,
+    paddingVertical: 2.2,
     paddingHorizontal: 3,
   },
   tableHeaderCell: {
-    fontSize: 7,
+    fontSize: 6.8,
     fontWeight: "bold",
     color: BW.black,
   },
@@ -230,35 +257,35 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     borderBottomWidth: 0.5,
     borderBottomColor: BW.black,
-    paddingVertical: 1.8,
+    paddingVertical: 2,
     paddingHorizontal: 3,
     alignItems: "center",
   },
   tableCell: {
-    fontSize: 7,
+    fontSize: 6.8,
     color: BW.black,
   },
-  colSl: { width: "8%", textAlign: "center" },
-  colHead: { width: "67%", paddingLeft: 3 },
-  colAmount: { width: "25%", textAlign: "right", paddingRight: 2 },
+  colSl: { width: "10%", textAlign: "center" },
+  colHead: { width: "62%", paddingLeft: 3 },
+  colAmount: { width: "28%", textAlign: "right", paddingRight: 2 },
   totalRow: {
     flexDirection: "row",
     backgroundColor: BW.tint,
-    paddingVertical: 2.5,
+    paddingVertical: 2.8,
     paddingHorizontal: 3,
     alignItems: "center",
   },
   totalLabel: {
-    width: "75%",
-    fontSize: 7.5,
+    width: "72%",
+    fontSize: 7.2,
     fontWeight: "bold",
     color: BW.black,
     textAlign: "right",
     paddingRight: 4,
   },
   totalAmount: {
-    width: "25%",
-    fontSize: 7.8,
+    width: "28%",
+    fontSize: 7.5,
     fontWeight: "bold",
     color: BW.black,
     textAlign: "right",
@@ -270,12 +297,12 @@ const styles = StyleSheet.create({
   wordsBox: {
     borderWidth: 0.6,
     borderColor: BW.black,
-    paddingVertical: 2,
+    paddingVertical: 2.5,
     paddingHorizontal: 5,
-    marginBottom: 2,
+    marginBottom: 3,
   },
   wordsText: {
-    fontSize: 6.8,
+    fontSize: 6.5,
     fontWeight: "bold",
     color: BW.black,
   },
@@ -283,19 +310,19 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "flex-end",
-    paddingTop: 14,
-    paddingBottom: 3,
-    paddingHorizontal: 8,
+    paddingTop: 18,
+    paddingBottom: 4,
+    paddingHorizontal: 6,
   },
   signatureBlock: {
-    width: "40%",
+    width: "43%",
     alignItems: "center",
     borderTopWidth: 0.8,
     borderTopColor: BW.black,
     paddingTop: 2,
   },
   signatureTitle: {
-    fontSize: 6.8,
+    fontSize: 6.5,
     fontWeight: "bold",
     color: BW.black,
     textAlign: "center",
@@ -303,9 +330,9 @@ const styles = StyleSheet.create({
   footerLine: {
     borderTopWidth: 0.5,
     borderTopColor: BW.black,
-    paddingTop: 2,
+    paddingTop: 2.5,
     textAlign: "center",
-    fontSize: 5.8,
+    fontSize: 5.5,
     color: BW.dark,
   },
 });
@@ -320,7 +347,7 @@ const PAYMENT_METHOD_BN = {
   "Mobile Banking": "মোবাইল ব্যাংকিং",
 };
 
-// Single 148.5mm × 105mm Monochrome Voucher Copy
+// Single 148.5mm × 105mm Slot with 90° Clockwise Rotated Monochrome Voucher Copy
 function VoucherMonochromePdfCopy({ tx, copyType, baseUrl = "" }) {
   const isStudent =
     tx.payerType === "student" ||
@@ -405,131 +432,143 @@ function VoucherMonochromePdfCopy({ tx, copyType, baseUrl = "" }) {
 
   return (
     <View style={styles.copyCell}>
-      <View style={styles.outerFrame}>
-        <View style={styles.innerFrame}>
-          <View>
-            {/* Header */}
-            <View style={styles.headerRow}>
-              <View style={styles.logoBox}>
-                <Image src={logoUrl} style={styles.logoImage} alt="Logo" />
-              </View>
-              <View style={styles.headerCenter}>
-                <Text style={styles.instName}>{institutionNameBn}</Text>
-                <Text style={styles.instAddress}>{siteConfig.address.bn}</Text>
-              </View>
-              <View style={styles.headerRight}>
-                <View style={styles.copyBadge}>
-                  <Text style={styles.copyBadgeText}>{copyLabel}</Text>
+      <View style={styles.slotInner}>
+        <View style={styles.rotatedCard}>
+          <View style={styles.outerFrame}>
+            <View style={styles.innerFrame}>
+              <View>
+                {/* Header (Sits on RIGHT edge after 90° clockwise rotation) */}
+                <View style={styles.headerBlock}>
+                  <View style={styles.headerTopRow}>
+                    <View style={styles.logoBox}>
+                      <Image src={logoUrl} style={styles.logoImage} alt="Logo" />
+                    </View>
+                    <View style={styles.headerCenter}>
+                      <Text style={styles.instName}>{institutionNameBn}</Text>
+                      <Text style={styles.instAddress}>
+                        {siteConfig.address.bn}
+                      </Text>
+                    </View>
+                  </View>
+                  <View style={styles.headerSubRow}>
+                    <View style={styles.receiptBadge}>
+                      <Text style={styles.receiptTitleText}>আদায় রসিদ</Text>
+                    </View>
+                    <View style={styles.copyBadge}>
+                      <Text style={styles.copyBadgeText}>{copyLabel}</Text>
+                    </View>
+                  </View>
                 </View>
-                <Text style={styles.receiptTitleText}>আদায় রসিদ</Text>
-              </View>
-            </View>
 
-            {/* 2-Row Metadata Grid */}
-            <View style={styles.metaBox}>
-              <View style={styles.metaRow1}>
-                <Text style={styles.metaText}>
-                  রসিদ নং: {tx.receiptNo || "N/A"}
-                </Text>
-                <Text style={styles.metaText}>
-                  তারিখ: {toBanglaNum(tx.date || "")}
-                </Text>
-                <Text style={styles.metaText}>
-                  মাস: {toBanglaNum(tx.month || "—")}
-                </Text>
-              </View>
-              <View style={styles.metaRow2}>
-                <Text style={styles.metaText}>নাম: {displayName}</Text>
-                <Text style={styles.metaMuted}>
-                  {isStudent ? "আইডি ও শ্রেণি: " : "ধরন: "}
-                  {subInfo || "সাধারণ"}
-                </Text>
-                <Text style={styles.metaMuted}>
-                  মাধ্যম: {paymentMethodLabel}
-                </Text>
-              </View>
-            </View>
+                {/* 3-Row × 2-Column Metadata Grid */}
+                <View style={styles.metaBox}>
+                  <View style={styles.metaRowDashed}>
+                    <Text style={styles.metaText}>
+                      রসিদ নং: {tx.receiptNo || "N/A"}
+                    </Text>
+                    <Text style={styles.metaText}>
+                      তারিখ: {toBanglaNum(tx.date || "")}
+                    </Text>
+                  </View>
+                  <View style={styles.metaRowDashed}>
+                    <Text style={styles.metaText}>নাম: {displayName}</Text>
+                    <Text style={styles.metaText}>
+                      মাস: {toBanglaNum(tx.month || "—")}
+                    </Text>
+                  </View>
+                  <View style={styles.metaRowLast}>
+                    <Text style={styles.metaMuted}>
+                      {isStudent ? "আইডি ও শ্রেণি: " : "ধরন: "}
+                      {subInfo || "সাধারণ"}
+                    </Text>
+                    <Text style={styles.metaMuted}>
+                      মাধ্যম: {paymentMethodLabel}
+                    </Text>
+                  </View>
+                </View>
 
-            {/* Compact Fee Table */}
-            <View style={styles.table}>
-              <View style={styles.tableHeader}>
-                <Text style={[styles.tableHeaderCell, styles.colSl]}>ক্র.</Text>
-                <Text style={[styles.tableHeaderCell, styles.colHead]}>
-                  আয়ের খাত ও বিবরণ
-                </Text>
-                <Text style={[styles.tableHeaderCell, styles.colAmount]}>
-                  টাকা
-                </Text>
+                {/* Compact Fee Table */}
+                <View style={styles.table}>
+                  <View style={styles.tableHeader}>
+                    <Text style={[styles.tableHeaderCell, styles.colSl]}>ক্র.</Text>
+                    <Text style={[styles.tableHeaderCell, styles.colHead]}>
+                      আয়ের খাত ও বিবরণ
+                    </Text>
+                    <Text style={[styles.tableHeaderCell, styles.colAmount]}>
+                      টাকা
+                    </Text>
+                  </View>
+
+                  {displayItems.slice(0, 8).map((item, index) => (
+                    <View key={index} style={styles.tableRow}>
+                      <Text style={[styles.tableCell, styles.colSl]}>
+                        {toBanglaNum(index + 1)}
+                      </Text>
+                      <Text style={[styles.tableCell, styles.colHead]}>
+                        {item.head}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.tableCell,
+                          styles.colAmount,
+                          { fontWeight: "bold" },
+                        ]}
+                      >
+                        ৳ {formatAmountBangla(item.amount)}
+                      </Text>
+                    </View>
+                  ))}
+
+                  {discount > 0 && (
+                    <View style={styles.tableRow}>
+                      <Text style={[styles.tableCell, styles.colSl]}>-</Text>
+                      <Text style={[styles.tableCell, styles.colHead]}>
+                        ছাড় / ডিসকাউন্ট
+                      </Text>
+                      <Text
+                        style={[
+                          styles.tableCell,
+                          styles.colAmount,
+                          { fontWeight: "bold" },
+                        ]}
+                      >
+                        - ৳ {formatAmountBangla(discount)}
+                      </Text>
+                    </View>
+                  )}
+
+                  <View style={styles.totalRow}>
+                    <Text style={styles.totalLabel}>সর্বমোট আদায়কৃত টাকা:</Text>
+                    <Text style={styles.totalAmount}>
+                      ৳ {formatAmountBangla(grandTotal)}
+                    </Text>
+                  </View>
+                </View>
               </View>
 
-              {displayItems.slice(0, 6).map((item, index) => (
-                <View key={index} style={styles.tableRow}>
-                  <Text style={[styles.tableCell, styles.colSl]}>
-                    {toBanglaNum(index + 1)}
-                  </Text>
-                  <Text style={[styles.tableCell, styles.colHead]}>
-                    {item.head}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.tableCell,
-                      styles.colAmount,
-                      { fontWeight: "bold" },
-                    ]}
-                  >
-                    ৳ {formatAmountBangla(item.amount)}
+              {/* Bottom (LEFT edge after 90° clockwise rotation) */}
+              <View style={styles.bottomBlock}>
+                <View style={styles.wordsBox}>
+                  <Text style={styles.wordsText}>
+                    কথায়: {amountToBanglaWords(grandTotal)}।
+                    {tx.description
+                      ? ` (${sanitizeFeeHeadLabel(tx.description)})`
+                      : ""}
                   </Text>
                 </View>
-              ))}
 
-              {discount > 0 && (
-                <View style={styles.tableRow}>
-                  <Text style={[styles.tableCell, styles.colSl]}>-</Text>
-                  <Text style={[styles.tableCell, styles.colHead]}>
-                    ছাড় / ডিসকাউন্ট
-                  </Text>
-                  <Text
-                    style={[
-                      styles.tableCell,
-                      styles.colAmount,
-                      { fontWeight: "bold" },
-                    ]}
-                  >
-                    - ৳ {formatAmountBangla(discount)}
-                  </Text>
+                <View style={styles.signatureRow}>
+                  <View style={styles.signatureBlock}>
+                    <Text style={styles.signatureTitle}>আদায়কারীর স্বাক্ষর</Text>
+                  </View>
+                  <View style={styles.signatureBlock}>
+                    <Text style={styles.signatureTitle}>অফিস সিল / অনুমোদন</Text>
+                  </View>
                 </View>
-              )}
 
-              <View style={styles.totalRow}>
-                <Text style={styles.totalLabel}>সর্বমোট আদায়কৃত টাকা:</Text>
-                <Text style={styles.totalAmount}>
-                  ৳ {formatAmountBangla(grandTotal)}
-                </Text>
+                <Text style={styles.footerLine}>{footerText}</Text>
               </View>
             </View>
-          </View>
-
-          {/* Bottom Words, Signatures, 1-Line Footer */}
-          <View style={styles.bottomBlock}>
-            <View style={styles.wordsBox}>
-              <Text style={styles.wordsText}>
-                কথায়: {amountToBanglaWords(grandTotal)}।
-                {tx.description
-                  ? ` (${sanitizeFeeHeadLabel(tx.description)})`
-                  : ""}
-              </Text>
-            </View>
-
-            <View style={styles.signatureRow}>
-              <View style={styles.signatureBlock}>
-                <Text style={styles.signatureTitle}>আদায়কারীর স্বাক্ষর</Text>
-              </View>
-              <View style={styles.signatureBlock}>
-                <Text style={styles.signatureTitle}>অফিস সিল / অনুমোদন</Text>
-              </View>
-            </View>
-
-            <Text style={styles.footerLine}>{footerText}</Text>
           </View>
         </View>
       </View>
@@ -537,7 +576,7 @@ function VoucherMonochromePdfCopy({ tx, copyType, baseUrl = "" }) {
   );
 }
 
-// Paper-Saving A4 Landscape Monochrome PDF Document:
+// Paper-Saving A4 Landscape Monochrome PDF Document (90° Rotated Copies):
 // Top Half (297mm × 105mm) = Office Copy (LEFT) + Student/Donor Copy (RIGHT)
 // Bottom Half (297mm × 105mm) = Completely blank white space
 export default function IncomeVoucherPdfDocument({ tx, baseUrl = "" }) {
@@ -547,7 +586,7 @@ export default function IncomeVoucherPdfDocument({ tx, baseUrl = "" }) {
     <Document
       title={`AIM-Income-Voucher-${tx.receiptNo || "Receipt"}`}
       author={siteConfig.name.en}
-      subject="Official Monochrome Income Receipt (A4 Landscape Top-Half)"
+      subject="Official Monochrome Income Receipt (A4 Landscape 90° Rotated Top-Half)"
     >
       <Page size="A4" orientation="landscape" style={styles.page}>
         {/* Top Half (297mm × 105mm) */}

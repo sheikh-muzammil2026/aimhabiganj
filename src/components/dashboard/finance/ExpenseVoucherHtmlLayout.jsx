@@ -1,10 +1,10 @@
 "use client";
 
 import React from "react";
-import Image from "next/image";
 import PrintSocialFooter from "@/components/shared/print/PrintSocialFooter";
 import {
   resolveVoucherParty,
+  usePreloadedLogoDataUrl,
   VOUCHER_FONT_FAMILY,
 } from "@/components/dashboard/finance/VoucherSharedParts";
 import siteConfig from "@/config/siteConfig";
@@ -69,6 +69,13 @@ export default function ExpenseVoucherHtmlLayout({
   formatBanglaNumber,
   parsePayerName,
 }) {
+  const logoSrc =
+    siteConfig.assets?.logo || siteConfig.branding?.iconLogo || "/aimlogo1.png";
+  const bannerSrc =
+    siteConfig.assets?.banner || siteConfig.branding?.banner || "/banner.png";
+  const resolvedLogoSrc = usePreloadedLogoDataUrl(logoSrc);
+  const resolvedBannerSrc = usePreloadedLogoDataUrl(bannerSrc);
+
   if (!tx) return null;
 
   const { isIncome, isStudent, parsed } = resolveVoucherParty(
@@ -100,10 +107,6 @@ export default function ExpenseVoucherHtmlLayout({
       ? totalAmount - advanceAmount
       : 0;
   const fundLabel = tx.fundNameBn || tx.fundName || "";
-  const logoSrc =
-    siteConfig.assets?.logo || siteConfig.branding?.iconLogo ;
-  const bannerSrc =
-    siteConfig.assets?.banner || siteConfig.branding?.banner || "/banner.png";
   const institutionNameEn =
     siteConfig.name?.en ||
     siteConfig.institution?.nameEn ||
@@ -127,14 +130,15 @@ export default function ExpenseVoucherHtmlLayout({
           className="absolute inset-0 flex items-center justify-center pointer-events-none z-0 opacity-[0.05]"
           style={{ filter: "grayscale(100%)" }}
         >
-          <Image
-            src={logoSrc}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={resolvedLogoSrc}
             alt="Watermark Logo"
             width={260}
             height={260}
-            unoptimized
             loading="eager"
-            className="object-contain"
+            decoding="sync"
+            className="w-[260px] h-[260px] object-contain"
           />
         </div>
 
@@ -145,13 +149,14 @@ export default function ExpenseVoucherHtmlLayout({
             {/* 1. Institutional Header (Grayscale Monochrome) */}
             <div className="flex justify-between items-center relative gap-2 flex-shrink-0 w-full overflow-hidden">
               <div className="w-20 h-20 rounded-full overflow-hidden flex-shrink-0 relative flex items-center justify-center">
-                <Image
-                  src={logoSrc}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={resolvedLogoSrc}
                   alt={institutionNameEn}
                   width={120}
                   height={120}
-                  unoptimized
                   loading="eager"
+                  decoding="sync"
                   className="w-full h-full object-contain"
                   style={{ filter: "grayscale(100%)" }}
                 />
@@ -159,13 +164,14 @@ export default function ExpenseVoucherHtmlLayout({
 
               <div className="flex-1 text-center min-w-0">
                 <div className="w-full text-center">
-                  <Image
-                    src={bannerSrc}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={resolvedBannerSrc}
                     alt={bannerAlt}
                     width={1200}
                     height={240}
-                    unoptimized
                     loading="eager"
+                    decoding="sync"
                     className="w-full h-auto max-h-20 object-contain mx-auto"
                     style={{ filter: "grayscale(100%)" }}
                   />

@@ -90,7 +90,7 @@ export default function IncomeEntry({
     };
   }, [initialCategories]);
 
-  // Merge static heads with DB categories (never allow banned terminology)
+  // Merge static heads with DB categories and any active custom voucher heads
   const mergedIncomeHeads = useMemo(() => {
     const dbNames = dbCategories
       .map((c) => sanitizeFeeHeadLabel(c.name))
@@ -98,12 +98,15 @@ export default function IncomeEntry({
     const staticNames = INCOME_HEADS.map((h) => sanitizeFeeHeadLabel(h)).filter(
       (h) => h && !dbNames.includes(h),
     );
-    const merged = Array.from(new Set([...dbNames, ...staticNames]));
+    const formItemNames = (Array.isArray(incomeForm.items) ? incomeForm.items : [])
+      .map((it) => sanitizeFeeHeadLabel(it.head))
+      .filter(Boolean);
+    const merged = Array.from(new Set([...dbNames, ...staticNames, ...formItemNames]));
     if (!merged.includes(LATE_FEE_LABEL)) {
       merged.push(LATE_FEE_LABEL);
     }
     return merged;
-  }, [dbCategories, INCOME_HEADS]);
+  }, [dbCategories, INCOME_HEADS, incomeForm.items]);
 
   // Close combobox on outside click
   useEffect(() => {
@@ -272,6 +275,8 @@ export default function IncomeEntry({
       className: "",
       lateFee: 0,
       paidMonths: [],
+      dueVoucherId: "",
+      dueVoucherNo: "",
     }));
   };
 
@@ -299,11 +304,89 @@ export default function IncomeEntry({
     [setIncomeForm, mergedIncomeHeads, INCOME_HEADS],
   );
 
-  // One-click populate dues (Monthly Tuition + Boarding + Session Fee + Auto বিলম্ব ফি)
+  // One-click populate dues (Honors saved activeDueVoucher edited amounts & discount if present)
   const handleApplyDuesToVoucher = () => {
     if (!studentLedger) return;
-    const { summary, rates, unpaidMonths } = studentLedger;
+    const { summary, rates, unpaidMonths, activeDueVoucher } = studentLedger;
     const nextItems = [];
+
+    if (activeDueVoucher && Array.isArray(activeDueVoucher.items) && activeDueVoucher.items.length > 0) {
+      let tuitionDue = 0;
+      let boardingDue = 0;
+      const monthMap = new Map((unpaidMonths || []).map((m) => [m.month, m]));
+
+      for (const it of activeDueVoucher.items) {
+        const amt = Math.max(0, Number(it.amount) || 0);
+        if (amt <= 0) continue;
+        if (it.category === "monthly") {
+          const mRow = monthMap.get(it.month);
+          const tFee = Number(mRow?.tuitionFee ?? rates.monthlyTuition) || 0;
+          const bFee = Number(mRow?.boardingFee ?? rates.monthlyBoarding) || 0;
+          if (bFee > 0 && tFee > 0) {
+            const tPart = Math.min(amt, tFee);
+            tuitionDue += tPart;
+            boardingDue += Math.max(0, amt - tPart);
+          } else {
+            tuitionDue += amt;
+          }
+        } else if (it.category === "session") {
+          nextItems.push({ head: "সেশন ভর্তি ফি", amount: String(amt) });
+        } else {
+          nextItems.push({
+            head: sanitizeFeeHeadLabel(it.head || it.label || "অন্যান্য"),
+            amount: String(amt),
+          });
+        }
+      }
+      if (boardingDue > 0) {
+        nextItems.unshift({
+          head: "বোর্ডিং ফি (থাকা+খাওয়া)",
+          amount: String(Math.round((boardingDue + Number.EPSILON) * 100) / 100),
+        });
+      }
+      if (tuitionDue > 0) {
+        nextItems.unshift({
+          head: "মাসিক টিউশন",
+          amount: String(Math.round((tuitionDue + Number.EPSILON) * 100) / 100),
+        });
+      }
+
+      const activeLateFee = Math.max(
+        0,
+        parseFloat(
+          lateFeeManualOverride ? lateFeeValue : (activeDueVoucher.lateFee ?? lateFeeValue),
+        ) || 0,
+      );
+      if (activeLateFee > 0) {
+        nextItems.push({ head: LATE_FEE_LABEL, amount: String(activeLateFee) });
+      }
+
+      const coveredMonths =
+        Array.isArray(activeDueVoucher.selectedMonths) &&
+        activeDueVoucher.selectedMonths.length > 0
+          ? activeDueVoucher.selectedMonths
+          : unpaidMonths.map((m) => m.month);
+
+      setIncomeForm((prev) => ({
+        ...prev,
+        accountNumber: "19071310000015",
+        lateFee: activeLateFee,
+        discount:
+          (Number(activeDueVoucher.discountAmount) || 0) > 0
+            ? String(activeDueVoucher.discountAmount)
+            : "",
+        paidMonths: coveredMonths,
+        dueVoucherId: activeDueVoucher._id || "",
+        dueVoucherNo: activeDueVoucher.voucherNo || "",
+        items:
+          nextItems.length > 0
+            ? nextItems
+            : [{ head: "মাসিক টিউশন", amount: String(rates.monthlyTuition || "") }],
+        description:
+          prev.description || `বকেয়া ভাউচার: ${activeDueVoucher.voucherNo || ""}`.trim(),
+      }));
+      return;
+    }
 
     if (unpaidMonths.length > 0) {
       const tuitionDue = unpaidMonths.reduce(
@@ -353,6 +436,8 @@ export default function IncomeEntry({
       accountNumber: "19071310000015",
       lateFee: activeLateFee,
       paidMonths: coveredMonths,
+      dueVoucherId: "",
+      dueVoucherNo: "",
       items: nextItems,
       description: prev.description || monthsNote,
     }));
@@ -468,8 +553,14 @@ export default function IncomeEntry({
     ? calculateLateFee(studentLedger.summary?.dueMonthsCount || 0, incomeForm.date)
     : 0;
   const displayedLateFee = Math.max(0, parseFloat(lateFeeValue) || 0);
+  const activeDueVoucherDiscount = Number(studentLedger?.summary?.discountAmount) || 0;
   const netPayableWithOverride = studentLedger
-    ? (studentLedger.summary?.currentDue || 0) + displayedLateFee
+    ? Math.max(
+        0,
+        (studentLedger.summary?.currentDue || 0) +
+          displayedLateFee -
+          activeDueVoucherDiscount,
+      )
     : 0;
 
   return (
@@ -940,6 +1031,9 @@ export default function IncomeEntry({
                     </p>
                     <p className="text-[10px] text-amber-200 font-semibold mt-0.5">
                       {LATE_FEE_LABEL}: ৳ {formatBanglaNumber(displayedLateFee)}
+                      {activeDueVoucherDiscount > 0
+                        ? ` • ছাড়: -৳ ${formatBanglaNumber(activeDueVoucherDiscount)}`
+                        : ""}
                     </p>
                   </div>
                 </div>

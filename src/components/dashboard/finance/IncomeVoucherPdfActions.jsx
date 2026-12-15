@@ -7,6 +7,7 @@ import IncomeVoucherPdfDocument from "./IncomeVoucherPdfDocument";
 import {
   buildIncomeA4LandscapePageStyle,
   useReliablePrint,
+  waitForPrintImages,
 } from "@/components/dashboard/finance/VoucherSharedParts";
 
 export default function IncomeVoucherPdfActions({ tx, contentRef }) {
@@ -18,10 +19,16 @@ export default function IncomeVoucherPdfActions({ tx, contentRef }) {
 
   const documentTitle = `Income-Voucher-${tx?.receiptNo || tx?._id || "Receipt"}`;
 
+  const handleBeforePrint = React.useCallback(
+    () => waitForPrintImages(contentRef?.current, 800),
+    [contentRef],
+  );
+
   const handlePrintIncomeVoucher = useReliablePrint({
     contentRef,
     documentTitle,
     pageStyleBuilder: buildIncomeA4LandscapePageStyle,
+    onBeforePrint: handleBeforePrint,
   });
 
   if (!tx) return null;
@@ -42,9 +49,9 @@ export default function IncomeVoucherPdfActions({ tx, contentRef }) {
           }
         }}
         className="px-4 py-2 bg-slate-900 hover:bg-black text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer"
-        title="A4 Landscape (উপরের অর্ধেক: ২× ১৪৮.৫mm × ১০৫mm সাদা-কালো) প্রিন্ট করুন — নিচের অর্ধেক খালি থাকবে"
+        title="A4 Landscape (উপরের অর্ধেক: ২× ১৪৮.৫mm × ১০৫mm সাদা-কালো, ৯০° ঘোরানো — হেডার ডানে ও ফুটার বামে) প্রিন্ট করুন"
       >
-        <Printer className="w-4 h-4" /> প্রিন্ট রসিদ (A4 Landscape B&amp;W)
+        <Printer className="w-4 h-4" /> প্রিন্ট রসিদ (A4 Landscape 90° B&amp;W)
       </button>
 
       {/* Secondary Direct PDF Download using @react-pdf/renderer (A4 Landscape Top-Half Monochrome fallback) */}

@@ -1,12 +1,12 @@
 "use client";
 
 import React from "react";
-import Image from "next/image";
 import siteConfig from "@/config/siteConfig";
 import PrintSocialFooter from "@/components/shared/print/PrintSocialFooter";
 import {
   amountToBanglaWords,
   resolveVoucherParty,
+  usePreloadedLogoDataUrl,
   VOUCHER_FONT_FAMILY,
 } from "@/components/dashboard/finance/VoucherSharedParts";
 import { sanitizeFeeHeadLabel } from "@/lib/financeLateFee";
@@ -21,7 +21,11 @@ const PAYMENT_METHOD_BN = {
   "Mobile Banking": "মোবাইল ব্যাংকিং",
 };
 
-// Pure Black & White (Monochrome) 148.5mm × 105mm Compact Voucher Copy
+// Pure Black & White (Monochrome) 148.5mm × 105mm Slot containing a 90° Clockwise
+// Rotated Portrait Voucher Card (98mm × 141mm pre-rotation => 141mm × 98mm flat):
+//   - Header (Logo, Institution Name, Copy Badge) sits on the RIGHT edge
+//   - Body (Metadata & Fee Table) flows vertically across the middle
+//   - Footer (Amount in Words, Signatures, Contact Info) sits on the LEFT edge
 function VoucherMonochromeCopy({
   tx,
   copyType, // "office" | "client"
@@ -57,7 +61,9 @@ function VoucherMonochromeCopy({
   const grandTotal = Number(tx.totalIncome) || 0;
   const originalTotal = grandTotal + discount;
 
-  const logoSrc = siteConfig.assets?.logo || siteConfig.branding?.iconLogo;
+  const logoSrc =
+    siteConfig.assets?.logo || siteConfig.branding?.iconLogo || "/aimlogo1.png";
+  const resolvedLogoSrc = usePreloadedLogoDataUrl(logoSrc);
   const institutionNameBn =
     siteConfig.name?.headerBn ||
     siteConfig.name?.bn ||
@@ -87,376 +93,447 @@ function VoucherMonochromeCopy({
         paddingLeft: isLeftCopy ? "3.5mm" : "4mm",
         paddingRight: isLeftCopy ? "4mm" : "3.5mm",
         fontFamily: VOUCHER_FONT_FAMILY,
-        lineHeight: 1.22,
+        lineHeight: 1.24,
         color: "#000000",
         backgroundColor: "#ffffff",
       }}
     >
-      {/* Crisp Double Black Border Frame */}
+      {/* Exact 141mm × 98mm Padded Inner Anchor Box */}
       <div
-        className="relative w-full h-full flex flex-col overflow-hidden bg-white"
+        className="income-voucher-slot-inner relative overflow-hidden bg-white"
         style={{
-          border: "1.5px solid #000000",
-          padding: "1.5px",
+          width: "141mm",
+          height: "98mm",
           boxSizing: "border-box",
         }}
       >
+        {/* 90° Clockwise Rotated Portrait Voucher Card (98mm × 141mm => 141mm × 98mm on sheet) */}
         <div
-          className="relative flex-1 flex flex-col justify-between overflow-hidden bg-white"
+          className="income-voucher-rotated-card bg-white text-black box-border overflow-hidden"
           style={{
-            border: "0.5px solid #000000",
-            padding: "2mm 2.8mm",
-            boxSizing: "border-box",
+            position: "absolute",
+            top: "50%",
+            left: "50%",
+            width: "98mm",
+            height: "141mm",
+            transform: "translate(-50%, -50%) rotate(90deg)",
+            transformOrigin: "center center",
+            fontFamily: VOUCHER_FONT_FAMILY,
+            color: "#000000",
+            backgroundColor: "#ffffff",
           }}
         >
-          {/* High-Contrast Grayscale Watermark */}
+          {/* Crisp Double Black Border Frame */}
           <div
-            aria-hidden="true"
-            className="pointer-events-none select-none absolute inset-0 flex items-center justify-center z-0"
+            className="relative w-full h-full flex flex-col overflow-hidden bg-white"
+            style={{
+              border: "1.5px solid #000000",
+              padding: "1.5px",
+              boxSizing: "border-box",
+            }}
           >
             <div
-              className="relative"
+              className="relative flex-1 flex flex-col justify-between overflow-hidden bg-white"
               style={{
-                width: "92px",
-                height: "92px",
-                opacity: 0.05,
-                filter: "grayscale(100%)",
+                border: "0.5px solid #000000",
+                padding: "2.2mm 2.5mm",
+                boxSizing: "border-box",
               }}
             >
-              <Image
-                src={logoSrc}
-                alt=""
-                fill
-                sizes="92px"
-                unoptimized
-                className="object-contain"
-              />
-            </div>
-          </div>
-
-          {/* TOP + MIDDLE CONTENT */}
-          <div className="relative z-10 flex flex-col min-w-0">
-            {/* Compact Header (~15mm) */}
-            <header
-              className="flex items-center justify-between gap-2 pb-1 mb-1"
-              style={{ borderBottom: "1px solid #000000" }}
-            >
-              {/* Left Grayscale Logo */}
+              {/* High-Contrast Grayscale Watermark */}
               <div
-                className="shrink-0 flex items-center justify-center rounded-full overflow-hidden bg-white"
-                style={{
-                  width: "26px",
-                  height: "26px",
-                  border: "1px solid #000000",
-                }}
+                aria-hidden="true"
+                className="pointer-events-none select-none absolute inset-0 flex items-center justify-center z-0"
               >
-                <Image
-                  src={logoSrc}
-                  alt={`${siteConfig.name.short} Logo`}
-                  width={24}
-                  height={24}
-                  unoptimized
-                  className="object-contain"
-                  style={{ filter: "grayscale(100%)" }}
-                />
-              </div>
-
-              {/* Centered Institution Name & Address */}
-              <div className="flex-1 min-w-0 text-center">
-                <h1
-                  className="font-bold truncate leading-tight"
-                  style={{ fontSize: "12.5px", color: "#000000" }}
-                >
-                  {institutionNameBn}
-                </h1>
-                <p
-                  className="truncate leading-tight"
-                  style={{ fontSize: "8px", color: "#333333" }}
-                >
-                  {addressBn}
-                </p>
-              </div>
-
-              {/* Right Monochrome Copy Badge */}
-              <div className="shrink-0 flex flex-col items-end gap-0.5">
-                <span
-                  className="font-bold whitespace-nowrap rounded"
+                <div
+                  className="relative flex items-center justify-center"
                   style={{
-                    fontSize: "8.5px",
-                    color: "#000000",
-                    backgroundColor: "#f3f4f6",
-                    border: "1px solid #000000",
-                    padding: "1px 6px",
+                    width: "88px",
+                    height: "88px",
+                    opacity: 0.05,
+                    filter: "grayscale(100%)",
                   }}
                 >
-                  {copyBadgeText}
-                </span>
-                <span
-                  className="font-bold"
-                  style={{ fontSize: "7.5px", color: "#333333" }}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={resolvedLogoSrc}
+                    alt=""
+                    width={88}
+                    height={88}
+                    loading="eager"
+                    decoding="sync"
+                    className="w-full h-full object-contain"
+                  />
+                </div>
+              </div>
+
+              {/* TOP (RIGHT EDGE ON FLAT SHEET) + MIDDLE CONTENT */}
+              <div className="relative z-10 flex flex-col min-w-0">
+                {/* Compact Portrait Header (Sits on RIGHT edge after 90° clockwise rotation) */}
+                <header
+                  className="pb-1.5 mb-1.5"
+                  style={{ borderBottom: "1px solid #000000" }}
                 >
-                  আদায় রসিদ
-                </span>
-              </div>
-            </header>
+                  <div className="flex items-center gap-2">
+                    {/* Left Grayscale Logo */}
+                    <div
+                      className="shrink-0 flex items-center justify-center rounded-full overflow-hidden bg-white"
+                      style={{
+                        width: "26px",
+                        height: "26px",
+                        border: "1px solid #000000",
+                      }}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={resolvedLogoSrc}
+                        alt={`${siteConfig.name.short} Logo`}
+                        width={24}
+                        height={24}
+                        loading="eager"
+                        decoding="sync"
+                        className="w-6 h-6 object-contain"
+                        style={{ filter: "grayscale(100%)" }}
+                      />
+                    </div>
 
-            {/* Compact 2-Row Metadata Grid (~13mm) */}
-            <section
-              className="mb-1"
-              style={{
-                border: "0.75px solid #000000",
-                backgroundColor: "#ffffff",
-                padding: "2.5px 6px",
-                fontSize: "8.5px",
-              }}
-            >
-              {/* Row 1: রসিদ নং | তারিখ | মাস */}
-              <div
-                className="grid grid-cols-3 gap-1 pb-0.5 mb-0.5"
-                style={{ borderBottom: "0.5px dashed #555555" }}
-              >
-                <div className="truncate">
-                  <span style={{ color: "#333333" }}>রসিদ নং: </span>
-                  <span className="font-mono font-bold text-black">
-                    {tx.receiptNo || "N/A"}
-                  </span>
-                </div>
-                <div className="text-center truncate">
-                  <span style={{ color: "#333333" }}>তারিখ: </span>
-                  <span className="font-bold text-black">
-                    {formatBanglaNumber(tx.date || "")}
-                  </span>
-                </div>
-                <div className="text-right truncate">
-                  <span style={{ color: "#333333" }}>মাস: </span>
-                  <span className="font-bold text-black">
-                    {formatBanglaNumber(tx.month || "—")}
-                  </span>
-                </div>
-              </div>
+                    {/* Centered Institution Name & Address */}
+                    <div className="flex-1 min-w-0 text-center">
+                      <h1
+                        className="font-bold leading-tight truncate"
+                        style={{ fontSize: "11.5px", color: "#000000" }}
+                      >
+                        {institutionNameBn}
+                      </h1>
+                      <p
+                        className="leading-tight truncate"
+                        style={{ fontSize: "7.5px", color: "#333333" }}
+                      >
+                        {addressBn}
+                      </p>
+                    </div>
+                  </div>
 
-              {/* Row 2: নাম | আইডি ও শ্রেণি (or ধরন) | মাধ্যম */}
-              <div className="grid grid-cols-12 gap-1 items-baseline">
-                <div className="col-span-5 truncate">
-                  <span style={{ color: "#333333" }}>নাম: </span>
-                  <span className="font-bold text-black">{displayName}</span>
-                </div>
-                <div className="col-span-5 truncate">
-                  <span style={{ color: "#333333" }}>
-                    {isStudent ? "আইডি ও শ্রেণি: " : "ধরন: "}
-                  </span>
-                  <span className="font-bold text-black">{subInfo}</span>
-                </div>
-                <div className="col-span-2 text-right truncate">
-                  <span style={{ color: "#333333" }}>মাধ্যম: </span>
-                  <span className="font-bold text-black">
-                    {paymentMethodLabel}
-                  </span>
-                </div>
-              </div>
-            </section>
+                  {/* Receipt Title & Monochrome Copy Badge Strip */}
+                  <div className="flex items-center justify-between gap-2 mt-1">
+                    <span
+                      className="font-bold rounded whitespace-nowrap"
+                      style={{
+                        fontSize: "8px",
+                        color: "#ffffff",
+                        backgroundColor: "#000000",
+                        padding: "1px 7px",
+                      }}
+                    >
+                      আদায় রসিদ
+                    </span>
+                    <span
+                      className="font-bold whitespace-nowrap rounded"
+                      style={{
+                        fontSize: "8px",
+                        color: "#000000",
+                        backgroundColor: "#f3f4f6",
+                        border: "1px solid #000000",
+                        padding: "1px 6px",
+                      }}
+                    >
+                      {copyBadgeText}
+                    </span>
+                  </div>
+                </header>
 
-            {/* Compact Fee Items Table (~36mm) */}
-            <section className="w-full min-w-0">
-              <table
-                className="w-full table-fixed border-collapse bg-white"
-                style={{
-                  fontSize: "9px",
-                  border: "1px solid #000000",
-                  color: "#000000",
-                }}
-              >
-                <thead>
-                  <tr
-                    className="font-bold"
+                {/* Clean 2-Column × 3-Row Metadata Grid (Fits 92mm width without crowding) */}
+                <section
+                  className="mb-1.5"
+                  style={{
+                    border: "0.75px solid #000000",
+                    backgroundColor: "#ffffff",
+                    padding: "3px 5px",
+                    fontSize: "8.2px",
+                  }}
+                >
+                  {/* Row 1: রসিদ নং | তারিখ */}
+                  <div
+                    className="grid grid-cols-2 gap-1 pb-0.5 mb-0.5"
+                    style={{ borderBottom: "0.5px dashed #555555" }}
+                  >
+                    <div className="truncate">
+                      <span style={{ color: "#333333" }}>রসিদ নং: </span>
+                      <span className="font-mono font-bold text-black">
+                        {tx.receiptNo || "N/A"}
+                      </span>
+                    </div>
+                    <div className="text-right truncate">
+                      <span style={{ color: "#333333" }}>তারিখ: </span>
+                      <span className="font-bold text-black">
+                        {formatBanglaNumber(tx.date || "")}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Row 2: নাম | মাস */}
+                  <div
+                    className="grid grid-cols-12 gap-1 pb-0.5 mb-0.5"
+                    style={{ borderBottom: "0.5px dashed #555555" }}
+                  >
+                    <div className="col-span-8 truncate">
+                      <span style={{ color: "#333333" }}>নাম: </span>
+                      <span className="font-bold text-black">{displayName}</span>
+                    </div>
+                    <div className="col-span-4 text-right truncate">
+                      <span style={{ color: "#333333" }}>মাস: </span>
+                      <span className="font-bold text-black">
+                        {formatBanglaNumber(tx.month || "—")}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Row 3: আইডি ও শ্রেণি (or ধরন) | মাধ্যম */}
+                  <div className="grid grid-cols-12 gap-1 items-baseline">
+                    <div className="col-span-8 truncate">
+                      <span style={{ color: "#333333" }}>
+                        {isStudent ? "আইডি ও শ্রেণি: " : "ধরন: "}
+                      </span>
+                      <span className="font-bold text-black">{subInfo}</span>
+                    </div>
+                    <div className="col-span-4 text-right truncate">
+                      <span style={{ color: "#333333" }}>মাধ্যম: </span>
+                      <span className="font-bold text-black">
+                        {paymentMethodLabel}
+                      </span>
+                    </div>
+                  </div>
+                </section>
+
+                {/* Fee Items Table */}
+                <section className="w-full min-w-0">
+                  <table
+                    className="w-full table-fixed border-collapse bg-white"
                     style={{
-                      backgroundColor: "#f3f4f6",
+                      fontSize: "8.6px",
+                      border: "1px solid #000000",
                       color: "#000000",
                     }}
                   >
-                    <th
-                      className="text-center font-bold"
-                      style={{
-                        width: "8%",
-                        border: "0.75px solid #000000",
-                        padding: "2px 4px",
-                      }}
-                    >
-                      ক্র.
-                    </th>
-                    <th
-                      className="text-left font-bold"
-                      style={{
-                        width: "67%",
-                        border: "0.75px solid #000000",
-                        padding: "2px 5px",
-                      }}
-                    >
-                      আয়ের খাত ও বিবরণ
-                    </th>
-                    <th
-                      className="text-right font-bold"
-                      style={{
-                        width: "25%",
-                        border: "0.75px solid #000000",
-                        padding: "2px 5px",
-                      }}
-                    >
-                      টাকা
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {displayItems.slice(0, 6).map((item, index) => (
-                    <tr key={index}>
-                      <td
-                        className="text-center align-top"
+                    <thead>
+                      <tr
+                        className="font-bold"
                         style={{
-                          border: "0.75px solid #000000",
-                          padding: "2px 4px",
+                          backgroundColor: "#f3f4f6",
+                          color: "#000000",
                         }}
                       >
-                        {formatBanglaNumber(index + 1)}
-                      </td>
-                      <td
-                        className="font-semibold truncate align-top"
-                        style={{
-                          border: "0.75px solid #000000",
-                          padding: "2px 5px",
-                        }}
-                      >
-                        {item.head}
-                      </td>
-                      <td
-                        className="text-right font-bold whitespace-nowrap align-top"
-                        style={{
-                          border: "0.75px solid #000000",
-                          padding: "2px 5px",
-                        }}
-                      >
-                        ৳ {formatAmt(item.amount)}
-                      </td>
-                    </tr>
-                  ))}
+                        <th
+                          className="text-center font-bold"
+                          style={{
+                            width: "10%",
+                            border: "0.75px solid #000000",
+                            padding: "2.5px 3px",
+                          }}
+                        >
+                          ক্র.
+                        </th>
+                        <th
+                          className="text-left font-bold"
+                          style={{
+                            width: "62%",
+                            border: "0.75px solid #000000",
+                            padding: "2.5px 4px",
+                          }}
+                        >
+                          আয়ের খাত ও বিবরণ
+                        </th>
+                        <th
+                          className="text-right font-bold"
+                          style={{
+                            width: "28%",
+                            border: "0.75px solid #000000",
+                            padding: "2.5px 4px",
+                          }}
+                        >
+                          টাকা
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {displayItems.slice(0, 8).map((item, index) => (
+                        <tr key={index}>
+                          <td
+                            className="text-center align-top"
+                            style={{
+                              border: "0.75px solid #000000",
+                              padding: "2.5px 3px",
+                            }}
+                          >
+                            {formatBanglaNumber(index + 1)}
+                          </td>
+                          <td
+                            className="font-semibold truncate align-top"
+                            style={{
+                              border: "0.75px solid #000000",
+                              padding: "2.5px 4px",
+                            }}
+                          >
+                            {item.head}
+                          </td>
+                          <td
+                            className="text-right font-bold whitespace-nowrap align-top"
+                            style={{
+                              border: "0.75px solid #000000",
+                              padding: "2.5px 4px",
+                            }}
+                          >
+                            ৳ {formatAmt(item.amount)}
+                          </td>
+                        </tr>
+                      ))}
 
-                  {discount > 0 && (
-                    <tr>
-                      <td
-                        colSpan="2"
-                        className="text-right font-semibold"
+                      {discount > 0 && (
+                        <>
+                          <tr>
+                            <td
+                              colSpan="2"
+                              className="text-right font-semibold"
+                              style={{
+                                border: "0.75px solid #000000",
+                                padding: "2px 4px",
+                                color: "#333333",
+                              }}
+                            >
+                              মোট:
+                            </td>
+                            <td
+                              className="text-right font-bold whitespace-nowrap"
+                              style={{
+                                border: "0.75px solid #000000",
+                                padding: "2px 4px",
+                              }}
+                            >
+                              ৳ {formatAmt(originalTotal)}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td
+                              colSpan="2"
+                              className="text-right font-semibold"
+                              style={{
+                                border: "0.75px solid #000000",
+                                padding: "2px 4px",
+                                color: "#333333",
+                              }}
+                            >
+                              ছাড় / ডিসকাউন্ট:
+                            </td>
+                            <td
+                              className="text-right font-bold whitespace-nowrap"
+                              style={{
+                                border: "0.75px solid #000000",
+                                padding: "2px 4px",
+                              }}
+                            >
+                              - ৳ {formatAmt(discount)}
+                            </td>
+                          </tr>
+                        </>
+                      )}
+
+                      {/* Bold Net Total Row */}
+                      <tr
+                        className="font-bold"
                         style={{
-                          border: "0.75px solid #000000",
-                          padding: "2px 5px",
-                          color: "#333333",
+                          backgroundColor: "#f3f4f6",
+                          color: "#000000",
                         }}
                       >
-                        মোট: ৳ {formatAmt(originalTotal)} | ছাড় / ডিসকাউন্ট:
-                      </td>
-                      <td
-                        className="text-right font-bold whitespace-nowrap"
-                        style={{
-                          border: "0.75px solid #000000",
-                          padding: "2px 5px",
-                        }}
-                      >
-                        - ৳ {formatAmt(discount)}
-                      </td>
-                    </tr>
-                  )}
-
-                  {/* Bold Net Total Row */}
-                  <tr
-                    className="font-bold"
-                    style={{
-                      backgroundColor: "#f3f4f6",
-                      color: "#000000",
-                    }}
-                  >
-                    <td
-                      colSpan="2"
-                      className="text-right font-bold"
-                      style={{
-                        border: "1px solid #000000",
-                        padding: "2.5px 5px",
-                        fontSize: "9.5px",
-                      }}
-                    >
-                      সর্বমোট আদায়কৃত টাকা:
-                    </td>
-                    <td
-                      className="text-right font-bold whitespace-nowrap"
-                      style={{
-                        border: "1px solid #000000",
-                        padding: "2.5px 5px",
-                        fontSize: "9.5px",
-                      }}
-                    >
-                      ৳ {formatAmt(grandTotal)}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </section>
-          </div>
-
-          {/* BOTTOM SECTION: Amount in Words + Signatures + 1-Line Monochrome Footer (~22mm) */}
-          <div className="relative z-10 mt-auto flex flex-col">
-            {/* Single-line Amount in Words (কথায়) */}
-            <div
-              className="truncate mt-1"
-              style={{
-                fontSize: "8.5px",
-                color: "#000000",
-                border: "0.75px solid #000000",
-                padding: "2px 6px",
-                backgroundColor: "#ffffff",
-              }}
-            >
-              <span className="font-bold">কথায়: </span>
-              <span className="font-bold">{amountToBanglaWords(grandTotal)}।</span>
-              {tx.description ? (
-                <span style={{ color: "#333333" }}>
-                  {" "}
-                  ({sanitizeFeeHeadLabel(tx.description)})
-                </span>
-              ) : null}
-            </div>
-
-            {/* Two Crisp Black Signature Lines */}
-            <div
-              className="grid grid-cols-2 gap-8 text-center font-bold"
-              style={{
-                paddingTop: "18px",
-                paddingBottom: "3px",
-                fontSize: "8.5px",
-                color: "#000000",
-              }}
-            >
-              <div className="flex flex-col items-center">
-                <div
-                  className="w-full pt-0.5 leading-tight"
-                  style={{ borderTop: "1px solid #000000" }}
-                >
-                  আদায়কারীর স্বাক্ষর
-                </div>
+                        <td
+                          colSpan="2"
+                          className="text-right font-bold"
+                          style={{
+                            border: "1px solid #000000",
+                            padding: "3px 4px",
+                            fontSize: "9px",
+                          }}
+                        >
+                          সর্বমোট আদায়কৃত টাকা:
+                        </td>
+                        <td
+                          className="text-right font-bold whitespace-nowrap"
+                          style={{
+                            border: "1px solid #000000",
+                            padding: "3px 4px",
+                            fontSize: "9px",
+                          }}
+                        >
+                          ৳ {formatAmt(grandTotal)}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </section>
               </div>
 
-              <div className="flex flex-col items-center">
+              {/* BOTTOM (LEFT EDGE ON FLAT SHEET): Amount in Words + Signatures + Monochrome Footer */}
+              <div className="relative z-10 mt-auto flex flex-col">
+                {/* Amount in Words (কথায়) — Wraps cleanly in 92mm width */}
                 <div
-                  className="w-full pt-0.5 leading-tight"
-                  style={{ borderTop: "1px solid #000000" }}
+                  className="mt-1.5 leading-snug"
+                  style={{
+                    fontSize: "8px",
+                    color: "#000000",
+                    border: "0.75px solid #000000",
+                    padding: "2.5px 5px",
+                    backgroundColor: "#ffffff",
+                  }}
                 >
-                  অফিস সিল / অনুমোদন
+                  <span className="font-bold">কথায়: </span>
+                  <span className="font-bold">
+                    {amountToBanglaWords(grandTotal)}।
+                  </span>
+                  {tx.description ? (
+                    <span style={{ color: "#333333" }}>
+                      {" "}
+                      ({sanitizeFeeHeadLabel(tx.description)})
+                    </span>
+                  ) : null}
                 </div>
+
+                {/* Two Crisp Black Signature Lines */}
+                <div
+                  className="grid grid-cols-2 gap-6 text-center font-bold"
+                  style={{
+                    paddingTop: "22px",
+                    paddingBottom: "4px",
+                    fontSize: "8px",
+                    color: "#000000",
+                  }}
+                >
+                  <div className="flex flex-col items-center">
+                    <div
+                      className="w-full pt-0.5 leading-tight"
+                      style={{ borderTop: "1px solid #000000" }}
+                    >
+                      আদায়কারীর স্বাক্ষর
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col items-center">
+                    <div
+                      className="w-full pt-0.5 leading-tight"
+                      style={{ borderTop: "1px solid #000000" }}
+                    >
+                      অফিস সিল / অনুমোদন
+                    </div>
+                  </div>
+                </div>
+
+                {/* Compact Monochrome Social & Contact Footer */}
+                <PrintSocialFooter
+                  monochrome
+                  className="pt-1 border-t border-black"
+                  innerClassName="flex flex-wrap justify-center items-center gap-x-1.5 gap-y-0.5 text-[6.4px] font-semibold text-black leading-tight"
+                />
               </div>
             </div>
-
-            {/* Compact Monochrome Social & Contact Footer (Phone, WhatsApp, Website, Gmail, FB, YT) */}
-            <PrintSocialFooter
-              monochrome
-              className="pt-0.5 border-t border-black"
-              innerClassName="flex flex-wrap justify-center items-center gap-x-1.5 gap-y-0 text-[6.8px] font-semibold text-black leading-tight"
-            />
           </div>
         </div>
       </div>
@@ -466,8 +543,8 @@ function VoucherMonochromeCopy({
 
 // Paper-Saving A4 Landscape (297mm × 210mm) Pure Black & White Monochrome Layout:
 // Top Half (297mm × 105mm):
-//   Top-Left  (148.5mm × 105mm) = অফিস কপি (Office Copy)
-//   Top-Right (148.5mm × 105mm) = স্টুডেন্ট / দাতা কপি (Student / Donor Copy)
+//   Top-Left  (148.5mm × 105mm) = অফিস কপি (Office Copy — rotated 90° clockwise: Header on RIGHT, Footer on LEFT)
+//   Top-Right (148.5mm × 105mm) = স্টুডেন্ট / দাতা কপি (Student / Donor Copy — rotated 90° clockwise: Header on RIGHT, Footer on LEFT)
 // Bottom Half (297mm × 105mm):
 //   Completely blank white space so the A4 sheet can be rotated 180° for a 2nd student/donor
 export default function IncomeVoucherHtmlLayout({
@@ -491,7 +568,7 @@ export default function IncomeVoucherHtmlLayout({
         fontFamily: VOUCHER_FONT_FAMILY,
       }}
     >
-      {/* TOP HALF (297mm × 105mm): Active Dual-Copy Monochrome Voucher */}
+      {/* TOP HALF (297mm × 105mm): Active Dual-Copy Monochrome Voucher (Each copy rotated 90° CW) */}
       <div
         className="income-voucher-top-half relative box-border overflow-hidden shrink-0"
         style={{

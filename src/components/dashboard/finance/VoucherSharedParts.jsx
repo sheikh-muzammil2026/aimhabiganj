@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useCallback, useMemo, useRef, useSyncExternalStore } from "react";
-import Image from "next/image";
+import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { MdEmail, MdInstallMobile } from "react-icons/md";
 import { useReactToPrint } from "react-to-print";
 import siteConfig from "@/config/siteConfig";
@@ -120,6 +119,26 @@ export function buildIncomeA4LandscapePageStyle(originOverride) {
         overflow: hidden !important;
         page-break-inside: avoid !important;
         break-inside: avoid !important;
+      }
+
+      .income-voucher-slot-inner {
+        position: relative !important;
+        width: 141mm !important;
+        height: 98mm !important;
+        box-sizing: border-box !important;
+        overflow: hidden !important;
+      }
+
+      .income-voucher-rotated-card {
+        position: absolute !important;
+        top: 50% !important;
+        left: 50% !important;
+        width: 98mm !important;
+        height: 141mm !important;
+        transform: translate(-50%, -50%) rotate(90deg) !important;
+        transform-origin: center center !important;
+        box-sizing: border-box !important;
+        overflow: hidden !important;
       }
 
       .income-voucher-bottom-blank {
@@ -255,12 +274,184 @@ const getClientOrigin = () =>
   typeof window !== "undefined" ? window.location.origin : "";
 const getServerOrigin = () => "";
 
+// In-memory cache of preloaded voucher image data URLs (e.g. institution logo / banner)
+const preloadedImageCache = new Map();
+const preloadedImageInFlight = new Map();
+
+function resolveAbsoluteUrl(src, origin) {
+  if (!src) return "";
+  if (src.startsWith("data:") || src.startsWith("blob:")) return src;
+  const baseOrigin =
+    origin || (typeof window !== "undefined" ? window.location.origin : "");
+  if (!baseOrigin) return src;
+  try {
+    return new URL(src, baseOrigin).href;
+  } catch {
+    return src;
+  }
+}
+
+export function preloadImageAsDataUrl(src, origin) {
+  if (!src || typeof window === "undefined") {
+    return Promise.resolve(src || "");
+  }
+  if (src.startsWith("data:") || src.startsWith("blob:")) {
+    return Promise.resolve(src);
+  }
+  const absoluteUrl = resolveAbsoluteUrl(src, origin);
+  if (preloadedImageCache.has(absoluteUrl)) {
+    return Promise.resolve(preloadedImageCache.get(absoluteUrl));
+  }
+  if (preloadedImageInFlight.has(absoluteUrl)) {
+    return preloadedImageInFlight.get(absoluteUrl);
+  }
+
+  const promise = fetch(absoluteUrl, { cache: "force-cache" })
+    .then((res) => {
+      if (!res.ok) throw new Error(`Image fetch failed: ${res.status}`);
+      return res.blob();
+    })
+    .then(
+      (blob) =>
+        new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const dataUrl =
+              typeof reader.result === "string" ? reader.result : absoluteUrl;
+            preloadedImageCache.set(absoluteUrl, dataUrl);
+            resolve(dataUrl);
+          };
+          reader.onerror = () => reject(new Error("FileReader error"));
+          reader.readAsDataURL(blob);
+        }),
+    )
+    .catch(() => {
+      preloadedImageCache.set(absoluteUrl, absoluteUrl);
+      return absoluteUrl;
+    })
+    .finally(() => {
+      preloadedImageInFlight.delete(absoluteUrl);
+    });
+
+  preloadedImageInFlight.set(absoluteUrl, promise);
+  return promise;
+}
+
+/**
+ * Client hook that preloads an institutional logo/image asset into a cached
+ * `data:image/...;base64,...` URL (with fallback to the absolute origin URL)
+ * so `react-to-print`'s hidden iframe renders it instantaneously with zero delay.
+ */
+export function usePreloadedLogoDataUrl(
+  logoSrc = siteConfig.assets?.logo || "/aimlogo1.png",
+) {
+  const origin = useSyncExternalStore(
+    emptySubscribe,
+    getClientOrigin,
+    getServerOrigin,
+  );
+  const [loadedEntry, setLoadedEntry] = useState({ key: "", url: "" });
+
+  const absoluteUrl = useMemo(
+    () => (origin ? resolveAbsoluteUrl(logoSrc, origin) : logoSrc || ""),
+    [logoSrc, origin],
+  );
+
+  useEffect(() => {
+    if (!origin || !logoSrc || !absoluteUrl) return;
+    if (
+      absoluteUrl.startsWith("data:") ||
+      absoluteUrl.startsWith("blob:") ||
+      preloadedImageCache.has(absoluteUrl)
+    ) {
+      return;
+    }
+
+    let active = true;
+    preloadImageAsDataUrl(logoSrc, origin).then((dataUrl) => {
+      if (active && dataUrl) {
+        setLoadedEntry({ key: absoluteUrl, url: dataUrl });
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [logoSrc, origin, absoluteUrl]);
+
+  if (!logoSrc) return "";
+  if (!origin) return logoSrc;
+  if (preloadedImageCache.has(absoluteUrl)) {
+    return preloadedImageCache.get(absoluteUrl);
+  }
+  if (loadedEntry.key === absoluteUrl && loadedEntry.url) {
+    return loadedEntry.url;
+  }
+  return absoluteUrl;
+}
+
+/**
+ * Forces eager/synchronous decoding on every `<img>` inside `container` and
+ * waits until all images have loaded and decoded (bounded by `timeoutMs`).
+ */
+export async function waitForPrintImages(container, timeoutMs = 800) {
+  if (!container || typeof container.querySelectorAll !== "function") return;
+  const imgs = Array.from(container.querySelectorAll("img"));
+  if (imgs.length === 0) return;
+
+  const imgPromises = imgs.map(async (img) => {
+    try {
+      img.loading = "eager";
+      img.decoding = "sync";
+
+      const rawSrc = img.getAttribute("src") || img.src || "";
+      if (
+        rawSrc &&
+        !rawSrc.startsWith("data:") &&
+        !rawSrc.startsWith("blob:") &&
+        typeof window !== "undefined"
+      ) {
+        const abs = resolveAbsoluteUrl(rawSrc, window.location.origin);
+        const dataUrl =
+          preloadedImageCache.get(abs) ||
+          (await preloadImageAsDataUrl(rawSrc, window.location.origin));
+        if (dataUrl && img.src !== dataUrl) {
+          img.src = dataUrl;
+        }
+      }
+
+      if (!img.complete) {
+        await new Promise((resolve) => {
+          const done = () => {
+            img.removeEventListener("load", done);
+            img.removeEventListener("error", done);
+            resolve();
+          };
+          img.addEventListener("load", done, { once: true });
+          img.addEventListener("error", done, { once: true });
+        });
+      }
+
+      if (typeof img.decode === "function") {
+        await img.decode().catch(() => {});
+      }
+    } catch {
+      // Ignore individual image errors so printing never stalls
+    }
+  });
+
+  await Promise.race([
+    Promise.all(imgPromises),
+    new Promise((resolve) => setTimeout(resolve, timeoutMs)),
+  ]);
+}
+
 /**
  * Reliable wrapper around `useReactToPrint` (v3.3.0) that prevents:
  * 1. `contentWindow` is null errors caused by premature `#printWindow` iframe removal
  *    on rapid/double clicks or before Chrome's 500ms print timer completes.
  * 2. SSR-cached empty origin in `@font-face` URLs inside `about:srcdoc` iframes.
  * 3. `react-to-print` v3.3.0's `fonts` option stalling on `FontFace.loaded` without calling `.load()`.
+ * 4. Missing or partially decoded logo images inside the print iframe.
  */
 export function useReliablePrint({
   contentRef,
@@ -270,6 +461,7 @@ export function useReliablePrint({
   margin = "0mm",
   extraCss = "",
   pageStyleBuilder = null,
+  onBeforePrint = null,
 }) {
   const origin = useSyncExternalStore(
     emptySubscribe,
@@ -294,13 +486,21 @@ export function useReliablePrint({
     }
   }, []);
 
+  const handleBeforePrint = useCallback(async () => {
+    await Promise.allSettled([
+      preloadVoucherFonts(),
+      waitForPrintImages(contentRef?.current, 800),
+      typeof onBeforePrint === "function" ? onBeforePrint() : Promise.resolve(),
+    ]);
+  }, [contentRef, onBeforePrint]);
+
   const rawPrint = useReactToPrint({
     contentRef,
     documentTitle,
     bodyClass,
     pageStyle,
     preserveAfterPrint: true,
-    onBeforePrint: preloadVoucherFonts,
+    onBeforePrint: handleBeforePrint,
     onAfterPrint: releaseLock,
     onPrintError: (_location, err) => {
       releaseLock();
@@ -355,27 +555,35 @@ export function VoucherHeader({
   bannerClassName = "w-auto object-fill mx-auto max-h-45",
   className = "flex items-center justify-between gap-2 border-b-2 border-gold-accent pb-2",
 }) {
+  const resolvedLogoSrc = usePreloadedLogoDataUrl(siteConfig.assets?.logo);
+  const resolvedBannerSrc = usePreloadedLogoDataUrl(siteConfig.assets?.banner);
+
   return (
     <div className={className}>
       <div className="w-12 h-12 rounded-full overflow-hidden flex-shrink-0 flex items-center justify-center bg-slate-50 border border-gold-accent">
-        <Image
-          src={siteConfig.assets.logo}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={resolvedLogoSrc}
           alt={`${siteConfig.name.short} Logo`}
           width={40}
           height={40}
-          className="object-contain"
+          loading="eager"
+          decoding="sync"
+          className="object-contain w-10 h-10"
         />
       </div>
 
       <div className="flex-1 text-center min-w-0 px-1">
         <div className="w-full flex justify-center">
-          <Image
-            src={siteConfig.assets.banner}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={resolvedBannerSrc}
             alt={`${siteConfig.name.short} Banner`}
             width={280}
             height={40}
+            loading="eager"
+            decoding="sync"
             className={bannerClassName}
-            priority
           />
         </div>
         <p className="text-[9px] text-slate-600 font-semibold mt-0.5">
@@ -396,12 +604,15 @@ export function VoucherHeader({
 
       {showRightLogo && (
         <div className="w-12 h-12 rounded-full overflow-hidden flex-shrink-0 flex items-center justify-center bg-slate-50 border border-gold-accent">
-          <Image
-            src={siteConfig.assets.logo}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={resolvedLogoSrc}
             alt={`${siteConfig.name.short} Logo`}
             width={40}
             height={40}
-            className="object-contain"
+            loading="eager"
+            decoding="sync"
+            className="object-contain w-10 h-10"
           />
         </div>
       )}
