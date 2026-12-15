@@ -356,15 +356,34 @@ export default function Sidebar({ initialUser = null }) {
       icon: "💰",
       lucideIcon: <Wallet className="w-5 h-5" />,
       roles: ["admin", "accountant"],
-      permissions: ["manage_finance", "accountant", "accounts", "finance"],
+      permissions: [
+        "manage_finance",
+        "accountant",
+        "accounts",
+        "finance",
+        "finance_pending_vouchers",
+        "finance_salary_deduction",
+      ],
       dropdown: [
         {
           title: "আয়-ব্যয়-রসিদ",
           href: "/dashboard/accountant/finance",
+          requiresBaseFinance: true,
         },
         {
           title: "খাত তৈরি",
           href: "/dashboard/accountant/finance/category-management",
+          requiresBaseFinance: true,
+        },
+        {
+          title: "পেন্ডিং ভাউচার",
+          href: "/dashboard/accountant/finance/pending-vouchers",
+          requiredPermission: "finance_pending_vouchers",
+        },
+        {
+          title: "বেতন কর্তন রিপোর্ট",
+          href: "/dashboard/accountant/finance/salary-deduction",
+          requiredPermission: "finance_salary_deduction",
         },
       ],
     },
@@ -544,9 +563,40 @@ export default function Sidebar({ initialUser = null }) {
     return false;
   };
 
-  // ইউজার রোল ও ডাইনামিক পারমিশন অনুযায়ী ফিল্টার করা মেনুসমূহ
+  const isAdminOrSuper = userRole === "admin" || userRole === "superadmin";
+  const hasBaseFinanceAccess =
+    isAdminOrSuper ||
+    userRole === "accountant" ||
+    userPermissions.includes("manage_finance") ||
+    userPermissions.includes("accountant") ||
+    userPermissions.includes("accounts") ||
+    userPermissions.includes("finance");
+
+  const isDropdownChildAllowed = (child) => {
+    if (isAdminOrSuper) return true;
+    if (child.requiredPermission) {
+      return userPermissions.includes(child.requiredPermission);
+    }
+    if (child.requiresBaseFinance) {
+      return hasBaseFinanceAccess;
+    }
+    return true;
+  };
+
+  // ইউজার রোল ও ডাইনামিক পারমিশন অনুযায়ী ফিল্টার করা মেনুসমূহ (সাব-আইটেম পারমিশনসহ)
   const allowedMenuItems =
-    isPending && !liveUser ? [] : menuConfig.filter(isItemAllowed);
+    isPending && !liveUser
+      ? []
+      : menuConfig
+          .filter(isItemAllowed)
+          .map((item) => {
+            if (!Array.isArray(item.dropdown)) return item;
+            return {
+              ...item,
+              dropdown: item.dropdown.filter(isDropdownChildAllowed),
+            };
+          })
+          .filter((item) => !item.dropdown || item.dropdown.length > 0);
 
   // ডাইনামিকালি রোল অনুযায়ী প্রথম ৪টি পারমিটেড মেনু নিয়ে বটম নেভিগেশন আইটেম তৈরি
   const mobileBottomNavItems = allowedMenuItems.slice(0, 4);

@@ -18,60 +18,52 @@ export default async function Page({ searchParams }) {
   const activePage = resolvedSearchParams.page || 1;
   const activeType = resolvedSearchParams.type || "all";
 
-  const [
-    summary,
-    funds,
-    categories,
-    transactions,
-    pendingTransactions,
-    advances,
-  ] = await Promise.all([
-    expressGet("/api/finance/summary", {
-      params: {
-        month: activeMonth !== "all" ? activeMonth : undefined,
-        year: activeYear !== "all" ? activeYear : undefined,
-        accountNumber:
-          activeAccount && activeAccount !== "all" ? activeAccount : undefined,
-      },
-      user,
-      cache: "no-store",
-      fallback: null,
-    }),
-    expressGet("/api/finance/funds", {
-      user,
-      cache: "no-store",
-      fallback: null,
-    }),
-    expressGet("/api/finance/categories", {
-      user,
-      cache: "no-store",
-      fallback: null,
-    }),
-    expressGet("/api/finance/transactions", {
-      params: {
-        page: activePage,
-        limit: 10,
-        type: activeType,
-        accountNumber:
-          activeAccount && activeAccount !== "all" ? activeAccount : undefined,
-      },
-      user,
-      cache: "no-store",
-      fallback: null,
-    }),
-    expressGet("/api/finance/transactions", {
-      params: { limit: 1000, status: "pending" },
-      user,
-      cache: "no-store",
-      fallback: null,
-    }),
-    expressGet("/api/finance/advances", {
-      params: { status: "all" },
-      user,
-      cache: "no-store",
-      fallback: null,
-    }),
-  ]);
+  const [summary, funds, categories, transactions, advances] =
+    await Promise.all([
+      expressGet("/api/finance/summary", {
+        params: {
+          month: activeMonth !== "all" ? activeMonth : undefined,
+          year: activeYear !== "all" ? activeYear : undefined,
+          accountNumber:
+            activeAccount && activeAccount !== "all"
+              ? activeAccount
+              : undefined,
+        },
+        user,
+        cache: "no-store",
+        fallback: null,
+      }),
+      expressGet("/api/finance/funds", {
+        user,
+        cache: "no-store",
+        fallback: null,
+      }),
+      expressGet("/api/finance/categories", {
+        user,
+        cache: "no-store",
+        fallback: null,
+      }),
+      expressGet("/api/finance/transactions", {
+        params: {
+          page: activePage,
+          limit: 10,
+          type: activeType,
+          accountNumber:
+            activeAccount && activeAccount !== "all"
+              ? activeAccount
+              : undefined,
+        },
+        user,
+        cache: "no-store",
+        fallback: null,
+      }),
+      expressGet("/api/finance/advances", {
+        params: { status: "all" },
+        user,
+        cache: "no-store",
+        fallback: null,
+      }),
+    ]);
 
   return (
     <ClientPage
@@ -80,7 +72,6 @@ export default async function Page({ searchParams }) {
         funds,
         categories,
         transactions,
-        pendingTransactions,
         advances,
       }}
       initialUser={user}

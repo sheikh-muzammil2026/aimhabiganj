@@ -8,9 +8,6 @@ import {
   RefreshCw,
   CheckCircle,
   AlertCircle,
-  Loader2,
-  Eye,
-  Lock,
   Phone,
   Globe,
   Mail,
@@ -298,15 +295,6 @@ export default function FinanceDashboard({
   const [txStartDate, setTxStartDate] = useState("");
   const [txEndDate, setTxEndDate] = useState("");
 
-  // Pending transactions states (hydrated from SSR)
-  const hasInitialPending = Boolean(initialData?.pendingTransactions?.success);
-  const [pendingTransactions, setPendingTransactions] = useState(() =>
-    hasInitialPending && Array.isArray(initialData.pendingTransactions.data)
-      ? initialData.pendingTransactions.data
-      : [],
-  );
-  const [pendingLoading, setPendingLoading] = useState(false);
-
   // Advances state (hydrated from SSR)
   const hasInitialAdvances = Boolean(initialData?.advances?.success);
   const [advances, setAdvances] = useState(() =>
@@ -317,7 +305,7 @@ export default function FinanceDashboard({
   const [advancesLoading, setAdvancesLoading] = useState(false);
 
   const skipInitialSummaryRef = useRef(hasInitialSummary);
-  const skipInitialTxRef = useRef(hasInitialTx && hasInitialPending);
+  const skipInitialTxRef = useRef(hasInitialTx);
 
   // Edit states
   const [editingId, setEditingId] = useState(null);
@@ -461,23 +449,6 @@ export default function FinanceDashboard({
     setTxTotalPages,
   ]);
 
-  const fetchPendingTransactions = useCallback(async () => {
-    try {
-      setPendingLoading(true);
-      const res = await serverRequest(
-        API_BASE_URL + "/api/finance/transactions?limit=1000&status=pending",
-      );
-      const data = await res.json();
-      if (data.success) {
-        setPendingTransactions(data.data || []);
-      }
-    } catch (err) {
-      console.error("Error fetching pending transactions:", err);
-    } finally {
-      setPendingLoading(false);
-    }
-  }, [setPendingLoading, setPendingTransactions]);
-
   const fetchAdvances = useCallback(async () => {
     try {
       setAdvancesLoading(true);
@@ -494,76 +465,6 @@ export default function FinanceDashboard({
       setAdvancesLoading(false);
     }
   }, [setAdvancesLoading, setAdvances]);
-
-  const handleApprove = async (txId, type) => {
-    if (!isAdmin) {
-      triggerNotification(
-        "error",
-        "পেন্ডিং ভাউচার অনুমোদনের অনুমতি শুধুমাত্র অ্যাডমিনদের রয়েছে।",
-      );
-      return;
-    }
-    if (!window.confirm("আপনি কি নিশ্চিত যে এই লেনদেনটি অনুমোদন করতে চান?"))
-      return;
-    try {
-      setLoading(true);
-      const res = await serverRequest(API_BASE_URL + "/api/finance/approve", {
-        method: "PUT",
-        headers: getAuthHeaders(true),
-        body: JSON.stringify({ id: txId, type }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        triggerNotification("success", "লেনদেনটি সফলভাবে অনুমোদন করা হয়েছে!");
-        fetchSummary();
-        fetchTransactions();
-        fetchPendingTransactions();
-        fetchAdvances();
-      } else {
-        triggerNotification("error", data.message || "অনুমোদন করা যায়নি।");
-      }
-    } catch (err) {
-      console.error(err);
-      triggerNotification("error", "সার্ভারে রিকোয়েস্ট পাঠাতে সমস্যা হয়েছে।");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleDelete = async (txId, type) => {
-    if (!isAdmin) {
-      triggerNotification(
-        "error",
-        "পেন্ডিং ভাউচার মুছে ফেলার অনুমতি শুধুমাত্র অ্যাডমিনদের রয়েছে।",
-      );
-      return;
-    }
-    if (!window.confirm("আপনি কি নিশ্চিত যে এই লেনদেনটি মুছে ফেলতে চান?"))
-      return;
-    try {
-      setLoading(true);
-      const res = await serverRequest(API_BASE_URL + "/api/finance/delete", {
-        method: "DELETE",
-        headers: getAuthHeaders(true),
-        body: JSON.stringify({ id: txId, type }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        triggerNotification("success", "লেনদেনটি সফলভাবে মুছে ফেলা হয়েছে!");
-        fetchSummary();
-        fetchTransactions();
-        fetchPendingTransactions();
-        fetchAdvances();
-      } else {
-        triggerNotification("error", data.message || "মুছে ফেলা যায়নি।");
-      }
-    } catch (err) {
-      console.error(err);
-      triggerNotification("error", "সার্ভারে রিকোয়েস্ট পাঠাতে সমস্যা হয়েছে।");
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleEdit = (tx) => {
     if (tx?.status === "pending" && !isAdmin) {
@@ -658,9 +559,8 @@ export default function FinanceDashboard({
     }
     Promise.resolve().then(() => {
       fetchTransactions();
-      fetchPendingTransactions();
     });
-  }, [fetchTransactions, fetchPendingTransactions]);
+  }, [fetchTransactions]);
 
   // Submit Handlers
   const handleIncomeSubmit = async (e) => {
@@ -761,7 +661,6 @@ export default function FinanceDashboard({
         setEditingType(null);
         fetchSummary();
         fetchTransactions();
-        fetchPendingTransactions();
         setActiveTab("overview");
       } else {
         triggerNotification("error", data.message || "ডাটা সেভ করা যায়নি।");
@@ -812,7 +711,6 @@ export default function FinanceDashboard({
         );
         fetchSummary();
         fetchTransactions();
-        fetchPendingTransactions();
         return true;
       } catch (err) {
         console.error(err);
@@ -921,7 +819,6 @@ export default function FinanceDashboard({
         setEditingType(null);
         fetchSummary();
         fetchTransactions();
-        fetchPendingTransactions();
         fetchAdvances();
         setActiveTab("overview");
       } else {
@@ -1080,7 +977,6 @@ export default function FinanceDashboard({
             { id: "advance", label: "💳 অগ্রিম হিসাব" },
             { id: "due", label: "📄 বকেয়া ভাউচার" },
             { id: "report", label: "📋 আর্থিক বিবরণী" },
-            { id: "pending", label: "⏳ পেন্ডিং রসিদ" },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -1233,155 +1129,6 @@ export default function FinanceDashboard({
             fetchSummary={fetchSummary}
             onPrintReport={(reportJob) => setPrintData(reportJob)}
           />
-        )}
-
-        {activeTab === "pending" && (
-          <div className="bg-white rounded-2xl border border-emerald-900/10 shadow-xs p-4 sm:p-6 space-y-4 font-sans">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h3 className="text-base sm:text-lg font-bold text-emerald-955">
-                  পেন্ডিং ভাউচার/রসিদ তালিকা
-                </h3>
-                <p className="text-xs text-slate-400 font-medium">
-                  অনুমোদনের জন্য অপেক্ষারত আয় ও ব্যয়ের সাম্প্রতিক এন্ট্রিসমূহ
-                </p>
-              </div>
-              {!isAdmin && (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 self-start sm:self-auto shrink-0">
-                  <Lock className="w-3.5 h-3.5" />
-                  <span>শুধুমাত্র দেখার অনুমতি (Read-Only)</span>
-                </span>
-              )}
-            </div>
-
-            {pendingLoading ? (
-              <div className="flex flex-col items-center py-12 gap-2">
-                <Loader2 className="w-8 h-8 text-emerald-800 animate-spin" />
-                <span className="text-xs text-slate-500 font-bold">
-                  লোড হচ্ছে...
-                </span>
-              </div>
-            ) : pendingTransactions.length === 0 ? (
-              <div className="text-center py-12 text-xs text-slate-400 font-medium">
-                কোনো পেন্ডিং লেনদেন পাওয়া যায়নি।
-              </div>
-            ) : (
-              <div className="overflow-x-auto rounded-xl border border-slate-100">
-                <table className="min-w-full text-left border-collapse text-xs">
-                  <thead>
-                    <tr className="bg-slate-50 border-b border-slate-100 text-slate-650 font-bold">
-                      <th className="p-3 text-center w-12">প্রকার</th>
-                      <th className="p-3">তারিখ</th>
-                      <th className="p-3">রসিদ/ভাউচার নং</th>
-                      <th className="p-3">নাম (দাতা/গ্রহীতা)</th>
-                      <th className="p-3">খাত ও বিবরণ</th>
-                      <th className="p-3 text-right">টাকার পরিমাণ</th>
-                      <th
-                        className={`p-3 text-center ${isAdmin ? "w-48" : "w-28"}`}
-                      >
-                        অ্যাকশন
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 font-semibold text-slate-700">
-                    {pendingTransactions.map((tx) => (
-                      <tr
-                        key={tx._id}
-                        className="hover:bg-slate-50/50 transition-colors"
-                      >
-                        <td className="p-3 text-center font-bold">
-                          {tx.type === "income" ? (
-                            <span className="px-2.5 py-1 bg-emerald-50 text-emerald-850 border border-emerald-100 rounded-full font-bold inline-block">
-                              আয়
-                            </span>
-                          ) : (
-                            <span className="px-2.5 py-1 bg-rose-50 text-rose-850 border border-rose-100 rounded-full font-bold inline-block">
-                              ব্যয়
-                            </span>
-                          )}
-                        </td>
-                        <td className="p-3">{formatBanglaNumber(tx.date)}</td>
-                        <td className="p-3 font-mono font-bold text-emerald-955">
-                          <div>
-                            {tx.type === "income" ? tx.receiptNo : tx.voucherNo}
-                          </div>
-                          {tx.type === "expense" && tx.advanceNo && (
-                            <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold">
-                              অগ্রিম সমন্বয় ({tx.advanceNo})
-                            </span>
-                          )}
-                        </td>
-                        <td className="p-3 font-semibold text-slate-800">
-                          {tx.type === "income"
-                            ? tx.payerName
-                            : tx.receiverName}
-                        </td>
-                        <td className="p-3">
-                          <div className="text-slate-800 font-bold">
-                            {tx.items.map((it) => it.head).join(", ")}
-                          </div>
-                          {tx.accountNumber && (
-                            <span className="inline-block text-[10px] font-bold text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-100 mt-1">
-                              🏦{" "}
-                              {tx.fundNameBn || tx.fundName || tx.accountNumber}{" "}
-                              ({tx.accountNumber.slice(-4)})
-                            </span>
-                          )}
-                          {tx.description && (
-                            <span className="text-[10px] text-slate-400 block font-normal mt-0.5">
-                              {tx.description}
-                            </span>
-                          )}
-                        </td>
-                        <td className="p-3 text-right font-black text-slate-900">
-                          ৳{" "}
-                          {formatBanglaNumber(
-                            (
-                              tx.totalIncome ||
-                              tx.totalExpense ||
-                              0
-                            ).toLocaleString("bn-BD"),
-                          )}
-                        </td>
-                        <td className="p-3 text-center flex justify-center gap-1.5">
-                          <button
-                            onClick={() => setPrintData(tx)}
-                            className="px-2.5 py-1.5 bg-slate-700 hover:bg-slate-900 text-white rounded-lg text-[10px] font-black transition-colors flex items-center gap-1"
-                            title="ভাউচার দেখুন"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                            <span>দেখুন</span>
-                          </button>
-                          {isAdmin && (
-                            <>
-                              <button
-                                onClick={() => handleApprove(tx._id, tx.type)}
-                                className="px-2.5 py-1.5 bg-emerald-800 hover:bg-emerald-950 text-white rounded-lg text-[10px] font-black transition-colors"
-                              >
-                                এপ্রুভ
-                              </button>
-                              <button
-                                onClick={() => handleEdit(tx)}
-                                className="px-2.5 py-1.5 bg-blue-800 hover:bg-blue-950 text-white rounded-lg text-[10px] font-black transition-colors"
-                              >
-                                ইডিট
-                              </button>
-                              <button
-                                onClick={() => handleDelete(tx._id, tx.type)}
-                                className="px-2.5 py-1.5 bg-rose-700 hover:bg-rose-900 text-white rounded-lg text-[10px] font-black transition-colors"
-                              >
-                                ডিলিট
-                              </button>
-                            </>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
         )}
       </div>
 
