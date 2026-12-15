@@ -308,11 +308,11 @@ export const siteConfig = {
       ar: "باب القبول والتسجيل مفتوح",
     },
     urgentNoticeBn:
-      "📢 আস-সালাম আইডিয়াল মাদরাসা (এইম)-এ নতুন শিক্ষাবর্ষে নূরানী, নাজেরা, হিফজ ও একাডেমিক বিভাগে ভর্তি চলছে! আসন সংখ্যা সীমিত।",
+      "আস-সালাম আইডিয়াল মাদরাসা (এইম)-এ নতুন শিক্ষাবর্ষে নূরানী, নাজেরা, হিফজ ও একাডেমিক বিভাগে ভর্তি চলছে! আসন সংখ্যা সীমিত।",
     urgentNoticeEn:
-      "📢 Admissions are now open for Noorani, Nazera, Hifz, and Academic sections at As-Salam Ideal Madrasah! Limited seats available.",
+      "Admissions are now open for Noorani, Nazera, Hifz, and Academic sections at As-Salam Ideal Madrasah! Limited seats available.",
     urgentNoticeAr:
-      "📢 القبول مفتوح لقسمي تحفيظ القرآن الكريم والأكاديمي للعام الدراسي الجديد في مدرسة السلام النموذجية! المقاعد محدودة.",
+      "القبول مفتوح لقسمي تحفيظ القرآن الكريم والأكاديمي للعام الدراسي الجديد في مدرسة السلام النموذجية! المقاعد محدودة.",
   },
 
   // ---------------------------------------------------------------------------
@@ -490,7 +490,7 @@ siteConfig.prospectus = {
   },
 
   guardianAndVision: {
-    sectionTitleBn: "অভিভাবকদের প্রতি আহ্বান, লক্ষ্য ও অবস্থান",
+    sectionTitleBn: "অভিভাবকদের প্রতি আহ্বান",
     sectionSubtitleEn: "Guardian Message, Mission & Campus Environment",
     guardianMessage: {
       badgeBn: "সম্মানিত অভিভাবকবৃন্দ",

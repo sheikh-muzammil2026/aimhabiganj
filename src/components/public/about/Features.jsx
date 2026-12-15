@@ -48,7 +48,7 @@ export default function Features() {
       {/* Section Heading */}
       <div className="text-center mb-10 sm:mb-12">
         <span className="badge-accent mb-3">
-          <Sparkles className="w-3.5 h-3.5" />
+
           <span>{features.subtitleEn}</span>
         </span>
         <h2 className="heading-primary">{features.titleBn}</h2>

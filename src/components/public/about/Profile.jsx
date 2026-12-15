@@ -11,7 +11,7 @@ import {
 import siteConfig from "@/config/siteConfig";
 
 const ABOUT_SECTION_LINKS = [
-  { href: "#vision", labelBn: "অভিভাবকদের প্রতি ও লক্ষ্য" },
+  { href: "#vision", labelBn: "অভিভাবকদের প্রতি" },
   { href: "#features", labelBn: "সুবিধা ও বৈশিষ্ট্যসমূহ" },
   { href: "#committee", labelBn: "পরিচালনা পর্ষদ" },
   { href: "#faculty", labelBn: "শিক্ষকমণ্ডলী" },

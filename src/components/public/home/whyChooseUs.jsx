@@ -121,9 +121,8 @@ export default function WhyChooseUs() {
             {/* Subtle Decorative Watermark Quote */}
             <Quote
               aria-hidden="true"
-              className={`pointer-events-none select-none absolute top-10 ${
-                isArabic ? "left-6" : "right-6"
-              } w-24 h-24 text-primary/[0.05] dark:text-accent/[0.08]`}
+              className={`pointer-events-none select-none absolute top-10 ${isArabic ? "left-6" : "right-6"
+                } w-24 h-24 text-primary/[0.05] dark:text-accent/[0.08]`}
             />
 
             <div className="relative z-10 p-6 sm:p-8 flex-1 flex flex-col justify-between gap-6">
@@ -202,12 +201,7 @@ export default function WhyChooseUs() {
                       </p>
                     </div>
 
-                    <PrincipalSignature
-                      variant="web"
-                      size="md"
-                      alt={principalDesignation}
-                      className="shrink-0"
-                    />
+
                   </div>
                 </div>
               </div>
