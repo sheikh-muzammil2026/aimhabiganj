@@ -50,24 +50,42 @@ const API_BASE_URL = (
   process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:5000"
 ).replace(/\/$/, "");
 
-function ClassWiseResultContent({ initialData = null }) {
+function ClassWiseResultContent({ initialData = null, initialUser = null }) {
   const { t, language, dir } = useLanguage();
   const ld = (v) => toLocalizedDigits(v, language);
   const { currentPage, currentLimit, updatePaginationParams, resetPageToFirst } =
     useUrlPagination();
 
   const { data: session } = authClient.useSession();
-  const user = session?.user;
+  const user = session?.user || initialUser;
+  const userRoleLower = String(user?.role || "").toLowerCase();
   const isAdmin =
-    user?.role?.toLowerCase() === "admin" ||
-    user?.role?.toLowerCase() === "superadmin";
+    userRoleLower === "admin" ||
+    userRoleLower === "superadmin" ||
+    userRoleLower === "super_admin";
+
+  const assignedClasses = useMemo(
+    () =>
+      Array.isArray(initialData?.assignedClasses)
+        ? initialData.assignedClasses
+        : [],
+    [initialData],
+  );
+  const assignedClassNames = useMemo(
+    () => assignedClasses.map((c) => c.className).filter(Boolean),
+    [assignedClasses],
+  );
+  const isUnassignedTeacher = !isAdmin && assignedClassNames.length === 0;
 
   const userRef = useRef(user);
   useEffect(() => {
     userRef.current = user;
   }, [user]);
 
-  const [selectedClass, setSelectedClass] = useState("প্রথম");
+  const [selectedClass, setSelectedClass] = useState(() =>
+    isAdmin ? "প্রথম" : assignedClassNames[0] || "",
+  );
+  const [notAssignedError, setNotAssignedError] = useState(false);
   const [examType, setExamType] = useState("term1");
   const [year, setYear] = useState("২০২৬");
 
@@ -160,6 +178,7 @@ function ClassWiseResultContent({ initialData = null }) {
       if (res.status === 403) {
         const forbiddenData = await res.json().catch(() => ({}));
         setResults([]);
+        setNotAssignedError(Boolean(forbiddenData?.notAssignedClassTeacher));
         setIsPublished(Boolean(forbiddenData?.isPublished));
         setIsCTPublished(Boolean(forbiddenData?.isCTPublished));
         setIsModelTestPublished(Boolean(forbiddenData?.isModelTestPublished));
@@ -167,6 +186,7 @@ function ClassWiseResultContent({ initialData = null }) {
         setTotalResults(0);
         return;
       }
+      setNotAssignedError(false);
 
       if (!res.ok) {
         throw new Error(`Failed to fetch results: ${res.status} ${res.statusText}`);
@@ -1536,13 +1556,24 @@ function ClassWiseResultContent({ initialData = null }) {
               </label>
               <select
                 value={selectedClass}
+                disabled={isUnassignedTeacher}
                 onChange={(e) => {
                   setSelectedClass(e.target.value);
                   resetPageToFirst();
                 }}
-                className="exam-result-input w-full bg-white dark:bg-surface-card border border-slate-300 dark:border-border-soft text-slate-800 dark:text-text-body text-xs sm:text-sm rounded-lg p-2.5 focus:ring-2 focus:ring-accent focus:outline-none"
+                className="exam-result-input w-full bg-white dark:bg-surface-card border border-slate-300 dark:border-border-soft text-slate-800 dark:text-text-body text-xs sm:text-sm rounded-lg p-2.5 focus:ring-2 focus:ring-accent focus:outline-none disabled:opacity-60"
               >
-                {Object.keys(syllabusCategories).length > 0 ? (
+                {!isAdmin ? (
+                  assignedClassNames.length > 0 ? (
+                    assignedClassNames.map((cls) => (
+                      <option key={cls} value={cls}>
+                        {localizeClassName(cls, language)} (অ্যাসাইনকৃত শ্রেণি)
+                      </option>
+                    ))
+                  ) : (
+                    <option value="">কোনো শ্রেণি অ্যাসাইন করা নেই</option>
+                  )
+                ) : Object.keys(syllabusCategories).length > 0 ? (
                   Object.entries(syllabusCategories).map(([dept, classes]) => (
                     <optgroup key={dept} label={`-- ${localizeDeptName(dept, language)} --`}>
                       {classes.map((cls) => (
@@ -1630,7 +1661,16 @@ function ClassWiseResultContent({ initialData = null }) {
             </div>
           </div>
 
-          {!isAdmin &&
+          {(isUnassignedTeacher || notAssignedError) && !isAdmin ? (
+            <div className="py-16 px-6 text-center bg-slate-50 dark:bg-surface-subtle rounded-2xl border border-border-soft text-slate-700 dark:text-text-body max-w-xl mx-auto my-8 shadow-xs no-print">
+              <h3 className="text-lg font-black text-primary dark:text-accent-soft mb-2">
+                শ্রেণি শিক্ষক হিসেবে অ্যাসাইনকৃত নন
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-text-muted leading-relaxed">
+                শুধুমাত্র নির্ধারিত শ্রেণি শিক্ষক (Class Teacher) তাঁর অ্যাসাইনকৃত শ্রেণির প্রকাশিত ফলাফল দেখতে ও প্রিন্ট করতে পারবেন। অনুগ্রহ করে অ্যাডমিনের সাথে যোগাযোগ করুন।
+              </p>
+            </div>
+          ) : !isAdmin &&
           !loading &&
           ((activeTab === "term" && !isPublished) ||
             (activeTab === "ct" && !isCTPublished) ||
@@ -2782,7 +2822,10 @@ function ClassWiseResultContent({ initialData = null }) {
   );
 }
 
-export default function ClassResultView({ initialData = null }) {
+export default function ClassResultView({
+  initialData = null,
+  initialUser = null,
+}) {
   const { t } = useLanguage();
   return (
     <Suspense
@@ -2792,7 +2835,10 @@ export default function ClassResultView({ initialData = null }) {
         </div>
       }
     >
-      <ClassWiseResultContent initialData={initialData} />
+      <ClassWiseResultContent
+        initialData={initialData}
+        initialUser={initialUser}
+      />
     </Suspense>
   );
 }

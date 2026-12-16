@@ -21,6 +21,7 @@ import {
   Settings,
   MessageSquareQuote,
   Frame,
+  ClipboardList,
 } from "lucide-react";
 import { IoNotificationsCircle } from "react-icons/io5";
 import LinkPendingHint from "@/components/shared/LinkPendingHint";
@@ -129,17 +130,20 @@ export default function Sidebar({ initialUser = null }) {
   const getDashboardHref = (role) => {
     switch (role) {
       case "admin":
+      case "superadmin":
+      case "super_admin":
         return "/dashboard/admin";
       case "teacher":
         return "/dashboard/teacher";
       case "staff":
         return "/dashboard/staff";
       case "accountant":
-        return "/dashboard/accountant";
+        return "/dashboard/accountant/finance";
       case "parent":
+      case "student":
         return "/dashboard/parent";
       default:
-        return "/dashboard/student";
+        return "/dashboard/parent";
     }
   };
 
@@ -325,6 +329,10 @@ export default function Sidebar({ initialUser = null }) {
           title: "শিক্ষক উপস্থিতি রিপোর্ট",
           href: "/dashboard/admin/teachers-management/attendance",
         },
+        {
+          title: "শ্রেণি শিক্ষক নির্ধারণ",
+          href: "/dashboard/admin/teachers-management/class-teachers",
+        },
       ],
     },
     {
@@ -389,19 +397,28 @@ export default function Sidebar({ initialUser = null }) {
     },
     {
       id: "parent-corner",
-      title: "অভিভাবক কর্নার",
-      icon: "👨‍👩‍👦",
-      lucideIcon: <Users className="w-5 h-5" />,
-      roles: ["parent"],
+      title: "শিক্ষার্থী ও অভিভাবক কর্নার",
+      icon: <GraduationCap className="w-4 h-4" />,
+      lucideIcon: <GraduationCap className="w-5 h-5" />,
+      roles: ["parent", "student"],
       dropdown: [
-        { title: "অভিভাবক ড্যাশবোর্ড", href: "/dashboard/parent" },
-        { title: "সন্তানের প্রোফাইল", href: "/dashboard/parent/child-profile" },
-        { title: "একাডেমিক রেজাল্ট", href: "/dashboard/parent/results" },
-        { title: "হাজিরা রিপোর্ট", href: "/dashboard/parent/attendance" },
-        { title: "ফি ও অনলাইন পেমেন্ট", href: "/dashboard/parent/payments" },
-        { title: "ক্লাস ও পরীক্ষার রুটিন", href: "/dashboard/parent/routines" },
-        { title: "শিক্ষকদের নোটিশ", href: "/dashboard/parent/notices" },
+        { title: "পোর্টাল ড্যাশবোর্ড", href: "/dashboard/parent" },
+        { title: "ভর্তি প্রোফাইল", href: "/dashboard/parent/child-profile" },
+        { title: "ফি ও ভাউচার", href: "/dashboard/parent/payments" },
+        { title: "পরীক্ষার রুটিন", href: "/dashboard/parent/routines" },
+        { title: "পরীক্ষার ফলাফল", href: "/dashboard/parent/results" },
+        { title: "প্রবেশপত্র (Admit Card)", href: "/dashboard/parent/admit-card" },
+        { title: "ডিজিটাল হাজিরা", href: "/dashboard/parent/attendance" },
+        { title: "অফিসিয়াল নোটিশ", href: "/dashboard/parent/notices" },
       ],
+    },
+    {
+      id: "teacher-class-notices",
+      title: "শ্রেণি নোটিশ বোর্ড",
+      icon: <IoNotificationsCircle />,
+      lucideIcon: <IoNotificationsCircle className="w-5 h-5" />,
+      href: "/dashboard/teacher/class-notices",
+      roles: ["teacher"],
     },
     {
       id: "notice-board",
@@ -460,16 +477,29 @@ export default function Sidebar({ initialUser = null }) {
       roles: ["admin"],
       permissions: ["manage_roles", "manage_users"],
     },
+    {
+      id: "superadmin-audit-logs",
+      title: "অডিট লগ (Audit Logs)",
+      icon: <ClipboardList className="w-4 h-4" />,
+      lucideIcon: <ClipboardList className="w-5 h-5" />,
+      href: "/dashboard/admin/audit-logs",
+      roles: ["superadmin", "super_admin"],
+    },
   ];
 
   const isItemAllowed = (item) => {
+    const isSuper = userRole === "superadmin" || userRole === "super_admin";
+    // Audit Logs strictly isolated to Super Admin only (regular admins cannot see it)
+    if (item.id === "superadmin-audit-logs") {
+      return isSuper;
+    }
     // Parent Portal is strictly isolated to Admin role only
     if (item.id === "parent-portal") {
-      return userRole === "admin" || userRole === "superadmin";
+      return userRole === "admin" || isSuper;
     }
-    // Parent Corner and Staff Corner are strictly isolated to their respective roles
+    // Unified Student & Parent Corner is strictly isolated to student and parent roles
     if (item.id === "parent-corner") {
-      return userRole === "parent";
+      return userRole === "parent" || userRole === "student";
     }
     if (item.id === "staff-corner") {
       return userRole === "staff";
@@ -478,9 +508,13 @@ export default function Sidebar({ initialUser = null }) {
     if (item.id === "teacher-cv-profile" && userRole === "teacher") {
       return false;
     }
+    // Admin already has full Notice Board with class/student targeting
+    if (item.id === "teacher-class-notices" && (userRole === "admin" || isSuper)) {
+      return false;
+    }
 
     // Admin has full access to all admin and shared menus
-    if (userRole === "admin" || userRole === "superadmin") return true;
+    if (userRole === "admin" || isSuper) return true;
 
     // Direct role match
     if (item.roles && item.roles.includes(userRole)) return true;
@@ -563,7 +597,10 @@ export default function Sidebar({ initialUser = null }) {
     return false;
   };
 
-  const isAdminOrSuper = userRole === "admin" || userRole === "superadmin";
+  const isAdminOrSuper =
+    userRole === "admin" ||
+    userRole === "superadmin" ||
+    userRole === "super_admin";
   const hasBaseFinanceAccess =
     isAdminOrSuper ||
     userRole === "accountant" ||
@@ -799,6 +836,9 @@ export default function Sidebar({ initialUser = null }) {
 
   const displayRoleName = (role) => {
     switch (role) {
+      case "superadmin":
+      case "super_admin":
+        return "Super Admin";
       case "admin":
         return "Admin";
       case "teacher":
@@ -809,6 +849,8 @@ export default function Sidebar({ initialUser = null }) {
         return "Accountant";
       case "parent":
         return "Parent";
+      case "student":
+        return "Student";
       default:
         return role;
     }

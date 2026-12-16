@@ -4,6 +4,7 @@ import React, { useState, useCallback } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { getRoleDashboardPath } from "@/lib/roleRouting";
 import { useLanguage } from "@/context/LanguageContext";
 import siteConfig from "@/config/siteConfig";
 import LinkPendingHint from "./LinkPendingHint";
@@ -48,7 +49,7 @@ export default function BottomNavbar() {
 
   const getDashboardPath = () => {
     if (!userRole) return "/";
-    return `/dashboard/${userRole.toLowerCase()}`;
+    return getRoleDashboardPath(userRole);
   };
 
   const handleLogout = async () => {

@@ -56,6 +56,7 @@ export default function AdminParentPortalPage() {
   const isAdmin =
     userRole === "admin" ||
     userRole === "superadmin" ||
+    userRole === "super_admin" ||
     userRole === "administrator";
 
   // Redirect non-admins immediately if session resolves to a non-admin role

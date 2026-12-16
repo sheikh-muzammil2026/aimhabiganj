@@ -3,11 +3,13 @@
 import { serverRequest } from "@/lib/serverActionClient";
 import { useState, useEffect, useCallback, useMemo, useRef, Suspense } from "react";
 import Link from "next/link";
-import { Printer, Loader2 } from "lucide-react";
+import { Printer, Loader2, KeyRound, Edit3, RotateCcw } from "lucide-react";
+import { toast } from "react-toastify";
 import { useReactToPrint } from "react-to-print";
 import Pagination from "@/components/dashboard/Pagination";
 import StudentFilterBar from "@/components/dashboard/students/StudentFilterBar";
 import StudentListPrintView from "@/components/dashboard/students/print/StudentListPrintView";
+import StudentPortalAccountModal from "@/components/dashboard/students/StudentPortalAccountModal";
 import useUrlPagination from "@/hooks/useUrlPagination";
 import {
   FEE_CATEGORIES,
@@ -47,6 +49,40 @@ function StudentsContent() {
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [portalAccountStudent, setPortalAccountStudent] = useState(null);
+  const [resettingStudentId, setResettingStudentId] = useState(null);
+
+  const handleResetStudentPassword = async (student) => {
+    const sid = String(student?.studentId || "").trim();
+    if (!sid || resettingStudentId) return;
+
+    const confirmed = window.confirm(
+      `শিক্ষার্থী "${student.studentNameBangla || sid}" (ID: ${sid}) এর পোর্টাল পাসওয়ার্ড ডিফল্ট শিক্ষার্থী আইডি (${sid})-এ রিসেট করবেন?`,
+    );
+    if (!confirmed) return;
+
+    try {
+      setResettingStudentId(sid);
+      const res = await serverRequest(
+        `${process.env.NEXT_PUBLIC_SERVER_API}/api/admin/students/${encodeURIComponent(sid)}/reset-password`,
+        { method: "POST" },
+      );
+      const json = await res.json();
+      if (json?.success) {
+        toast.success(
+          json.message ||
+            `পাসওয়ার্ড সফলভাবে ডিফল্ট শিক্ষার্থী আইডি (${sid})-এ রিসেট করা হয়েছে।`,
+        );
+      } else {
+        toast.error(json?.message || "পাসওয়ার্ড রিসেট করা যায়নি।");
+      }
+    } catch (err) {
+      console.error("Reset student password error:", err);
+      toast.error("সার্ভারে সমস্যা হয়েছে।");
+    } finally {
+      setResettingStudentId(null);
+    }
+  };
 
   // ফিল্টারিং স্টেটসমূহ
   const [searchTerm, setSearchTerm] = useState("");
@@ -433,13 +469,34 @@ function StudentsContent() {
                         </td>
                         <td className="py-3 px-4 text-slate-600">{student.currentAddress?.district || student.permanentAddress?.district || "N/A"}</td>
                         <td className="py-3 px-4 text-center">
-                          <div className="flex items-center justify-center">
+                          <div className="flex items-center justify-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => setPortalAccountStudent(student)}
+                              title="পোর্টাল লগইন সেটআপ (Student ID)"
+                              className="p-1.5 text-slate-600 hover:text-primary hover:bg-surface-tint rounded-lg transition-all cursor-pointer"
+                            >
+                              <KeyRound className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleResetStudentPassword(student)}
+                              disabled={resettingStudentId === student.studentId}
+                              title={`Reset Password to Student ID (${student.studentId || ""})`}
+                              className="p-1.5 text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition-all cursor-pointer disabled:opacity-50"
+                            >
+                              {resettingStudentId === student.studentId ? (
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                              ) : (
+                                <RotateCcw className="w-4 h-4" />
+                              )}
+                            </button>
                             <Link
                               href={`/dashboard/admin/students-management/edit/${id}`}
                               title="এডিট করুন"
                               className="p-1.5 text-slate-600 hover:text-amber-700 hover:bg-amber-100 rounded-lg transition-all"
                             >
-                              ✏️
+                              <Edit3 className="w-4 h-4" />
                             </Link>
                           </div>
                         </td>
@@ -481,13 +538,34 @@ function StudentsContent() {
                         </div>
                       </div>
                       {/* অ্যাকশন বাটন */}
-                      <div className="flex items-center bg-slate-50 p-1 rounded-lg border border-slate-200">
+                      <div className="flex items-center gap-1 bg-slate-50 p-1 rounded-lg border border-slate-200">
+                        <button
+                          type="button"
+                          onClick={() => setPortalAccountStudent(student)}
+                          className="p-1.5 text-slate-600 hover:text-primary hover:bg-surface-tint rounded-md cursor-pointer"
+                          title="পোর্টাল লগইন সেটআপ"
+                        >
+                          <KeyRound className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleResetStudentPassword(student)}
+                          disabled={resettingStudentId === student.studentId}
+                          className="p-1.5 text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-md cursor-pointer disabled:opacity-50"
+                          title={`Reset Password to Student ID (${student.studentId || ""})`}
+                        >
+                          {resettingStudentId === student.studentId ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <RotateCcw className="w-4 h-4" />
+                          )}
+                        </button>
                         <Link
                           href={`/dashboard/admin/students-management/edit/${id}`}
                           className="p-1.5 text-slate-600 hover:bg-amber-100 rounded-md"
                           title="এডিট করুন"
                         >
-                          ✏️
+                          <Edit3 className="w-4 h-4" />
                         </Link>
                       </div>
                     </div>
@@ -532,6 +610,14 @@ function StudentsContent() {
           </div>
         )}
       </div>
+
+      {/* পোর্টাল লগইন অ্যাকাউন্ট সেটআপ মডাল */}
+      {portalAccountStudent && (
+        <StudentPortalAccountModal
+          student={portalAccountStudent}
+          onClose={() => setPortalAccountStudent(null)}
+        />
+      )}
 
       {/* অফস্ক্রিন প্রিন্ট এলিমেন্ট (react-to-print এর জন্য প্রস্তুত) */}
       <div

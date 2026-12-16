@@ -6,6 +6,7 @@ import React, { useState, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useLanguage } from "@/context/LanguageContext";
 import LanguageSwitcher from "@/components/shared/LanguageSwitcher";
+import { getRoleDashboardPath } from "@/lib/roleRouting";
 
 export default function DashboardShellClient({ initialUser, children }) {
   const pathname = usePathname();
@@ -79,20 +80,7 @@ export default function DashboardShellClient({ initialUser, children }) {
       (pathname === "/dashboard" || pathname === "/dashboard/") &&
       initialUser?.role
     ) {
-      const role = String(initialUser.role).toLowerCase();
-      const target =
-        role === "admin" || role === "superadmin"
-          ? "/dashboard/admin"
-          : role === "teacher"
-            ? "/dashboard/teacher"
-            : role === "staff"
-              ? "/dashboard/staff"
-              : role === "accountant"
-                ? "/dashboard/accountant/finance"
-                : role === "parent"
-                  ? "/dashboard/parent"
-                  : "/dashboard/student";
-      router.replace(target);
+      router.replace(getRoleDashboardPath(initialUser.role));
     }
   }, [pathname, initialUser?.role, router]);
 

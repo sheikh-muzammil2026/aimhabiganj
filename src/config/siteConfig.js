@@ -43,9 +43,9 @@ export const siteConfig = {
   },
 
   description: {
-    bn: "দ্বীনি ও আধুনিক শিক্ষার এক অপূর্ব সমন্বয়। অভিজ্ঞ উলামায়ে কেরাম ও দক্ষ শিক্ষকমণ্ডলী দ্বারা পরিচালিত হবিগঞ্জের একটি নির্ভরযোগ্য ও যুগোপযোগী দ্বীনি শিক্ষা প্রতিষ্ঠান।",
-    en: "A distinguished blend of authentic Islamic scholarship and modern education. Managed by experienced Ulama and dedicated faculty in Habiganj.",
-    ar: "منظومة تعليمية رائدة تجمع بين الأصالة الشرعية والتميز الأكاديمي الحديث تحت إشراف نخبة من العلماء والأساتذة المتخصصين في حبيغنج.",
+    bn: "এইম হবিগঞ্জ বিদেশী বিশ্ববিদ্যালয় থেকে ডিগ্রি প্রাপ্ত অভিজ্ঞ শিক্ষকমণ্ডলী দ্বারা পরিচালিত একটি আধুনিক ও যুগোপযোগী দ্বীনি শিক্ষাপ্রতিষ্ঠান।",
+    en: "As-Salam Ideal Madrasah (AIM) Habiganj - Combining Islamic and modern education to build ideal citizens for the world and the Hereafter.",
+    ar: "مؤسسة تعليمية حديثة تجمع بين العلوم الإسلامية والعصرية لبناء جيل صالح للدنيا والآخرة.",
     shortBn:
       "আধুনিক ও সুশৃঙ্খল আবাসন ব্যবস্থাসহ একাডেমিক শিক্ষা ও হিফজ শিক্ষার এক অনন্য প্রতিষ্ঠান, হবিগঞ্জ।",
     shortEn:

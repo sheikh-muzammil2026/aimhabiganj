@@ -20,6 +20,7 @@ import {
   Check,
   Plus,
   Lock,
+  GraduationCap,
 } from "lucide-react";
 
 const API_BASE = process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:5000";
@@ -41,6 +42,7 @@ const AVAILABLE_PERMISSIONS = [
 
 const ROLES = [
   { value: "all", label: "সকল রোল" },
+  { value: "superadmin", label: "Super Admin" },
   { value: "admin", label: "Admin" },
   { value: "teacher", label: "Teacher" },
   { value: "staff", label: "Staff (স্টাফ)" },
@@ -70,6 +72,8 @@ export default function AdministrationPage() {
   const [userPermissions, setUserPermissions] = useState([]);
   const [customPermission, setCustomPermission] = useState("");
   const [deleteModalUser, setDeleteModalUser] = useState(null);
+  const [studentLinkModalUser, setStudentLinkModalUser] = useState(null);
+  const [studentIdInput, setStudentIdInput] = useState("");
   const [actionLoading, setActionLoading] = useState(false);
 
   // Fetch Users
@@ -198,6 +202,45 @@ export default function AdministrationPage() {
     }
   };
 
+  // 2.5 Link Student ID(s) to User Handler
+  const handleSaveStudentLink = async (e) => {
+    e.preventDefault();
+    if (!studentLinkModalUser) return;
+    try {
+      setActionLoading(true);
+      const res = await serverRequest(
+        `${API_BASE}/api/admin/users/${studentLinkModalUser.id}/student-link`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ studentId: studentIdInput.trim() }),
+        },
+      );
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || "শিক্ষার্থী আইডি লিংক ব্যর্থ হয়েছে");
+      }
+
+      setUsers((prev) =>
+        prev.map((u) =>
+          u.id === studentLinkModalUser.id
+            ? {
+                ...u,
+                studentId: data.studentId || "",
+                linkedStudentIds: data.linkedStudentIds || [],
+              }
+            : u,
+        ),
+      );
+      showToast(data.message || "শিক্ষার্থী আইডি লিংক আপডেট হয়েছে!");
+      setStudentLinkModalUser(null);
+    } catch (err) {
+      showToast(err.message, "error");
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   // 3. Status Ban / Unban Toggle Handler
   const handleToggleStatus = async (user) => {
     const nextBanState = !user.isBanned;
@@ -254,6 +297,9 @@ export default function AdministrationPage() {
   // Helper Badge Color for Roles
   const getRoleBadge = (role) => {
     switch ((role || "").toLowerCase()) {
+      case "superadmin":
+      case "super_admin":
+        return "bg-indigo-50 text-indigo-700 border-indigo-200";
       case "admin":
         return "bg-rose-50 text-rose-700 border-rose-200";
       case "teacher":
@@ -444,7 +490,14 @@ export default function AdministrationPage() {
                           )}
                           <div>
                             <p className="font-semibold text-slate-800">{user.name}</p>
-                            <p className="text-[11px] text-slate-400">ID: {user.id.slice(-6)}</p>
+                            <p className="text-[11px] text-slate-400">
+                              ID: {user.id.slice(-6)}
+                              {user.studentId ? (
+                                <span className="ml-2 px-1.5 py-0.5 rounded bg-surface-tint text-primary font-mono font-bold">
+                                  Student ID: {user.studentId}
+                                </span>
+                              ) : null}
+                            </p>
                           </div>
                         </div>
                       </td>
@@ -530,6 +583,23 @@ export default function AdministrationPage() {
                             className="p-1.5 text-slate-600 hover:text-indigo-700 hover:bg-indigo-50 rounded-lg transition-colors"
                           >
                             <KeyRound className="w-4 h-4" />
+                          </button>
+
+                          {/* Student ID Link Button */}
+                          <button
+                            title="শিক্ষার্থী আইডি লিংক করুন (Student ID)"
+                            onClick={() => {
+                              setStudentLinkModalUser(user);
+                              setStudentIdInput(
+                                Array.isArray(user.linkedStudentIds) &&
+                                  user.linkedStudentIds.length > 0
+                                  ? user.linkedStudentIds.join(", ")
+                                  : user.studentId || "",
+                              );
+                            }}
+                            className="p-1.5 text-slate-600 hover:text-primary hover:bg-surface-tint rounded-lg transition-colors"
+                          >
+                            <GraduationCap className="w-4 h-4" />
                           </button>
 
                           {/* Ban / Unban Toggle Button */}
@@ -821,6 +891,72 @@ export default function AdministrationPage() {
               </button>
             </div>
           </div>
+        </div>
+      )}
+      {/* 4. STUDENT ID LINK MODAL */}
+      {studentLinkModalUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
+          <form
+            onSubmit={handleSaveStudentLink}
+            className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100 space-y-4"
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-surface-tint text-primary flex items-center justify-center">
+                  <GraduationCap className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-sm text-slate-800">
+                    শিক্ষার্থী আইডি লিংক করুন
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    {studentLinkModalUser.name} ({studentLinkModalUser.email})
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setStudentLinkModalUser(null)}
+                className="p-1 text-slate-400 hover:text-slate-600 rounded-lg"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                শিক্ষার্থী আইডি নম্বর (একাধিক সন্তানের জন্য কমা দিয়ে লিখুন)
+              </label>
+              <input
+                type="text"
+                value={studentIdInput}
+                onChange={(e) => setStudentIdInput(e.target.value)}
+                placeholder="যেমন: 0401 অথবা 0401, 0402"
+                className="w-full px-3.5 py-2.5 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-accent"
+              />
+              <p className="mt-1 text-[11px] text-slate-500">
+                খালি রেখে সংরক্ষণ করলে লিংক মুছে যাবে।
+              </p>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setStudentLinkModalUser(null)}
+                disabled={actionLoading}
+                className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+              >
+                বাতিল
+              </button>
+              <button
+                type="submit"
+                disabled={actionLoading}
+                className="px-5 py-2 text-xs font-semibold text-white bg-primary hover:bg-primary-hover rounded-xl transition-colors shadow-xs disabled:opacity-50"
+              >
+                {actionLoading ? "সংরক্ষণ হচ্ছে..." : "সংরক্ষণ করুন"}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>

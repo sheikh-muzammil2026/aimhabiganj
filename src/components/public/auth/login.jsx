@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { getRoleDashboardPath, isAdminOrSuperRole } from "@/lib/roleRouting";
 import { toast } from "react-toastify";
 import { Eye, EyeOff, X } from "lucide-react";
 import siteConfig from "@/config/siteConfig";
@@ -14,29 +15,18 @@ export default function LoginPage({ onClose }) {
   const { data: session, isPending } = authClient.useSession();
 
   const [formData, setFormData] = useState({
-    email: "",
+    identifier: "",
     password: "",
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
+  const resolveRoleDashboard = (rawRole) => getRoleDashboardPath(rawRole);
+
   // If already logged in, redirect to the appropriate dashboard
   useEffect(() => {
     if (!isPending && session?.user) {
-      const userRole = (session.user.role || "student").toLowerCase();
-      const target =
-        userRole === "admin"
-          ? "/dashboard/admin"
-          : userRole === "teacher"
-          ? "/dashboard/teacher"
-          : userRole === "staff"
-          ? "/dashboard/staff"
-          : userRole === "accountant"
-          ? "/dashboard/accountant"
-          : userRole === "parent"
-          ? "/dashboard/parent"
-          : "/dashboard/student";
-      router.replace(target);
+      router.replace(resolveRoleDashboard(session.user.role));
     }
   }, [session, isPending, router]);
 
@@ -51,15 +41,52 @@ export default function LoginPage({ onClose }) {
     try {
       setIsSubmitting(true);
 
-      const { data, error } = await authClient.signIn.email({
-        email: formData.email,
-        password: formData.password,
-      });
+      const rawIdentifier = String(formData.identifier || "").trim();
+      const isEmailLogin = rawIdentifier.includes("@");
 
-      if (data && !error) {
-        toast.success("স্বাগতম! লগইন সফল হয়েছে।");
+      let loggedInUser = null;
+      let authErrorMessage = null;
 
-        const userRole = (data?.user?.role || "student").toLowerCase();
+      if (isEmailLogin) {
+        const { data, error } = await authClient.signIn.email({
+          email: rawIdentifier,
+          password: formData.password,
+        });
+        if (data && !error) {
+          loggedInUser = data.user;
+        } else {
+          authErrorMessage =
+            error?.message || "ভুল ইমেইল বা পাসওয়ার্ড। আবার চেষ্টা করুন।";
+        }
+      } else {
+        const res = await fetch("/api/auth/student-login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            identifier: rawIdentifier,
+            password: formData.password,
+          }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (res.ok && json?.success) {
+          loggedInUser = json.user;
+        } else {
+          authErrorMessage =
+            json?.message || "ভুল শিক্ষার্থী আইডি বা পাসওয়ার্ড। আবার চেষ্টা করুন।";
+        }
+      }
+
+      if (loggedInUser) {
+        if (loggedInUser.mustChangePassword) {
+          toast.info(
+            "লগইন সফল হয়েছে! নিরাপত্তার জন্য প্রোফাইল পেজ থেকে ডিফল্ট পাসওয়ার্ড পরিবর্তন করে নিন।",
+          );
+        } else {
+          toast.success("স্বাগতম! লগইন সফল হয়েছে।");
+        }
+
+        const userRole = (loggedInUser?.role || "student").toLowerCase();
+        const isAdminOrSuper = isAdminOrSuperRole(userRole);
 
         // 1. Check for callbackUrl query parameter
         let callbackUrl = null;
@@ -76,13 +103,27 @@ export default function LoginPage({ onClose }) {
           !callbackUrl.startsWith("/login")
         ) {
           if (callbackUrl.startsWith("/dashboard")) {
+            const normalizedCallback = callbackUrl.replace(
+              /^\/dashboard\/(super_admin|super-admin|superadmin)(\/|$)/i,
+              "/dashboard/admin$2",
+            );
+            const isStudentOrParentCallback =
+              (userRole === "student" || userRole === "parent") &&
+              (normalizedCallback.startsWith("/dashboard/parent") ||
+                normalizedCallback.startsWith("/dashboard/student"));
             if (
-              userRole === "admin" ||
-              callbackUrl.startsWith(`/dashboard/${userRole}`) ||
-              callbackUrl.startsWith("/dashboard/profile-settings") ||
-              callbackUrl.startsWith("/dashboard/shared")
+              isAdminOrSuper ||
+              isStudentOrParentCallback ||
+              normalizedCallback.startsWith(`/dashboard/${userRole}`) ||
+              normalizedCallback.startsWith("/dashboard/profile-settings") ||
+              normalizedCallback.startsWith("/dashboard/shared")
             ) {
-              targetUrl = callbackUrl;
+              targetUrl = normalizedCallback.startsWith("/dashboard/student")
+                ? "/dashboard/parent"
+                : normalizedCallback === "/dashboard" ||
+                    normalizedCallback === "/dashboard/"
+                  ? resolveRoleDashboard(userRole)
+                  : normalizedCallback;
             }
           } else {
             targetUrl = callbackUrl;
@@ -90,21 +131,7 @@ export default function LoginPage({ onClose }) {
         }
 
         if (!targetUrl) {
-          if (userRole === "admin") {
-            targetUrl = "/dashboard/admin";
-          } else if (userRole === "teacher") {
-            targetUrl = "/dashboard/teacher";
-          } else if (userRole === "staff") {
-            targetUrl = "/dashboard/staff";
-          } else if (userRole === "accountant") {
-            targetUrl = "/dashboard/accountant";
-          } else if (userRole === "parent") {
-            targetUrl = "/dashboard/parent";
-          } else if (userRole === "student") {
-            targetUrl = "/dashboard/student";
-          } else {
-            targetUrl = "/dashboard";
-          }
+          targetUrl = resolveRoleDashboard(userRole);
         }
 
         // 2. Broadcast auth sync event across tabs and components (like sidebar)
@@ -130,10 +157,8 @@ export default function LoginPage({ onClose }) {
         return;
       }
 
-      if (error) {
-        toast.error(
-          error.message || "ভুল ইমেইল বা পাসওয়ার্ড। আবার চেষ্টা করুন।",
-        );
+      if (authErrorMessage) {
+        toast.error(authErrorMessage);
         setIsSubmitting(false);
       }
     } catch (err) {
@@ -191,20 +216,24 @@ export default function LoginPage({ onClose }) {
 
           <form className="mt-6 space-y-5" onSubmit={handleSubmit}>
             <div className="space-y-4">
-              {/* ইমেইল ইনপুট */}
+              {/* ইমেইল অথবা শিক্ষার্থী আইডি ইনপুট */}
               <div>
                 <label className="block text-xs font-bold text-primary mb-1.5">
-                  ইমেইল ঠিকানা
+                  ইমেইল অথবা শিক্ষার্থী আইডি (Student ID)
                 </label>
                 <input
-                  name="email"
-                  type="email"
+                  name="identifier"
+                  type="text"
+                  autoComplete="username"
                   required
-                  value={formData.email}
+                  value={formData.identifier}
                   onChange={handleChange}
-                  placeholder="example@domain.com"
+                  placeholder="example@domain.com অথবা 0401"
                   className="w-full px-3.5 py-2.5 border border-border-soft rounded-xl bg-white text-text-body focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent text-sm transition-all"
                 />
+                <p className="mt-1 text-[11px] text-slate-500">
+                  শিক্ষার্থী ও অভিভাবক সরাসরি শিক্ষার্থী আইডি দিয়ে লগইন করতে পারবেন। প্রথমবার লগইনের ডিফল্ট পাসওয়ার্ড হলো শিক্ষার্থী আইডি নম্বর।
+                </p>
               </div>
 
               {/* পাসওয়ার্ড ইনপুট */}

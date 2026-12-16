@@ -4,6 +4,7 @@ import { serverRequest } from "@/lib/serverActionClient";
 import React, { useState, useEffect } from "react";
 import { toast } from "react-toastify";
 import Link from "next/link";
+import { KeyRound } from "lucide-react";
 
 function extractAdmissionList(payload) {
   if (Array.isArray(payload)) return payload;
@@ -54,16 +55,24 @@ export default function AdminAdmissionDashboard({ initialData = {} }) {
       const data = await response.json();
 
       if (data.success) {
-        toast.success(`📢 ফরমটি সফলভাবে ${newStatus} করা হয়েছে!`);
+        toast.success(
+          newStatus === "Approved" && data.studentId
+            ? `আবেদন অনুমোদিত হয়েছে! Default Login ID & Password: ${data.studentId}`
+            : data.message || `ফরমটি সফলভাবে ${newStatus} করা হয়েছে!`,
+        );
         setAdmissionRequests((prev) =>
           prev.map((req) =>
             (req._id?.$oid || req._id) === id
-              ? { ...req, status: newStatus }
+              ? {
+                  ...req,
+                  status: newStatus,
+                  studentId: data.studentId || req.studentId,
+                }
               : req,
           ),
         );
         setActionMessage(data.message);
-        setTimeout(() => setActionMessage(""), 4000);
+        setTimeout(() => setActionMessage(""), 6000);
       }
     } catch (error) {
       toast.error("স্ট্যাটাস আপডেট করা যায়নি।");
@@ -125,11 +134,21 @@ export default function AdminAdmissionDashboard({ initialData = {} }) {
         </div>
 
         <div className="inline-flex items-center gap-2 bg-emerald-900/5 px-4 py-2 rounded-xl w-fit border border-emerald-900/10 text-xs sm:text-sm font-bold text-emerald-900">
-          <span>📥 মোট আবেদন রিকোয়েস্ট:</span>
+          <span>মোট আবেদন রিকোয়েস্ট:</span>
           <span className="bg-emerald-800 text-white px-2.5 py-0.5 rounded-lg text-xs font-black">
             {admissionRequests.length}
           </span>
         </div>
+      </div>
+
+      {/* Default Student Portal Credential Policy Notice */}
+      <div className="p-3.5 rounded-xl bg-surface-tint border border-border-soft/60 flex items-start gap-2.5 text-xs text-primary">
+        <KeyRound className="w-4 h-4 text-accent shrink-0 mt-0.5" />
+        <p className="leading-relaxed">
+          <strong className="font-black">ডিফল্ট পোর্টাল লগইন নীতি (Default Login ID &amp; Password: Student ID):</strong>{" "}
+          কোনো ভর্তি আবেদন অনুমোদন (Approve) করার সাথে সাথে শিক্ষার্থীর পোর্টাল অ্যাকাউন্ট স্বয়ংক্রিয়ভাবে তৈরি হবে এবং তাদের{" "}
+          <strong>শিক্ষার্থী আইডি (Student ID)</strong>-ই প্রাথমিক লগইন আইডি ও ডিফল্ট পাসওয়ার্ড হিসেবে নির্ধারিত হবে।
+        </p>
       </div>
 
       {actionMessage && (

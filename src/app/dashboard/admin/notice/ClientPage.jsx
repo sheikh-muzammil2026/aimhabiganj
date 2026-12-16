@@ -21,10 +21,42 @@ import {
   ChevronRight,
   Eye,
   Megaphone,
+  Globe,
+  Users,
+  GraduationCap,
+  UserCheck,
 } from "lucide-react";
 import { toast } from "react-toastify";
+import { CLASS_ORDER } from "@/lib/studentUtils";
 
-const API_BASE = process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:5000";
+const API_BASE = process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:8000";
+
+const AUDIENCE_OPTIONS = [
+  {
+    id: "public",
+    label: "পাবলিক (হোমপেজ ও পাবলিক নোটিশ বোর্ড)",
+    short: "পাবলিক (হোমপেজ)",
+    badgeClass: "bg-sky-50 text-sky-700 border-sky-200",
+  },
+  {
+    id: "all_students",
+    label: "সকল শিক্ষার্থী (অফিসিয়াল পোর্টাল নোটিশ)",
+    short: "সকল শিক্ষার্থী (অফিসিয়াল)",
+    badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  },
+  {
+    id: "class_students",
+    label: "নির্দিষ্ট শ্রেণির সকল শিক্ষার্থী",
+    short: "শ্রেণিভিত্তিক",
+    badgeClass: "bg-indigo-50 text-indigo-700 border-indigo-200",
+  },
+  {
+    id: "specific_student",
+    label: "নির্দিষ্ট শিক্ষার্থী (Student ID / নাম)",
+    short: "ব্যক্তিগত শিক্ষার্থী",
+    badgeClass: "bg-amber-50 text-amber-800 border-amber-200",
+  },
+];
 
 const CATEGORIES = [
   { id: "all", label: "সকল ক্যাটাগরি" },
@@ -61,6 +93,7 @@ export default function AdminNoticeManagement() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [audienceFilter, setAudienceFilter] = useState("all");
 
   // Modal states
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -68,11 +101,21 @@ export default function AdminNoticeManagement() {
   const [editingNotice, setEditingNotice] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
+  // Student autocomplete search state for specific_student targeting
+  const [studentQuery, setStudentQuery] = useState("");
+  const [studentMatches, setStudentMatches] = useState([]);
+  const [searchingStudents, setSearchingStudents] = useState(false);
+
   // Form State
   const [formData, setFormData] = useState({
     title: "",
     description: "",
     category: "general",
+    priority: "normal",
+    audienceType: "public",
+    targetClass: "",
+    targetStudentId: "",
+    targetStudentName: "",
     showInTicker: false,
     isActive: true,
     publishDate: new Date().toISOString().split("T")[0],
@@ -80,11 +123,13 @@ export default function AdminNoticeManagement() {
     attachmentUrl: "",
   });
 
-  // Load notices from server
+  // Load notices from server (scope=all for Admin panel)
   const fetchNotices = async () => {
     try {
       setLoading(true);
-      const res = await serverRequest(`${API_BASE}/api/notices?limit=100`);
+      const res = await serverRequest(
+        `${API_BASE}/api/notices?scope=all&limit=150`,
+      );
       const data = await res.json();
       if (data.success) {
         setNotices(data.notices || []);
@@ -100,16 +145,75 @@ export default function AdminNoticeManagement() {
   };
 
   useEffect(() => {
-    fetchNotices();
+    let active = true;
+    const loadInitial = async () => {
+      try {
+        const res = await serverRequest(
+          `${API_BASE}/api/notices?scope=all&limit=150`,
+        );
+        const data = await res.json();
+        if (!active) return;
+        if (data.success) {
+          setNotices(data.notices || []);
+        } else {
+          toast.error(data.message || "নোটিশ ডাটা পাওয়া যায়নি");
+        }
+      } catch (err) {
+        if (!active) return;
+        console.error("Failed to fetch notices:", err);
+        toast.error("সার্ভার থেকে নোটিশ লোড করতে সমস্যা হয়েছে");
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    loadInitial();
+    return () => {
+      active = false;
+    };
   }, []);
+
+  // Debounced student search when targeting a specific student
+  useEffect(() => {
+    if (formData.audienceType !== "specific_student") return;
+    const q = studentQuery.trim();
+    if (!q) return;
+    let active = true;
+    const timer = setTimeout(async () => {
+      try {
+        setSearchingStudents(true);
+        const res = await serverRequest(
+          `${API_BASE}/api/students?status=Approved&activity=active&limit=10&search=${encodeURIComponent(q)}`,
+        );
+        const json = await res.json();
+        if (active && json?.success && Array.isArray(json.data)) {
+          setStudentMatches(json.data);
+        }
+      } catch (err) {
+        console.warn("Student lookup error:", err);
+      } finally {
+        if (active) setSearchingStudents(false);
+      }
+    }, 250);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [studentQuery, formData.audienceType]);
 
   // Form reset / open create modal
   const handleOpenCreateModal = () => {
     setEditingNotice(null);
+    setStudentQuery("");
+    setStudentMatches([]);
     setFormData({
       title: "",
       description: "",
       category: "general",
+      priority: "normal",
+      audienceType: "public",
+      targetClass: "",
+      targetStudentId: "",
+      targetStudentName: "",
       showInTicker: false,
       isActive: true,
       publishDate: new Date().toISOString().split("T")[0],
@@ -122,11 +226,25 @@ export default function AdminNoticeManagement() {
   // Open edit modal
   const handleOpenEditModal = (notice) => {
     setEditingNotice(notice);
+    setStudentQuery(
+      notice.targetStudentId
+        ? `${notice.targetStudentName || ""} (${notice.targetStudentId})`.trim()
+        : "",
+    );
+    setStudentMatches([]);
     setFormData({
       title: notice.title || "",
       description: notice.description || "",
       category: notice.category || "general",
-      showInTicker: Boolean(notice.showInTicker),
+      priority: notice.priority || "normal",
+      audienceType: notice.audienceType || "public",
+      targetClass: notice.targetClass || "",
+      targetStudentId: notice.targetStudentId || "",
+      targetStudentName: notice.targetStudentName || "",
+      showInTicker:
+        (notice.audienceType || "public") === "public"
+          ? Boolean(notice.showInTicker)
+          : false,
       isActive: notice.isActive !== false,
       publishDate: notice.publishDate
         ? new Date(notice.publishDate).toISOString().split("T")[0]
@@ -275,7 +393,11 @@ export default function AdminNoticeManagement() {
           ? n.isActive !== false
           : n.isActive === false;
 
-    return matchesSearch && matchesCategory && matchesStatus;
+    const noticeAudience = n.audienceType || "public";
+    const matchesAudience =
+      audienceFilter === "all" || noticeAudience === audienceFilter;
+
+    return matchesSearch && matchesCategory && matchesStatus && matchesAudience;
   });
 
   // Analytics Stats
@@ -414,6 +536,19 @@ export default function AdminNoticeManagement() {
             </select>
 
             <select
+              value={audienceFilter}
+              onChange={(e) => setAudienceFilter(e.target.value)}
+              className="px-3 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            >
+              <option value="all">সকল লক্ষ্যমাত্রা (Audience)</option>
+              {AUDIENCE_OPTIONS.map((opt) => (
+                <option key={opt.id} value={opt.id}>
+                  {opt.short}
+                </option>
+              ))}
+            </select>
+
+            <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
               className="px-3 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
@@ -476,6 +611,42 @@ export default function AdminNoticeManagement() {
                             >
                               {notice.title}
                             </h4>
+                            <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                              {(() => {
+                                const audKey = notice.audienceType || "public";
+                                const audObj =
+                                  AUDIENCE_OPTIONS.find((a) => a.id === audKey) ||
+                                  AUDIENCE_OPTIONS[0];
+                                return (
+                                  <span
+                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border ${audObj.badgeClass}`}
+                                  >
+                                    {audKey === "public" ? (
+                                      <Globe className="w-3 h-3" />
+                                    ) : audKey === "specific_student" ? (
+                                      <UserCheck className="w-3 h-3" />
+                                    ) : audKey === "class_students" ? (
+                                      <GraduationCap className="w-3 h-3" />
+                                    ) : (
+                                      <Users className="w-3 h-3" />
+                                    )}
+                                    <span>
+                                      {audKey === "class_students" && notice.targetClass
+                                        ? `শ্রেণি: ${notice.targetClass}`
+                                        : audKey === "specific_student" &&
+                                            notice.targetStudentId
+                                          ? `শিক্ষার্থী: ${notice.targetStudentName || ""} (${notice.targetStudentId})`
+                                          : audObj.short}
+                                    </span>
+                                  </span>
+                                );
+                              })()}
+                              {notice.senderRole === "class_teacher" && (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
+                                  শ্রেণি শিক্ষক: {notice.senderName || "শিক্ষক"}
+                                </span>
+                              )}
+                            </div>
                             <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">
                               {notice.description ||
                                 "কোনো বিবরণ প্রদান করা হয়নি"}
@@ -655,6 +826,151 @@ export default function AdminNoticeManagement() {
                 />
               </div>
 
+              {/* Target Audience Selector */}
+              <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 p-4 rounded-2xl space-y-3">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                  নোটিশ প্রাপক নির্বাচন করুন (Target Audience) *
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {AUDIENCE_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          audienceType: opt.id,
+                          showInTicker:
+                            opt.id === "public" ? prev.showInTicker : false,
+                        }))
+                      }
+                      className={`text-left px-3 py-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                        formData.audienceType === opt.id
+                          ? "bg-primary text-white border-primary shadow-xs"
+                          : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-accent"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Specific Class Picker */}
+                {formData.audienceType === "class_students" && (
+                  <div className="pt-1">
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      লক্ষ্য শ্রেণি নির্বাচন করুন *
+                    </label>
+                    <select
+                      required
+                      value={formData.targetClass}
+                      onChange={(e) =>
+                        setFormData({ ...formData, targetClass: e.target.value })
+                      }
+                      className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-800 dark:text-slate-200"
+                    >
+                      <option value="">-- শ্রেণি নির্বাচন করুন --</option>
+                      {CLASS_ORDER.map((cls) => (
+                        <option key={cls} value={cls}>
+                          {cls}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                {/* Specific Student Autocomplete Picker */}
+                {formData.audienceType === "specific_student" && (
+                  <div className="pt-1 space-y-2">
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                      নির্দিষ্ট শিক্ষার্থী খুঁজুন (Student ID বা নাম) *
+                    </label>
+                    <input
+                      type="text"
+                      value={studentQuery}
+                      onChange={(e) => {
+                        setStudentQuery(e.target.value);
+                        if (!e.target.value.trim()) {
+                          setStudentMatches([]);
+                          setFormData((prev) => ({
+                            ...prev,
+                            targetStudentId: "",
+                            targetStudentName: "",
+                          }));
+                        }
+                      }}
+                      placeholder="শিক্ষার্থী আইডি (যেমন: 0401) অথবা নাম লিখুন..."
+                      className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-800 dark:text-slate-200"
+                    />
+
+                    {formData.targetStudentId && (
+                      <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+                        <span>
+                          নির্বাচিত শিক্ষার্থী:{" "}
+                          <strong>{formData.targetStudentName}</strong> (ID:{" "}
+                          <strong className="font-mono">
+                            {formData.targetStudentId}
+                          </strong>
+                          )
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setStudentQuery("");
+                            setFormData((prev) => ({
+                              ...prev,
+                              targetStudentId: "",
+                              targetStudentName: "",
+                            }));
+                          }}
+                          className="text-rose-600 font-bold hover:underline cursor-pointer"
+                        >
+                          পরিবর্তন
+                        </button>
+                      </div>
+                    )}
+
+                    {searchingStudents && (
+                      <p className="text-[11px] text-slate-500">
+                        শিক্ষার্থী খোঁজা হচ্ছে...
+                      </p>
+                    )}
+
+                    {studentMatches.length > 0 && !formData.targetStudentId && (
+                      <div className="max-h-40 overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl divide-y divide-slate-100">
+                        {studentMatches.map((stu) => {
+                          const sName =
+                            stu.studentNameBangla || stu.studentNameEnglish || "";
+                          return (
+                            <button
+                              key={String(stu._id)}
+                              type="button"
+                              onClick={() => {
+                                setFormData((prev) => ({
+                                  ...prev,
+                                  targetStudentId: String(stu.studentId || ""),
+                                  targetStudentName: sName,
+                                }));
+                                setStudentQuery(`${sName} (${stu.studentId})`);
+                                setStudentMatches([]);
+                              }}
+                              className="w-full text-left px-3 py-2 text-xs hover:bg-surface-tint flex items-center justify-between cursor-pointer"
+                            >
+                              <span className="font-bold text-slate-800">
+                                {sName}
+                              </span>
+                              <span className="font-mono text-primary font-bold">
+                                ID: {stu.studentId}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
               {/* Category & Priority */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -673,6 +989,23 @@ export default function AdminNoticeManagement() {
                     <option value="admission">ভর্তি সংক্রান্ত</option>
                     <option value="general">সাধারণ নোটিশ</option>
                     <option value="urgent">অতীব জরুরি</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                    অগ্রাধিকার (Priority)
+                  </label>
+                  <select
+                    value={formData.priority}
+                    onChange={(e) =>
+                      setFormData({ ...formData, priority: e.target.value })
+                    }
+                    className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  >
+                    <option value="normal">সাধারণ</option>
+                    <option value="important">গুরুত্বপূর্ণ</option>
+                    <option value="urgent">জরুরি</option>
                   </select>
                 </div>
               </div>
@@ -742,33 +1075,41 @@ export default function AdminNoticeManagement() {
 
               {/* Ticker & Active Toggles */}
               <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 p-4 rounded-2xl space-y-3">
-                <label className="flex items-center justify-between cursor-pointer">
-                  <div className="flex items-center gap-2">
-                    <Radio className="w-4 h-4 text-amber-600 animate-pulse" />
-                    <div>
-                      <span className="text-sm font-bold text-slate-800 dark:text-slate-100">
-                        পাবলিক টপ হেডারের টিকারে প্রদর্শন করুন
-                      </span>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
-                        সক্রিয় করলে এই নোটিশটি ওয়েবসাইটের প্রধান হেডারে
-                        ডানে-বামে স্ক্রল হতে থাকবে।
-                      </p>
+                {formData.audienceType === "public" && (
+                  <label className="flex items-center justify-between cursor-pointer">
+                    <div className="flex items-center gap-2">
+                      <Radio className="w-4 h-4 text-amber-600 animate-pulse" />
+                      <div>
+                        <span className="text-sm font-bold text-slate-800 dark:text-slate-100">
+                          পাবলিক টপ হেডারের টিকারে প্রদর্শন করুন
+                        </span>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          সক্রিয় করলে এই নোটিশটি ওয়েবসাইটের প্রধান হেডারে
+                          ডানে-বামে স্ক্রল হতে থাকবে।
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={formData.showInTicker}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        showInTicker: e.target.checked,
-                      })
-                    }
-                    className="w-5 h-5 accent-amber-600 rounded cursor-pointer"
-                  />
-                </label>
+                    <input
+                      type="checkbox"
+                      checked={formData.showInTicker}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          showInTicker: e.target.checked,
+                        })
+                      }
+                      className="w-5 h-5 accent-amber-600 rounded cursor-pointer"
+                    />
+                  </label>
+                )}
 
-                <div className="border-t border-amber-200/60 dark:border-amber-900/40 pt-2">
+                <div
+                  className={
+                    formData.audienceType === "public"
+                      ? "border-t border-amber-200/60 dark:border-amber-900/40 pt-2"
+                      : ""
+                  }
+                >
                   <label className="flex items-center justify-between cursor-pointer">
                     <div>
                       <span className="text-sm font-bold text-slate-800 dark:text-slate-100">

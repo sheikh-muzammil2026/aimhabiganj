@@ -17,6 +17,7 @@ import {
   LogIn,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import { getRoleDashboardPath } from "@/lib/roleRouting";
 import { useLanguage } from "@/context/LanguageContext";
 import siteConfig from "@/config/siteConfig";
 import NavbarTicker from "./NavbarTicker";
@@ -140,7 +141,7 @@ export default function Navbar({ initialTickerNotices = [] }) {
 
   const getDashboardPath = () => {
     if (!userRole) return "/";
-    return `/dashboard/${userRole.toLowerCase()}`;
+    return getRoleDashboardPath(userRole);
   };
 
   const scrollToElementCleanly = useCallback((hash) => {

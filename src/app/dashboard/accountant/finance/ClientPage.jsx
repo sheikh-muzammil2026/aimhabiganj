@@ -202,6 +202,7 @@ export default function FinanceDashboard({
   const isAdmin =
     resolvedRole === "admin" ||
     resolvedRole === "superadmin" ||
+    resolvedRole === "super_admin" ||
     resolvedRole === "administrator";
 
   const getAuthHeaders = useCallback(

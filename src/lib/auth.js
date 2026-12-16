@@ -68,6 +68,7 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     autoSignIn: false,
+    minPasswordLength: 4, // Allows 4-digit default Student ID initial passwords (e.g. 0401); user password-change enforces >= 6 chars
   },
   session: {
     cookieCache: {
@@ -92,6 +93,26 @@ export const auth = betterAuth({
         required: false,
       },
       isBanned: {
+        type: "boolean",
+        defaultValue: false,
+        required: false,
+      },
+      studentId: {
+        type: "string",
+        defaultValue: "",
+        required: false,
+      },
+      studentMongoId: {
+        type: "string",
+        defaultValue: "",
+        required: false,
+      },
+      linkedStudentIds: {
+        type: "string[]",
+        defaultValue: [],
+        required: false,
+      },
+      mustChangePassword: {
         type: "boolean",
         defaultValue: false,
         required: false,

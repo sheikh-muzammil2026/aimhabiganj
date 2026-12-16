@@ -8,7 +8,12 @@ export const dynamic = "force-dynamic";
 function hasPendingVouchersAccess(user) {
   if (!user) return false;
   const role = String(user.role || "").toLowerCase();
-  if (role === "admin" || role === "superadmin" || role === "administrator") {
+  if (
+    role === "admin" ||
+    role === "superadmin" ||
+    role === "super_admin" ||
+    role === "administrator"
+  ) {
     return true;
   }
   const perms = Array.isArray(user.permissions)

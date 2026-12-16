@@ -43,7 +43,8 @@ function TeacherMarkInputContent({ initialData = null }) {
   const user = session?.user;
   const isAdmin =
     user?.role?.toLowerCase() === "admin" ||
-    user?.role?.toLowerCase() === "superadmin";
+    user?.role?.toLowerCase() === "superadmin" ||
+    user?.role?.toLowerCase() === "super_admin";
 
   const userRef = useRef(user);
   useEffect(() => {
