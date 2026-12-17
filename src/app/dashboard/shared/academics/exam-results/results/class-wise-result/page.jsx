@@ -1,4 +1,4 @@
-import ClientPage from "./ClientPage";
+import ClientPage from "@/components/dashboard/shared/academics/ClassWiseResultClient";
 import { expressGet } from "@/lib/expressApi";
 import { getLiveUserProfile } from "@/lib/serverData";
 

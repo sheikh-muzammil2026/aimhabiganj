@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import ClientPage from "./ClientPage";
+import ClientPage from "@/components/dashboard/admin/finance/FinanceSalaryDeductionClient";
 import { expressGet } from "@/lib/expressApi";
 import { getLiveUserProfile } from "@/lib/serverData";
 
@@ -36,12 +36,14 @@ export default async function SalaryDeductionPage({ searchParams }) {
   const activeYear = resolved.year || defaultYear;
   const activeMonth = resolved.month || defaultMonth;
   const activeType = resolved.type || "all";
+  const activeRoleType = resolved.roleType || "teachers";
 
   const initialReport = await expressGet("/api/finance/salary-deduction", {
     params: {
       month: activeMonth,
       year: activeYear,
       type: activeType,
+      roleType: activeRoleType,
     },
     user,
     cache: "no-store",
@@ -54,6 +56,7 @@ export default async function SalaryDeductionPage({ searchParams }) {
       initialMonth={activeMonth}
       initialYear={activeYear}
       initialType={activeType}
+      initialRoleType={activeRoleType}
       initialUser={user}
     />
   );

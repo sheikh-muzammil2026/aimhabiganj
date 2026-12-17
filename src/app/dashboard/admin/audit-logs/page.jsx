@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import ClientPage from "./ClientPage";
+import ClientPage from "@/components/dashboard/admin/SuperAdminAuditLogsClient";
 import { expressGet } from "@/lib/expressApi";
 import { getLiveUserProfile } from "@/lib/serverData";
 

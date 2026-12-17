@@ -19,17 +19,54 @@ export async function proxy(request) {
     request.cookies.get("better-auth.session_token") ||
     request.cookies.get("__Secure-better-auth.session_token");
 
-  if (!sessionToken) {
+  const redirectToLogin = (clearInvalidCookies = false) => {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("callbackUrl", pathname);
-    return NextResponse.redirect(loginUrl);
+    const res = NextResponse.redirect(loginUrl);
+    res.headers.set(
+      "Cache-Control",
+      "no-store, no-cache, must-revalidate, proxy-revalidate",
+    );
+    if (clearInvalidCookies) {
+      const isHttps =
+        request.nextUrl?.protocol === "https:" ||
+        (request.headers.get("x-forwarded-proto") || "")
+          .split(",")[0]
+          .trim()
+          .toLowerCase() === "https";
+      for (const name of [
+        "better-auth.session_token",
+        "__Secure-better-auth.session_token",
+        "better-auth.session_data",
+        "__Secure-better-auth.session_data",
+      ]) {
+        res.cookies.set({
+          name,
+          value: "",
+          path: "/",
+          httpOnly: true,
+          sameSite: "lax",
+          secure: name.startsWith("__Secure-") || isHttps,
+          maxAge: 0,
+          expires: new Date(0),
+        });
+      }
+    }
+    return res;
+  };
+
+  if (!sessionToken) {
+    return redirectToLogin(false);
   }
 
-  // 3. Validate user session using Better Auth
+  // 3. Validate user session using Better Auth (bypass cookie cache if token invalidated in DB)
   let session = null;
   try {
     session = await auth.api.getSession({
       headers: request.headers,
+      query: {
+        disableCookieCache: true,
+      },
     });
   } catch (error) {
     console.error("Proxy session verification error:", error);
@@ -37,9 +74,7 @@ export async function proxy(request) {
 
   const user = session?.user;
   if (!user) {
-    const loginUrl = new URL("/login", request.url);
-    loginUrl.searchParams.set("callbackUrl", pathname);
-    return NextResponse.redirect(loginUrl);
+    return redirectToLogin(true);
   }
 
   // Check if account is banned

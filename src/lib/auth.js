@@ -53,6 +53,51 @@ const dbProxy = new Proxy({}, {
 const isReplicaSet =
   uri.includes("replicaSet") || uri.includes("mongodb+srv");
 
+const trustedOriginsList = Array.from(
+  new Set(
+    [
+      "https://aimpurbachal.com",
+      "https://www.aimpurbachal.com",
+      "http://localhost:3000",
+      "http://127.0.0.1:3000",
+      process.env.BETTER_AUTH_URL,
+      process.env.NEXT_PUBLIC_BASE_URI,
+    ]
+      .map((u) => String(u || "").trim().replace(/\/+$/, ""))
+      .filter(Boolean),
+  ),
+);
+
+/**
+ * Deletes a Better Auth session document directly from MongoDB `session` collection
+ * so an invalidated session can never be re-used even if a stale cookie lingers.
+ */
+export async function invalidateSessionByToken(rawCookieValue) {
+  const val = String(rawCookieValue || "").trim();
+  if (!val) return 0;
+  const decoded = (() => {
+    try {
+      return decodeURIComponent(val);
+    } catch {
+      return val;
+    }
+  })();
+  const unsignedToken = decoded.split(".")[0];
+  const candidates = Array.from(new Set([val, decoded, unsignedToken].filter(Boolean)));
+  if (candidates.length === 0) return 0;
+
+  try {
+    const db = getMongoClient().db(dbName);
+    const res = await db
+      .collection("session")
+      .deleteMany({ token: { $in: candidates } });
+    return res?.deletedCount || 0;
+  } catch (err) {
+    console.error("MongoDB session invalidation warning:", err?.message || err);
+    return 0;
+  }
+}
+
 export const auth = betterAuth({
   database: mongodbAdapter(dbProxy, {
     client: clientProxy,
@@ -65,6 +110,7 @@ export const auth = betterAuth({
     process.env.BETTER_AUTH_URL ||
     process.env.NEXT_PUBLIC_BASE_URI ||
     "http://localhost:3000",
+  trustedOrigins: trustedOriginsList,
   emailAndPassword: {
     enabled: true,
     autoSignIn: false,

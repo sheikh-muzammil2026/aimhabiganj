@@ -59,9 +59,9 @@ import {
   toLocalizedDigits,
 } from "@/lib/studentUtils";
 import { useLanguage } from "@/context/LanguageContext";
-import PrintInstitutionalHeader from "@/components/shared/print/PrintInstitutionalHeader";
-import PrintSignatures from "@/components/shared/print/PrintSignatures";
-import PrintSocialFooter from "@/components/shared/print/PrintSocialFooter";
+import PrintInstitutionalHeader from "@/components/print/PrintInstitutionalHeader";
+import PrintSignatures from "@/components/print/PrintSignatures";
+import PrintSocialFooter from "@/components/print/PrintSocialFooter";
 import siteConfig from "@/config/siteConfig";
 
 const RESULT_SHEET_PAGE_STYLE = `

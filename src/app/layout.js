@@ -1,5 +1,5 @@
 import "./globals.css";
-import Providers from "@/components/Providers/providers";
+import Providers from "@/components/common/providers";
 import siteConfig from "@/config/siteConfig";
 
 export const metadata = {

@@ -4,7 +4,7 @@ import siteConfig, { getSiteMetadata } from "@/config/siteConfig";
 import FeeStructure from "@/components/public/admission/FeeStructure";
 import AdmissionRequirements from "@/components/public/admission/AdmissionRequirements";
 import AdmissionRules from "@/components/public/admission/AdmissionRules";
-import HashScrollHandler from "@/components/shared/HashScrollHandler";
+import HashScrollHandler from "@/components/layout/HashScrollHandler";
 
 export const metadata = getSiteMetadata({ title: "ভর্তি তথ্য | Admission" });
 
