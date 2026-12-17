@@ -107,27 +107,38 @@ export default function AdmissionFormPage1({ formData, handleChange, handleNeste
     const file = e.target.files?.[0];
     if (!file) return;
 
+    if (!file.type.startsWith("image/")) {
+      alert("শুধুমাত্র ইমেজ ফাইল (JPG, PNG, WebP) আপলোড করা যাবে।");
+      return;
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+      alert("ছবির সাইজ সর্বোচ্চ ২ MB-এর কম হতে হবে।");
+      return;
+    }
+
     setUploading(true);
     const data = new FormData();
     data.append("image", file);
 
     try {
-      const apiKey = `${process.env.NEXT_PUBLIC_IMGBB_API_KEY}`;
-      const response = await serverRequest(`https://api.imgbb.com/1/upload?key=${apiKey}`, {
+      const response = await serverRequest("/api/upload/admission", {
         method: "POST",
         body: data,
       });
       const result = await response.json();
+      const uploadedUrl = result?.url || result?.data?.url;
 
-      if (result.success) {
+      if (response.ok && result?.success !== false && uploadedUrl) {
         handleChange({
-          target: { name: "studentImage", value: result.data.url },
+          target: { name: "studentImage", value: uploadedUrl },
         });
       } else {
-        alert("ছবি আপলোড ব্যর্থ হয়েছে। আবার চেষ্টা করুন।");
+        alert(result?.message || "ছবি আপলোড ব্যর্থ হয়েছে। আবার চেষ্টা করুন।");
       }
     } catch (error) {
       console.error("Error uploading image:", error);
+      alert("ছবি আপলোড করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।");
     } finally {
       setUploading(false);
     }

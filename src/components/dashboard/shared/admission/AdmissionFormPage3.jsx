@@ -8,21 +8,21 @@ import React, { useState } from "react";
 export default function AdmissionFormPage3({ formData, handleChange }) {
   const [uploadingField, setUploadingField] = useState(null);
 
-  // ImgBB API এর মাধ্যমে ছবি আপলোড হ্যান্ডলার (নিরাপত্তা ও ফাইল ভ্যালিডেশন সহ)
+  // ব্যাকএন্ড আপলোড API-এর মাধ্যমে ছবি আপলোড হ্যান্ডলার (নিরাপত্তা ও ফাইল ভ্যালিডেশন সহ)
   const handleFileUpload = async (e, fieldName) => {
-    const file = e.target.files[0];
+    const file = e.target.files?.[0];
     if (!file) return;
 
-    // ImgBB PDF সাপোর্ট করে না, তাই শুধুমাত্র ছবি ফরম্যাট নিশ্চিত করা হচ্ছে
-    if (file.type === "application/pdf") {
-      alert("দুঃখিত, শুধুমাত্র ছবি (Image) ফরম্যাট সাপোর্ট করে। অনুগ্রহ করে PDF এর পরিবর্তে JPG বা PNG ছবি আপলোড করুন।");
+    // শুধুমাত্র ছবি ফরম্যাট নিশ্চিত করা হচ্ছে
+    if (file.type === "application/pdf" || !file.type.startsWith("image/")) {
+      alert("দুঃখিত, শুধুমাত্র ছবি (Image) ফরম্যাট সাপোর্ট করে। অনুগ্রহ করে PDF এর পরিবর্তে JPG, PNG বা WebP ছবি আপলোড করুন।");
       return;
     }
 
-    // সর্বোচ্চ ৫ MB সাইজ লিমিট ভ্যালিডেশন
-    const maxSizeInBytes = 5 * 1024 * 1024;
+    // সর্বোচ্চ ২ MB সাইজ লিমিট ভ্যালিডেশন
+    const maxSizeInBytes = 2 * 1024 * 1024;
     if (file.size > maxSizeInBytes) {
-      alert("ফাইলটি অনেক বড়! অনুগ্রহ করে ৫ MB এর চেয়ে ছোট সাইজের ছবি আপলোড করুন।");
+      alert("ফাইলটি অনেক বড়! অনুগ্রহ করে ২ MB এর চেয়ে ছোট সাইজের ছবি আপলোড করুন।");
       return;
     }
 
@@ -31,27 +31,26 @@ export default function AdmissionFormPage3({ formData, handleChange }) {
     data.append("image", file);
 
     try {
-      // পরিবেশ চলক (Environment Variable) অথবা ফলব্যাক হিসেবে আপনার API Key
-      const apiKey = process.env.NEXT_PUBLIC_IMGBB_API_KEY || "5a4f8c279ddcedf0d73f50444bad88b0";
-      const response = await serverRequest(`https://api.imgbb.com/1/upload?key=${apiKey}`, {
+      const response = await serverRequest("/api/upload/admission", {
         method: "POST",
         body: data,
       });
       const result = await response.json();
+      const uploadedUrl = result?.url || result?.data?.url;
 
-      if (result.success) {
+      if (response.ok && result?.success !== false && uploadedUrl) {
         // ফাইল আপলোড সফল হলে URL 'formData.attachments' এর ভেতরে সেভ হবে
         handleChange({
           target: {
             name: "attachments",
             value: {
               ...(formData?.attachments || {}),
-              [fieldName]: result.data.url,
+              [fieldName]: uploadedUrl,
             },
           },
         });
       } else {
-        alert("ফাইল আপলোড ব্যর্থ হয়েছে। পুনরায় চেষ্টা করুন।");
+        alert(result?.message || "ফাইল আপলোড ব্যর্থ হয়েছে। পুনরায় চেষ্টা করুন।");
       }
     } catch (error) {
       console.error("Error uploading file:", error);

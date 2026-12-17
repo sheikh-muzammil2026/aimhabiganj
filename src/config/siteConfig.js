@@ -219,6 +219,7 @@ export const siteConfig = {
   socials: {
     facebook: "https://www.facebook.com/p/AIM-Habiganj-100062973924471/",
     facebookHandle: "aimhabiganj",
+
     facebookLabel: "aim habiganj",
     youtube: "http://www.youtube.com/@aimhabiganj",
     youtubeHandle: "@aimhabiganj",

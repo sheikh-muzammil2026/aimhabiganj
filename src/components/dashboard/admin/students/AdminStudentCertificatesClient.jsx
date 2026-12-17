@@ -1,7 +1,7 @@
 "use client";
 
 import { serverRequest } from "@/lib/serverActionClient";
-import React, { useState, useEffect, useCallback, useMemo, useRef, Suspense } from "react";
+import React, { useState, useEffect, useCallback, useRef, Suspense } from "react";
 import siteConfig from "@/config/siteConfig";
 import Pagination from "@/components/common/Pagination";
 import useUrlPagination from "@/hooks/useUrlPagination";
@@ -11,6 +11,7 @@ import {
   getClassOptions,
   getStudentClassDetails as getBaseStudentClassDetails,
   SESSION_YEARS,
+  toEnglishDigits,
 } from "@/lib/studentUtils";
 import {
   Award,
@@ -28,87 +29,162 @@ import {
   AlertCircle,
 } from "lucide-react";
 
-// Bilingual Certificate Types Definitions (Preserving all 5 existing IDs + Completion)
+// Formal Bilingual Certificate Types Definitions (English & Arabic — all 6 IDs preserved)
 const CERTIFICATE_TYPES = [
   {
     id: "completion",
-    name: "সমাপনী সনদপত্র (Certificate of Completion)",
-    badge: "সমাপনী সনদ",
+    name: "Certificate of Completion — شهادة إتمام الدراسة",
+    badge: "Completion",
+    badgeAr: "إتمام الدراسة",
     titleEn: "Certificate of Completion",
-    titleBn: "সনদপত্র / কৃতিত্বের সনদ",
+    titleAr: "شهادة إتمام الدراسة",
     defaultGrade: "A+",
     defaultScore: "GPA 5.00",
-    defaultNoteBn:
-      "প্রশাসন তাহাকে এই সনদপত্র প্রদানের পাশাপাশি আল্লাহভীতি অর্জন, অর্জিত জ্ঞানের ওপর আমল এবং দ্বীন ও সমাজের কল্যাণে নিবেদিত থাকার উপদেশ প্রদান করিতেছে।",
+    defaultNoteAr:
+      "توصي إدارة المدرسة الطالب، إلى جانب منحه هذه الشهادة، بتقوى الله عز وجل، والعمل بما اكتسبه من علم نافع بإخلاص وأمانة، وخدمة الدين والمجتمع.",
     defaultNoteEn:
-      "The Administration, in addition to awarding this certificate, advises the student to remain steadfast in faith, apply acquired knowledge with integrity, and serve humanity.",
+      "The Administration, upon conferring this certificate, exhorts the student to remain steadfast in piety, apply acquired knowledge with integrity, and serve the faith and humanity with distinction.",
   },
   {
     id: "hifz",
-    name: "হিফজুল কুরআন সনদ (Hifz Completion)",
-    badge: "হিফজ সমাপন",
-    titleEn: "Certificate of Memorization",
-    titleBn: "হিফজুল কুরআন সমাপনী সনদ",
+    name: "Certificate of Quran Memorization — شهادة إتمام حفظ القرآن الكريم",
+    badge: "Quran Memorization",
+    badgeAr: "حفظ القرآن الكريم",
+    titleEn: "Certificate of Quran Memorization",
+    titleAr: "شهادة إتمام حفظ القرآن الكريم",
     defaultGrade: "Mumtaz",
     defaultScore: "98%",
-    defaultNoteBn:
-      "আল্লাহ তাআলার অশেষ মেহেরবানিতে অত্র মাদরাসার হিফজুল কুরআন বিভাগ হইতে পবিত্র কালামুল্লাহিল কারীম সম্পূর্ণ হিফজ সম্পন্ন করিয়াছে। প্রশাসন তাহাকে কুরআনের ওপর আমল ও দ্বীনের খেদমতে নিবেদিত থাকার উপদেশ প্রদান করিতেছে।",
+    defaultNoteAr:
+      "بحمد الله وتوفيقه، أتمّ الطالب حفظ كتاب الله العزيز كاملاً مع الإتقان والتجويد في قسم تحفيظ القرآن الكريم. وتوصيه الإدارة بتعاهد القرآن الكريم والعمل بهديِه وخدمة الأمة.",
     defaultNoteEn:
-      "By the grace of Almighty Allah, the student has completed the memorization of the Noble Quran with commendable Tajweed. The Administration advises the student to uphold the Quran and serve humanity.",
+      "By the grace of Almighty Allah, the student has successfully completed the memorization of the Noble Quran in its entirety with commendable Tajweed. The Administration exhorts the student to uphold the Quran and serve humanity.",
   },
   {
     id: "merit",
-    name: "মেধা ও কৃতিত্ব সনদ (Academic Merit)",
-    badge: "কৃতিত্ব সনদ",
+    name: "Certificate of Academic Merit — شهادة التفوق والامتياز الأكاديمي",
+    badge: "Academic Merit",
+    badgeAr: "التفوق الأكاديمي",
     titleEn: "Certificate of Academic Merit",
-    titleBn: "মেধা ও কৃতিত্বের সনদপত্র",
+    titleAr: "شهادة التفوق والامتياز الأكاديمي",
     defaultGrade: "A+",
     defaultScore: "GPA 5.00",
-    defaultNoteBn:
-      "বার্ষিক মেধা মূল্যায়ন ও একাডেমিক কার্যক্রমে অনন্য মেধার স্বাক্ষর রাখায় শিক্ষার্থীকে এই সম্মানসূচক কৃতিত্ব সনদ প্রদান করা হইল এবং উত্তরোত্তর সাফল্য কামনা করা হইল।",
+    defaultNoteAr:
+      "تقديراً لتفوقه الأكاديمي المتميز واجتهاده المشهود خلال العام الدراسي، تمنحه إدارة المدرسة هذه الشهادة التقديرية، سائلين الله له دوام التوفيق والسداد.",
     defaultNoteEn:
-      "In recognition of outstanding academic excellence and dedication throughout the academic session, the Administration awards this Certificate of Merit and wishes continued success.",
+      "In formal recognition of outstanding scholastic achievement, diligence, and academic excellence throughout the session, the Administration proudly confers this Certificate of Academic Merit and extends its best wishes for continued distinction.",
   },
   {
     id: "character",
-    name: "চারিত্রিক সনদপত্র (Character Certificate)",
-    badge: "চারিত্রিক সনদ",
+    name: "Character Certificate — شهادة حسن السيرة والسلوك",
+    badge: "Character",
+    badgeAr: "حسن السيرة والسلوك",
     titleEn: "Character Certificate",
-    titleBn: "চারিত্রিক সনদপত্র",
+    titleAr: "شهادة حسن السيرة والسلوك",
     defaultGrade: "",
     defaultScore: "",
-    defaultNoteBn:
-      "আমাদের জানামতে শিক্ষার্থী সৎ, বিনয়ী, চরিত্রবান ও নিয়মিত। অত্র প্রতিষ্ঠানে অধ্যয়নকালে সে মাদরাসার সকল নিয়মকানুন নিষ্ঠার সাথে পালন করিয়াছে এবং কোনো শৃঙ্খলাবিরোধী কাজে জড়িত ছিল না।",
+    defaultNoteAr:
+      "تشهد إدارة المدرسة بأن الطالب حسن السيرة والسلوك، ملتزم بالآداب الإسلامية والأنظمة المدرسية طوال فترة دراسته، ولم يصدر منه ما يخلّ بالنظام أو الآداب العامة.",
     defaultNoteEn:
-      "To the best of our knowledge, the student bears a commendable moral character, observed institutional discipline faithfully, and was never involved in any act against the rules of the institution.",
+      "To the best of our institutional record, the student has consistently demonstrated exemplary moral character, faithful adherence to institutional discipline, and upright conduct throughout the period of enrollment.",
   },
   {
     id: "testimonial",
-    name: "প্রশংসাপত্র (Testimonial / Appreciation)",
-    badge: "প্রশংসাপত্র",
+    name: "Certificate of Testimonial — شهادة تقدير وتوصية",
+    badge: "Testimonial",
+    badgeAr: "تقدير وتوصية",
     titleEn: "Certificate of Testimonial",
-    titleBn: "প্রশংসাপত্র",
+    titleAr: "شهادة تقدير وتوصية",
     defaultGrade: "",
     defaultScore: "",
-    defaultNoteBn:
-      "অত্র প্রতিষ্ঠানে অধ্যয়নকালে তাহার পাঠোন্নতি, স্বভাব-চরিত্র, শৃঙ্খলাবোধ এবং শিষ্টাচার অত্যন্ত প্রশংসনীয় ও সন্তোষজনক ছিল। আমরা তাহার উজ্জ্বল ভবিষ্যৎ কামনা করি।",
+    defaultNoteAr:
+      "خلال فترة دراسته في المدرسة، أظهر الطالب تقدماً علمياً مشرفاً، وأخلاقاً رفيعة، والتزاماً وانضباطاً يستحقان التقدير والثناء. نرجو له مستقبلاً زاهراً حافلاً بالنجاح.",
     defaultNoteEn:
-      "During the period of study, the student demonstrated admirable academic progress, exemplary conduct, and sincere respect for teachers and peers. We wish the student every success in life.",
+      "Throughout the course of study at this institution, the student exhibited admirable academic progress, exemplary etiquette, and sincere dedication. We commend the student without reservation and wish every success in future endeavors.",
   },
   {
     id: "transfer",
-    name: "ছাড়পত্র / টিসি (Transfer Certificate)",
-    badge: "ছাড়পত্র (TC)",
+    name: "Transfer Certificate — شهادة انتقال",
+    badge: "Transfer (TC)",
+    badgeAr: "شهادة انتقال",
     titleEn: "Transfer Certificate",
-    titleBn: "ছাড়পত্র / টিসি",
+    titleAr: "شهادة انتقال",
     defaultGrade: "",
     defaultScore: "",
-    defaultNoteBn:
-      "অভিভাবকের আবেদনের প্রেক্ষিতে শিক্ষার্থীকে অত্র মাদরাসা হইতে ছাড়পত্র প্রদান করা হইল। প্রতিষ্ঠান বরাবর তাহার সকল পাওনাদি পরিশোধিত রহিয়াছে এবং তাহার আচরণ সন্তোষজনক ছিল।",
+    defaultNoteAr:
+      "بناءً على طلب ولي الأمر، مُنح الطالب شهادة الانتقال هذه بعد استيفاء جميع الالتزامات والمستحقات المالية والإدارية تجاه المدرسة، وقد كانت سيرته وسلوكه مرضيين طوال مدة دراسته.",
     defaultNoteEn:
-      "Upon the guardian's request, this Transfer Certificate is hereby issued. All institutional dues have been duly cleared and the student's conduct during tenure remained satisfactory.",
+      "Issued formally upon the guardian's written application, this Transfer Certificate confirms that all institutional obligations and dues have been fully settled and that the student's conduct remained satisfactory throughout enrollment.",
   },
 ];
+
+const DIVISION_MAP = {
+  preHifz: { en: "Pre-Hifz", ar: "المرحلة التمهيدية للتحفيظ" },
+  hifz: { en: "Hifzul Quran", ar: "قسم تحفيظ القرآن الكريم" },
+  academy: { en: "Academic", ar: "القسم الأكاديمي" },
+  none: { en: "General Studies", ar: "القسم العام" },
+};
+
+const CLASS_TRANSLATION_RULES = [
+  { match: ["প্লে", "play"], en: "Play Group", ar: "مرحلة الروضة الأولى" },
+  { match: ["নার্সারি", "নার্সারী", "nursery"], en: "Nursery", ar: "مرحلة التمهيدي" },
+  { match: ["কেজি", "কে.জি", "kg"], en: "Kindergarten", ar: "رياض الأطفال" },
+  { match: ["প্রথম", "১ম", "one"], en: "Grade One", ar: "الصف الأول" },
+  { match: ["দ্বিতীয়", "দ্বীতিয়", "২য়", "two"], en: "Grade Two", ar: "الصف الثاني" },
+  { match: ["তৃতীয়", "৩য়", "three"], en: "Grade Three", ar: "الصف الثالث" },
+  { match: ["চতুর্থ", "৪র্থ", "four"], en: "Grade Four", ar: "الصف الرابع" },
+  { match: ["পঞ্চম", "৫ম", "five"], en: "Grade Five", ar: "الصف الخامس" },
+  { match: ["ষষ্ঠ", "৬ষ্ঠ", "six"], en: "Grade Six", ar: "الصف السادس" },
+  { match: ["সপ্তম", "৭ম", "seven"], en: "Grade Seven", ar: "الصف السابع" },
+  { match: ["অষ্টম", "৮ম", "eight"], en: "Grade Eight", ar: "الصف الثامن" },
+  { match: ["নবম", "৯ম", "nine"], en: "Grade Nine", ar: "الصف التاسع" },
+  { match: ["দশম", "১০ম", "ten"], en: "Grade Ten", ar: "الصف العاشر" },
+  { match: ["১১", "একাদশ", "eleven"], en: "Grade Eleven", ar: "الصف الحادي عشر" },
+  { match: ["১২", "দ্বাদশ", "twelve"], en: "Grade Twelve", ar: "الصف الثاني عشر" },
+  { match: ["কায়দা", "কায়দা", "আমপারা", "qaida", "ampara"], en: "Qaida & Ampara", ar: "القاعدة النورانية وجزء عمّ" },
+  { match: ["নাজেরা", "নাযেরা", "nazera"], en: "Nazera Quran", ar: "تلاوة القرآن الكريم (الناظرة)" },
+  { match: ["সবক", "sabaq"], en: "Hifz (Sabaq)", ar: "حفظ القرآن الكريم (السبق)" },
+  { match: ["শুনানি", "shunani"], en: "Hifz Revision (Shunani)", ar: "مراجعة وإتقان القرآن الكريم" },
+];
+
+function translateClassToEnAr(rawClassName, divisionKey) {
+  const normalized = String(rawClassName || "").trim().toLowerCase();
+  if (normalized && normalized !== "n/a") {
+    for (const rule of CLASS_TRANSLATION_RULES) {
+      if (rule.match.some((token) => normalized.includes(token))) {
+        return { en: rule.en, ar: rule.ar };
+      }
+    }
+    // If already clean Latin/Arabic without Bangla characters, preserve it
+    if (!/[\u0980-\u09FF]/.test(rawClassName)) {
+      return { en: rawClassName, ar: rawClassName };
+    }
+  }
+
+  if (divisionKey === "hifz") {
+    return { en: "Hifzul Quran Programme", ar: "برنامج تحفيظ القرآن الكريم" };
+  }
+  if (divisionKey === "preHifz") {
+    return { en: "Pre-Hifz Foundation", ar: "البرنامج التمهيدي للتحفيظ" };
+  }
+  return { en: "General Academic Programme", ar: "البرنامج الأكاديمي العام" };
+}
+
+function getLocalizedStudentClassDetails(student) {
+  const base = getBaseStudentClassDetails(student, {
+    hifzLabel: "Hifzul Quran",
+    fallbackLabel: "General Studies",
+  });
+  const divisionEntry = DIVISION_MAP[base.divisionKey] || DIVISION_MAP.none;
+  const classEntry = translateClassToEnAr(base.className, base.divisionKey);
+
+  return {
+    ...base,
+    divisionEn: divisionEntry.en,
+    divisionAr: divisionEntry.ar,
+    classEn: classEntry.en,
+    classAr: classEntry.ar,
+  };
+}
 
 function CertificatesContent() {
   const { currentPage, currentLimit, updatePaginationParams, resetPageToFirst } =
@@ -142,8 +218,8 @@ function CertificatesContent() {
   const [grade, setGrade] = useState("A+");
   const [score, setScore] = useState("GPA 5.00");
   const [courseEn, setCourseEn] = useState("");
-  const [courseBn, setCourseBn] = useState("");
-  const [customRemarksBn, setCustomRemarksBn] = useState("");
+  const [courseAr, setCourseAr] = useState("");
+  const [customRemarksAr, setCustomRemarksAr] = useState("");
   const [customRemarksEn, setCustomRemarksEn] = useState("");
   const [mobileActiveTab, setMobileActiveTab] = useState("list"); // 'list' | 'preview'
 
@@ -191,11 +267,11 @@ function CertificatesContent() {
           setSelectedStudent(null);
         }
       } else {
-        setError(result.message || "শিক্ষার্থীদের তথ্য লোড করা যায়নি।");
+        setError(result.message || "Failed to load student records.");
       }
     } catch (err) {
       console.error("Error fetching students for certificates:", err);
-      setError("সার্ভারের সাথে সংযোগ স্থাপন করা সম্ভব হয়নি।");
+      setError("Unable to connect to the server. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -217,49 +293,39 @@ function CertificatesContent() {
     return () => clearTimeout(timer);
   }, [fetchStudents]);
 
-  // Update default reference number, course, grade & bilingual notes when student or certType changes
+  // Update default reference number, course, grade & bilingual notes (English & Arabic) when student or certType changes
   useEffect(() => {
     if (selectedStudent) {
-      const year =
+      const rawYear =
         selectedStudent.sessionYear?.split(/[-–/]/)[0] ||
-        new Date().getFullYear();
-      const stId = selectedStudent.studentId || selectedStudent.roll || "001";
+        String(new Date().getFullYear());
+      const year = toEnglishDigits(rawYear);
+      const stId = toEnglishDigits(
+        selectedStudent.studentId || selectedStudent.roll || "001",
+      );
       const certCode = certType.toUpperCase().slice(0, 3);
-      const clsDetails = getBaseStudentClassDetails(selectedStudent, {
-        hifzLabel: "হিফজুল কুরআন",
-        fallbackLabel: "সাধারণ",
-      });
+      const clsDetails = getLocalizedStudentClassDetails(selectedStudent);
+
       const timer = setTimeout(() => {
         setRefNumber(`${siteConfig.name.short}/${year}/${certCode}-${stId}`);
         const foundType = CERTIFICATE_TYPES.find((c) => c.id === certType);
         if (foundType) {
           setGrade(foundType.defaultGrade ?? "");
           setScore(foundType.defaultScore ?? "");
-          setCustomRemarksBn(foundType.defaultNoteBn || "");
+          setCustomRemarksAr(foundType.defaultNoteAr || "");
           setCustomRemarksEn(foundType.defaultNoteEn || "");
         }
-        setCourseBn(
-          `${clsDetails.divisionName} বিভাগের ${clsDetails.className} শ্রেণি`,
-        );
-        setCourseEn(
-          `${clsDetails.className} (${clsDetails.divisionName} Division)`,
-        );
+        setCourseAr(`${clsDetails.classAr} — ${clsDetails.divisionAr}`);
+        setCourseEn(`${clsDetails.classEn} (${clsDetails.divisionEn} Division)`);
       }, 0);
       return () => clearTimeout(timer);
     }
   }, [selectedStudent, certType]);
 
-  // Helper to extract student's active class & division
-  const getStudentClassDetails = (student) =>
-    getBaseStudentClassDetails(student, {
-      hifzLabel: "হিফজুল কুরআন",
-      fallbackLabel: "সাধারণ",
-    });
-
-  // Reliable react-to-print setup strictly for single-page A4 Landscape (297mm × 210mm) with Bornomala font
+  // Reliable react-to-print setup strictly for single-page A4 Landscape (297mm × 210mm)
   const reactToPrintFn = useReliablePrint({
     contentRef: certificateRef,
-    documentTitle: `Certificate-${selectedStudent?.studentNameEnglish || selectedStudent?.studentNameBangla || "Student"}-${certType}`,
+    documentTitle: `Certificate-${selectedStudent?.studentNameEnglish || selectedStudent?.studentId || "Student"}-${certType}`,
     size: "A4 landscape",
     margin: "0mm",
     extraCss: `
@@ -306,27 +372,29 @@ function CertificatesContent() {
 
   const sessionYears = SESSION_YEARS;
 
-  const currentClassDetails = selectedStudent ? getStudentClassDetails(selectedStudent) : null;
-  const currentCertConfig = CERTIFICATE_TYPES.find((c) => c.id === certType) || CERTIFICATE_TYPES[0];
+  const currentClassDetails = selectedStudent
+    ? getLocalizedStudentClassDetails(selectedStudent)
+    : null;
+  const currentCertConfig =
+    CERTIFICATE_TYPES.find((c) => c.id === certType) || CERTIFICATE_TYPES[0];
 
   return (
     <div className="p-3 sm:p-5 lg:p-8 bg-slate-50 dark:bg-slate-950 min-h-screen space-y-6">
-
       {/* 1. Header Banner */}
       <div className="no-print bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-3xl border border-emerald-900/10 dark:border-slate-800 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <span className="px-3 py-1 text-[11px] font-bold uppercase tracking-wider bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 rounded-full flex items-center gap-1.5 border border-emerald-200 dark:border-emerald-800">
               <Award className="w-3.5 h-3.5 text-emerald-600" />
-              সনদপত্র ও প্রত্যয়ন ব্যবস্থাপনা
+              Official Certificate Management
             </span>
-            <span className="text-xs text-slate-400 font-medium">AIM Management</span>
+            <span className="text-xs text-slate-400 font-medium">AIM Administration</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
-            শিক্ষার্থী সনদপত্র ও প্রশংসাপত্র জেনারেটর
+            Student Certificates &amp; Official Credentials
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-            চারিত্রিক সনদপত্র, প্রশংসাপত্র, প্রত্যয়নপত্র ও ছাড়পত্র (TC) নির্বাচন, কাস্টমাইজ ও প্রিন্ট করুন।
+            Generate, customize, and print bilingual English &amp; Arabic certificates of completion, Quran memorization, merit, character, testimonial, and transfer.
           </p>
         </div>
 
@@ -334,18 +402,18 @@ function CertificatesContent() {
           {selectedStudent && (
             <button
               onClick={handlePrint}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-emerald-600/20 active:scale-95 transition-all"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-emerald-600/20 active:scale-95 transition-all cursor-pointer"
             >
               <Printer className="w-4 h-4" />
-              <span>সনদপত্র প্রিন্ট করুন</span>
+              <span>Print Certificate</span>
             </button>
           )}
 
           <button
             onClick={fetchStudents}
             disabled={loading}
-            className="p-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all disabled:opacity-50"
-            title="রিফ্রেশ করুন"
+            className="p-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all disabled:opacity-50 cursor-pointer"
+            title="Refresh Student List"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
           </button>
@@ -357,7 +425,7 @@ function CertificatesContent() {
         <div className="flex items-center justify-between">
           <h2 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-2">
             <Sliders className="w-3.5 h-3.5 text-emerald-600" />
-            শিক্ষার্থী খুঁজুন এবং ফিল্টার করুন:
+            Search &amp; Filter Students:
           </h2>
           {(searchTerm ||
             selectedSession !== "all" ||
@@ -366,10 +434,10 @@ function CertificatesContent() {
             selectedType !== "all") && (
             <button
               onClick={handleResetFilters}
-              className="text-xs text-rose-600 dark:text-rose-400 font-semibold hover:underline flex items-center gap-1"
+              className="text-xs text-rose-600 dark:text-rose-400 font-semibold hover:underline flex items-center gap-1 cursor-pointer"
             >
               <RotateCcw className="w-3 h-3" />
-              ফিল্টার রিসেট
+              Reset Filters
             </button>
           )}
         </div>
@@ -380,7 +448,7 @@ function CertificatesContent() {
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="শিক্ষার্থীর নাম, আইডি, পিতার নাম বা রোল..."
+              placeholder="Search by student name, ID, father's name, or roll..."
               value={searchTerm}
               onChange={(e) => {
                 setSearchTerm(e.target.value);
@@ -400,10 +468,10 @@ function CertificatesContent() {
               }}
               className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-600 font-medium text-slate-700 dark:text-slate-200"
             >
-              <option value="all">সকল শিক্ষাবর্ষ (২০১৮ - ২০২৬)</option>
+              <option value="all">All Academic Sessions (2018–2026)</option>
               {sessionYears.map((year, idx) => (
                 <option key={idx} value={year}>
-                  {year}
+                  {toEnglishDigits(year)}
                 </option>
               ))}
             </select>
@@ -421,10 +489,10 @@ function CertificatesContent() {
               }}
               className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-600 font-medium text-slate-700 dark:text-slate-200"
             >
-              <option value="all">সকল বিভাগ</option>
-              <option value="preHifz">প্রি-হিফজ</option>
-              <option value="hifz">হিফজুল কুরআন</option>
-              <option value="academy">একাডেমিক বিভাগ</option>
+              <option value="all">All Divisions</option>
+              <option value="preHifz">Pre-Hifz Division</option>
+              <option value="hifz">Hifzul Quran Division</option>
+              <option value="academy">Academic Division</option>
             </select>
           </div>
 
@@ -440,11 +508,11 @@ function CertificatesContent() {
               className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-600 font-medium text-slate-700 dark:text-slate-200 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <option value="all">
-                {selectedDivision === "all" ? "প্রথমে বিভাগ নির্বাচন করুন" : "সকল শ্রেণি"}
+                {selectedDivision === "all" ? "Select Division First" : "All Grades / Classes"}
               </option>
               {getClassOptions(selectedDivision, selectedAcademyType).map((cls, idx) => (
                 <option key={idx} value={cls}>
-                  {cls}
+                  {translateClassToEnAr(cls, selectedDivision).en}
                 </option>
               ))}
             </select>
@@ -464,11 +532,11 @@ function CertificatesContent() {
                 }}
                 className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-600 font-medium text-slate-700 dark:text-slate-200"
               >
-                <option value="all">সকল একাডেমি লেভেল</option>
-                <option value="প্রাক-প্রাথমিক">প্রাক-প্রাথমিক</option>
-                <option value="প্রাথমিক">প্রাথমিক</option>
-                <option value="মাধ্যমিক">মাধ্যমিক</option>
-                <option value="উচ্চমাধ্যমিক">উচ্চমাধ্যমিক</option>
+                <option value="all">All Academic Levels</option>
+                <option value="প্রাক-প্রাথমিক">Pre-Primary</option>
+                <option value="প্রাথমিক">Primary</option>
+                <option value="মাধ্যমিক">Secondary</option>
+                <option value="উচ্চমাধ্যমিক">Higher Secondary</option>
               </select>
             </div>
           )}
@@ -482,10 +550,10 @@ function CertificatesContent() {
               }}
               className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-600 font-medium text-slate-700 dark:text-slate-200"
             >
-              <option value="all">সকল আবাসন ধরন (আবাসিক/অনাবাসিক)</option>
-              <option value="আবাসিক">আবাসিক</option>
-              <option value="অনাবাসিক">অনাবাসিক</option>
-              <option value="ডে-কেয়ার">ডে-কেয়ার</option>
+              <option value="all">All Residency Types</option>
+              <option value="আবাসিক">Residential</option>
+              <option value="অনাবাসিক">Non-Residential</option>
+              <option value="ডে-কেয়ার">Day-Care</option>
             </select>
           </div>
         </div>
@@ -502,7 +570,7 @@ function CertificatesContent() {
           }`}
         >
           <User className="w-3.5 h-3.5" />
-          <span>শিক্ষার্থী তালিকা ({totalStudents})</span>
+          <span>Students ({totalStudents})</span>
         </button>
 
         <button
@@ -514,7 +582,12 @@ function CertificatesContent() {
           }`}
         >
           <Award className="w-3.5 h-3.5" />
-          <span>সনদ প্রিভিউ {selectedStudent ? `(${selectedStudent.studentNameBangla || selectedStudent.studentNameEnglish || "১"})` : ""}</span>
+          <span>
+            Certificate Preview{" "}
+            {selectedStudent
+              ? `(${selectedStudent.studentNameEnglish || selectedStudent.studentId || "1"})`
+              : ""}
+          </span>
         </button>
       </div>
 
@@ -531,11 +604,11 @@ function CertificatesContent() {
               <div className="flex items-center gap-2">
                 <GraduationCap className="w-5 h-5 text-emerald-600" />
                 <h3 className="font-bold text-slate-800 dark:text-white text-sm sm:text-base">
-                  শিক্ষার্থী নির্বাচন করুন
+                  Select Student
                 </h3>
               </div>
               <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">
-                মোট {totalStudents} জন
+                Total: {totalStudents}
               </span>
             </div>
 
@@ -544,7 +617,7 @@ function CertificatesContent() {
               <div className="py-20 text-center space-y-3">
                 <div className="w-8 h-8 border-3 border-emerald-600 border-t-transparent rounded-full animate-spin mx-auto" />
                 <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                  শিক্ষার্থীদের তালিকা লোড হচ্ছে...
+                  Loading student records...
                 </p>
               </div>
             ) : error ? (
@@ -556,12 +629,12 @@ function CertificatesContent() {
               /* Empty State */
               <div className="py-16 text-center text-slate-400 text-xs sm:text-sm px-4 space-y-3">
                 <BookOpen className="w-10 h-10 mx-auto text-slate-300 dark:text-slate-600" />
-                <p>কোনো শিক্ষার্থীর তথ্য পাওয়া যায়নি।</p>
+                <p>No matching students found.</p>
                 <button
                   onClick={handleResetFilters}
-                  className="px-3 py-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 rounded-xl"
+                  className="px-3 py-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 rounded-xl cursor-pointer"
                 >
-                  ফিল্টার রিসেট করুন
+                  Reset Filters
                 </button>
               </div>
             ) : (
@@ -569,7 +642,7 @@ function CertificatesContent() {
               <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-[640px] overflow-y-auto">
                 {students.map((student) => {
                   const isSelected = selectedStudent?._id === student._id;
-                  const details = getStudentClassDetails(student);
+                  const details = getLocalizedStudentClassDetails(student);
 
                   return (
                     <div
@@ -591,28 +664,29 @@ function CertificatesContent() {
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
                               src={student.studentImage}
-                              alt={student.studentNameBangla || student.studentNameEnglish}
+                              alt={student.studentNameEnglish || student.studentId || "Student"}
                               className="w-full h-full object-cover"
                             />
                           ) : (
-                            (student.studentNameBangla || student.studentNameEnglish || "AIM").charAt(0)
+                            (student.studentNameEnglish || "AIM").charAt(0)
                           )}
                         </div>
 
                         {/* Student Details */}
                         <div className="min-w-0">
                           <p className="font-bold text-slate-800 dark:text-white text-xs sm:text-sm truncate">
-                            {student.studentNameBangla || student.studentNameEnglish || "নাম পাওয়া যায়নি"}
+                            {student.studentNameEnglish || student.studentNameArabic || "Unnamed Student"}
                           </p>
                           <p className="text-[11px] text-slate-400 font-mono truncate">
-                            আইডি: {student.studentId || "N/A"} • রোল: {student.roll || "N/A"}
+                            ID: {toEnglishDigits(student.studentId || "N/A")} • Roll:{" "}
+                            {toEnglishDigits(student.roll || "N/A")}
                           </p>
                           <div className="flex items-center gap-1.5 mt-0.5">
                             <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                              {details.className}
+                              {details.classEn}
                             </span>
                             <span className="text-[10px] font-medium text-emerald-700 dark:text-emerald-400">
-                              {details.divisionName}
+                              {details.divisionEn}
                             </span>
                           </div>
                         </div>
@@ -644,7 +718,7 @@ function CertificatesContent() {
                   limitOptions={[10, 20, 50]}
                   onPageChange={(newPage) => updatePaginationParams(newPage, currentLimit)}
                   onLimitChange={(newLimit) => updatePaginationParams(1, newLimit)}
-                  itemName="শিক্ষার্থী"
+                  itemName="Students"
                 />
               </div>
             )}
@@ -665,7 +739,7 @@ function CertificatesContent() {
                   <div className="flex items-center gap-2">
                     <Sparkles className="w-4 h-4 text-amber-500" />
                     <h3 className="font-bold text-slate-800 dark:text-white text-xs sm:text-sm">
-                      দ্বিভাষিক সনদ কাস্টমাইজেশন (ইংরেজি ও বাংলা)
+                      Bilingual Certificate Customization (English &amp; Arabic)
                     </h3>
                   </div>
 
@@ -677,7 +751,7 @@ function CertificatesContent() {
                 {/* Certificate Type Selection Tabs */}
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                    সনদপত্রের ধরন নির্বাচন করুন:
+                    Certificate Type:
                   </label>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     {CERTIFICATE_TYPES.map((type) => {
@@ -693,6 +767,17 @@ function CertificatesContent() {
                           }`}
                         >
                           <p className="text-xs leading-snug">{type.badge}</p>
+                          <p
+                            dir="rtl"
+                            lang="ar"
+                            className="text-[11px] opacity-80 leading-snug mt-0.5 text-right"
+                            style={{
+                              fontFamily:
+                                '"Amiri", "Noto Naskh Arabic", "Cairo", "Noto Sans Arabic", serif',
+                            }}
+                          >
+                            {type.badgeAr}
+                          </p>
                         </button>
                       );
                     })}
@@ -703,7 +788,7 @@ function CertificatesContent() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
-                      নিবন্ধন নং (Reg. No):
+                      Registration / Ref. No:
                     </label>
                     <input
                       type="text"
@@ -716,7 +801,7 @@ function CertificatesContent() {
 
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
-                      ইস্যুর তারিখ (Date):
+                      Date of Issue:
                     </label>
                     <input
                       type="date"
@@ -728,7 +813,7 @@ function CertificatesContent() {
 
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
-                      গ্রেড (Grade — ঐচ্ছিক):
+                      Grade (Optional):
                     </label>
                     <input
                       type="text"
@@ -741,54 +826,62 @@ function CertificatesContent() {
 
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
-                      জিপিএ / নম্বর % (GPA / %):
+                      GPA / Score %:
                     </label>
                     <input
                       type="text"
                       value={score}
                       onChange={(e) => setScore(e.target.value)}
                       className="w-full px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-600 dark:text-white font-semibold"
-                      placeholder="GPA 5.00 / 95%"
+                      placeholder="GPA 5.00 / 98%"
                     />
                   </div>
                 </div>
 
-                {/* Course / Class Level (Bilingual) */}
+                {/* Course / Class Level (English & Arabic) */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
-                      কোর্স / শ্রেণি ও বিষয় (English):
+                      Course / Programme Level (English):
                     </label>
                     <input
                       type="text"
+                      dir="ltr"
                       value={courseEn}
                       onChange={(e) => setCourseEn(e.target.value)}
                       className="w-full px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-600 dark:text-white"
-                      placeholder="Class Five (Academic Division)"
+                      placeholder="Grade Five (Academic Division)"
                     />
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
-                      কোর্স / শ্রেণি ও বিষয় (বাংলা):
+                      Course / Programme Level (Arabic — العربية):
                     </label>
                     <input
                       type="text"
-                      value={courseBn}
-                      onChange={(e) => setCourseBn(e.target.value)}
-                      className="w-full px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-600 dark:text-white"
-                      placeholder="একাডেমিক বিভাগের পঞ্চম শ্রেণি"
+                      dir="rtl"
+                      lang="ar"
+                      value={courseAr}
+                      onChange={(e) => setCourseAr(e.target.value)}
+                      className="w-full px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-600 dark:text-white text-right"
+                      style={{
+                        fontFamily:
+                          '"Noto Naskh Arabic", "Amiri", "Cairo", "Noto Sans Arabic", serif',
+                      }}
+                      placeholder="الصف الخامس — القسم الأكاديمي"
                     />
                   </div>
                 </div>
 
-                {/* Custom Bilingual Closing Note */}
+                {/* Custom Bilingual Closing Note (English & Arabic) */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
-                      বিশেষ উপদেশ / মন্তব্য (English):
+                      Official Closing Statement / Remarks (English):
                     </label>
                     <textarea
                       rows={2}
+                      dir="ltr"
                       value={customRemarksEn}
                       onChange={(e) => setCustomRemarksEn(e.target.value)}
                       className="w-full p-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-600 dark:text-white leading-relaxed resize-none"
@@ -796,13 +889,19 @@ function CertificatesContent() {
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
-                      বিশেষ উপদেশ / মন্তব্য (বাংলা):
+                      Official Closing Statement / Remarks (Arabic — العربية):
                     </label>
                     <textarea
                       rows={2}
-                      value={customRemarksBn}
-                      onChange={(e) => setCustomRemarksBn(e.target.value)}
-                      className="w-full p-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-600 dark:text-white leading-relaxed resize-none"
+                      dir="rtl"
+                      lang="ar"
+                      value={customRemarksAr}
+                      onChange={(e) => setCustomRemarksAr(e.target.value)}
+                      className="w-full p-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-600 dark:text-white leading-relaxed resize-none text-right"
+                      style={{
+                        fontFamily:
+                          '"Noto Naskh Arabic", "Amiri", "Cairo", "Noto Sans Arabic", serif',
+                      }}
                     />
                   </div>
                 </div>
@@ -820,9 +919,11 @@ function CertificatesContent() {
                     grade={grade}
                     score={score}
                     courseEn={courseEn}
-                    courseBn={courseBn}
-                    customRemarksBn={customRemarksBn}
+                    courseAr={courseAr}
+                    customRemarksAr={customRemarksAr}
                     customRemarksEn={customRemarksEn}
+                    programModeAr="شهادة رسمية"
+                    programModeEn="Official Certificate"
                   />
                 </div>
               </div>
@@ -832,11 +933,10 @@ function CertificatesContent() {
             <div className="bg-white dark:bg-slate-900 rounded-3xl border border-emerald-900/10 dark:border-slate-800 p-12 text-center space-y-4">
               <Award className="w-16 h-16 text-slate-300 dark:text-slate-600 mx-auto animate-pulse" />
               <h3 className="text-lg font-bold text-slate-700 dark:text-slate-300">
-                কোনো শিক্ষার্থী নির্বাচন করা হয়নি
+                No Student Selected
               </h3>
               <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
-                বাম পাশের তালিকা থেকে যেকোনো একজন শিক্ষার্থীকে ক্লিক করে নির্বাচন করুন। তৎক্ষণাৎ তার জন্য
-                স্বয়ংক্রিয়ভাবে চারিত্রিক সনদপত্র, প্রশংসাপত্র বা ছাড়পত্র তৈরি হবে।
+                Select a student from the list on the left to automatically generate and preview an official bilingual English &amp; Arabic certificate ready for A4 landscape printing.
               </p>
             </div>
           )}
@@ -852,7 +952,9 @@ export default function StudentCertificatesPage() {
       fallback={
         <div className="p-12 text-center space-y-3">
           <div className="w-8 h-8 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-sm font-semibold text-slate-600">সনদপত্র পোর্টাল লোড হচ্ছে...</p>
+          <p className="text-sm font-semibold text-slate-600">
+            Loading Certificate Management Portal...
+          </p>
         </div>
       }
     >

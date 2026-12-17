@@ -22,6 +22,7 @@ import {
   MessageSquareQuote,
   Frame,
   ClipboardList,
+  CreditCard,
 } from "lucide-react";
 import { IoNotificationsCircle } from "react-icons/io5";
 import LinkPendingHint from "@/components/common/LinkPendingHint";
@@ -413,6 +414,14 @@ export default function Sidebar({ initialUser = null }) {
       ],
     },
     {
+      id: "teacher-id-card",
+      title: "আমার আইডি কার্ড",
+      icon: <CreditCard className="w-4 h-4" />,
+      lucideIcon: <CreditCard className="w-5 h-5" />,
+      href: "/dashboard/teacher/id-card",
+      roles: ["teacher"],
+    },
+    {
       id: "teacher-class-notices",
       title: "শ্রেণি নোটিশ বোর্ড",
       icon: <IoNotificationsCircle />,
@@ -508,8 +517,11 @@ export default function Sidebar({ initialUser = null }) {
     if (item.id === "teacher-cv-profile" && userRole === "teacher") {
       return false;
     }
-    // Admin already has full Notice Board with class/student targeting
-    if (item.id === "teacher-class-notices" && (userRole === "admin" || isSuper)) {
+    // Admin already has full Notice Board and Teacher ID Card Generator
+    if (
+      (item.id === "teacher-class-notices" || item.id === "teacher-id-card") &&
+      (userRole === "admin" || isSuper)
+    ) {
       return false;
     }
 

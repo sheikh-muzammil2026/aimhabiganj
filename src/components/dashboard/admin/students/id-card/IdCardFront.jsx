@@ -1,9 +1,12 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
 import BarcodeSVG from "react-barcode";
+import { QRCodeSVG } from "qrcode.react";
 import AutoScaledText from "@/components/common/AutoScaledText";
 import { getStudentClassDetails } from "@/lib/studentUtils";
+import { buildVerifyUrl } from "@/lib/verifyUrl";
 import siteConfig from "@/config/siteConfig";
 
 export function IdCardFront({ student }) {
@@ -11,12 +14,16 @@ export function IdCardFront({ student }) {
 
   const details = getStudentClassDetails(student);
 
-  // ১) সেশন থেকে শুধুমাত্র প্রথম ৪ ডিজিট (যেমন: ২০২৬) নেওয়া
+  // ১) সেশন থেকে শুধুমাত্র প্রথম ৪ ডিজিট (যেমন: ২০২৬) নেওয়া
   const sessionOnlyYear =
     (student.sessionYear || "").split(/[-–/]/)[0].trim() || "N/A";
 
   // ২) বারকোডের জন্য সমস্ত ডাইনামিক ডাটা স্ট্রিং আকারে প্যাক করা
   const barcodePayload = String(student.studentId || student.roll || "");
+  const verifyUrl = buildVerifyUrl(
+    "student",
+    student.studentId || student._id || "",
+  );
 
   return (
     <div
@@ -33,21 +40,23 @@ export function IdCardFront({ student }) {
         {/* ================= ১. হেডার সেকশন ================= */}
         <div className="w-full  border-b-2 border-primary flex items-center justify-center">
           {/* লোগোর সেকশন */}
-          <div className="w-9 h-9 rounded-full overflow-hidden flex-shrink-0 bg-white">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+          <div className="w-9 h-9 rounded-full overflow-hidden flex-shrink-0 bg-white relative">
+            <Image
               src={siteConfig.assets.logo}
               alt={`${siteConfig.name.short} Logo`}
+              width={36}
+              height={36}
               className="w-full h-full object-cover scale-[1.06] rounded-full"
             />
           </div>
 
           {/* মাদ্রাসার নামের ব্যানার/ছবি */}
-          <div className="flex-1 flex items-center h-11">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+          <div className="flex-1 flex items-center h-11 relative overflow-hidden">
+            <Image
               src="/banner.jpeg"
               alt={`${siteConfig.name.headerEn} Name and Slogan`}
+              fill
+              sizes="160px"
               className="h-full object-cover"
             />
           </div>
@@ -55,12 +64,13 @@ export function IdCardFront({ student }) {
 
         {/* ================= ২. মিডল সেকশন (ছবি, আইডি নম্বর ও বারকোড) ================= */}
         <div className="flex justify-between items-center px-2 pt-1 mb-2 relative">
-          <div className="w-[75px] h-[75px] rounded-full border-2 border-accent overflow-hidden bg-gray-100 flex items-center justify-center shadow-inner">
+          <div className="w-[75px] h-[75px] rounded-full border-2 border-accent overflow-hidden bg-gray-100 flex items-center justify-center shadow-inner relative">
             {student.studentImage ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <Image
                 src={student.studentImage}
                 alt={student.studentNameEnglish || "Student"}
+                width={75}
+                height={75}
                 className="w-full h-full object-cover"
               />
             ) : (
@@ -104,7 +114,7 @@ export function IdCardFront({ student }) {
 
         {/* ================= ৩. ইনফরমেশন সেকশন ================= */}
         <div className="px-2 pt-0.5 pb-1 flex-1 flex flex-col space-y-1">
-          {/* স্টুডেন্টের নাম - অটো ছোট হয়ে জায়গা মত বসবে */}
+          {/* স্টুডেন্টের নাম - অটো ছোট হয়ে জায়গা মত বসবে */}
           <div className="w-full">
             <AutoScaledText
               text={
@@ -194,6 +204,22 @@ export function IdCardFront({ student }) {
               </span>
             </div>
           </div>
+
+          {/* Mini Public Verification QR Code (Bottom-Left, clear of Principal Signature) */}
+          <div className="mt-auto pt-0.5 flex items-end justify-start">
+            <div
+              className="p-[2px] bg-white rounded-[3px] border border-slate-300 shadow-2xs shrink-0"
+              title="Scan to verify Student ID"
+            >
+              <QRCodeSVG
+                value={verifyUrl}
+                size={26}
+                level="L"
+                fgColor="#000000"
+                bgColor="#ffffff"
+              />
+            </div>
+          </div>
         </div>
 
         <div
@@ -205,10 +231,11 @@ export function IdCardFront({ student }) {
           }}
         >
           {/* সিগনেচার ইমেজ */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <Image
             src={siteConfig.assets.principalSignature}
             alt="Authorized Signature"
+            width={72}
+            height={40}
             className="absolute -top-9 -right-2 h-10 w-18 object-contain mix-blend-multiply contrast-[800%] brightness-[80%] grayscale -rotate-45"
           />
 

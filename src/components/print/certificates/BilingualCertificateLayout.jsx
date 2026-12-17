@@ -3,17 +3,20 @@
 import React from "react";
 import { QRCodeSVG } from "qrcode.react";
 import siteConfig from "@/config/siteConfig";
-import { PrincipalSignature } from "@/components/print/PrintSignatures";
-import { VOUCHER_FONT_FAMILY } from "@/components/print/VoucherSharedParts";
-
-const BN_DIGITS = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
-const toBnDigits = (val) =>
-  String(val ?? "").replace(/[0-9]/g, (d) => BN_DIGITS[Number(d)] || d);
+import {
+  toArabicDigits as toArDigits,
+  toEnglishDigits as toEnDigits,
+} from "@/lib/studentUtils";
+import { buildVerifyUrl } from "@/lib/verifyUrl";
 
 const ENGLISH_SERIF_STACK =
   '"Cinzel Decorative", "Cinzel", "Georgia", "Times New Roman", serif';
 const ENGLISH_BODY_STACK =
   '"Epilogue", "Georgia", "Times New Roman", "Ubuntu Sans", serif';
+const ARABIC_SERIF_STACK =
+  '"Amiri", "Noto Naskh Arabic", "Cairo", "Noto Sans Arabic", "Traditional Arabic", "Tahoma", serif';
+const ARABIC_BODY_STACK =
+  '"Noto Naskh Arabic", "Amiri", "Cairo", "Noto Sans Arabic", "Traditional Arabic", "Tahoma", serif';
 
 // Intricate traditional floral / arabesque corner flourish SVG (mirrored across all 4 corners)
 function CornerFlourish({ className = "", style = {} }) {
@@ -146,7 +149,7 @@ function CenterArchitecturalDivider() {
   );
 }
 
-// Circular double-ring official institutional seal graphic
+// Circular double-ring official institutional seal graphic (English & Arabic)
 function OfficialSealGraphic({ institutionShort, institutionEn, establishedEn }) {
   return (
     <div
@@ -230,9 +233,9 @@ function OfficialSealGraphic({ institutionShort, institutionEn, establishedEn })
           fill="#8A6208"
           fontSize="8.5"
           fontWeight="bold"
-          style={{ fontFamily: VOUCHER_FONT_FAMILY }}
+          style={{ fontFamily: ARABIC_SERIF_STACK }}
         >
-          সিলমোহর
+          ختم رسمي
         </text>
       </svg>
     </div>
@@ -248,46 +251,63 @@ export default function BilingualCertificateLayout({
   grade = "A+",
   score = "GPA 5.00",
   courseEn = "",
-  courseBn = "",
-  customRemarksBn = "",
+  courseAr = "",
   customRemarksEn = "",
-  programModeBn = "সনদপত্র",
-  programModeEn = "Certificate of Completion",
+  customRemarksAr = "",
+  programModeAr = "شهادة رسمية",
+  programModeEn = "Official Certificate",
 }) {
   if (!student) return null;
 
-  const principalEntry = (siteConfig.governingBody || []).find(
-    (m) => m.id === "principal",
-  );
-  const principalNameBn = principalEntry?.nameBn || "মোহাম্মদ তারেক হাসান মাদানী";
+  const principalNameEn =
+    siteConfig.principalMessage?.principal?.name?.en ||
+    "Mohammad Tarek Hasan Madani";
+  const principalNameAr =
+    siteConfig.principalMessage?.principal?.name?.ar ||
+    "محمد طارق حسن مدني";
+  const principalTitleEn =
+    siteConfig.principalMessage?.principal?.designation?.en || "Principal";
+  const principalTitleAr =
+    siteConfig.principalMessage?.principal?.designation?.ar || "مدير المدرسة";
 
   const studentNameEn =
-    student.studentNameEnglish || student.studentNameBangla || "Student Name";
-  const studentNameBn =
-    student.studentNameBangla || student.studentNameEnglish || "শিক্ষার্থীর নাম";
-  const studentId = student.studentId || "N/A";
-  const roll = student.roll || "—";
-  const sessionYearRaw = student.sessionYear || siteConfig.academicSession?.currentEn || "2026";
-  const sessionYearEn = String(sessionYearRaw).replace(/[০-৯]/g, (d) =>
-    String("০১২৩৪৫৬৭৮৯".indexOf(d)),
-  );
-  const sessionYearBn = toBnDigits(sessionYearRaw);
+    student.studentNameEnglish || "Student Name";
+  const studentNameAr =
+    student.studentNameArabic || student.studentNameEnglish || "اسم الطالب";
+  const studentIdEn = toEnDigits(student.studentId || "N/A");
+  const studentIdAr = toArDigits(studentIdEn);
+  const rollEn = toEnDigits(student.roll || "—");
+  const rollAr = toArDigits(rollEn);
 
-  const effectiveCourseBn =
-    courseBn.trim() ||
-    `${classDetails.divisionName || "একাডেমিক"} বিভাগের ${classDetails.className || "সাধারণ"} শ্রেণি`;
+  const sessionYearRaw =
+    student.sessionYear || siteConfig.academicSession?.currentEn || "2026";
+  const sessionYearEn = toEnDigits(sessionYearRaw);
+  const sessionYearAr = toArDigits(sessionYearEn);
+
+  const divisionEn = classDetails.divisionEn || "Academic";
+  const classEn = classDetails.classEn || "General Programme";
+  const divisionAr = classDetails.divisionAr || "القسم الأكاديمي";
+  const classAr = classDetails.classAr || "البرنامج العام";
+
   const effectiveCourseEn =
-    courseEn.trim() ||
-    `${classDetails.className || "Academic"} (${classDetails.divisionName || "General"} Division)`;
+    courseEn.trim() || `${classEn} (${divisionEn} Division)`;
+  const effectiveCourseAr =
+    courseAr.trim() || `${classAr} — ${divisionAr}`;
 
   const titleEn = certConfig.titleEn || "Certificate of Completion";
   const subtitleEn =
     certConfig.subtitleEn ||
-    `${classDetails.divisionName || "ACADEMIC"} • ${classDetails.className || "PROGRAMME"}`.toUpperCase();
-  const titleBn = certConfig.titleBn || "সনদপত্র";
-  const subtitleBn =
-    certConfig.subtitleBn ||
-    `${classDetails.divisionName || "একাডেমিক"} • ${classDetails.className || "স্তর"}`;
+    `${divisionEn} DIVISION • ${classEn}`.toUpperCase();
+  const titleAr = certConfig.titleAr || "شهادة إتمام الدراسة";
+  const subtitleAr =
+    certConfig.subtitleAr || `${divisionAr} • ${classAr}`;
+
+  const regNumberDigits = toEnDigits(
+    String(siteConfig.registrationNo?.en || "123456").replace(/[^0-9]/g, "") ||
+    "123456",
+  );
+  const establishedYearEn = toEnDigits(siteConfig.establishedYear?.en || "2018");
+  const establishedYearAr = toArDigits(establishedYearEn);
 
   const formatDateEn = (dateStr) => {
     if (!dateStr) return "";
@@ -296,31 +316,34 @@ export default function BilingualCertificateLayout({
         day: "2-digit",
         month: "short",
         year: "numeric",
+        timeZone: "Asia/Dhaka",
       }).format(new Date(dateStr));
     } catch {
-      return dateStr;
+      return toEnDigits(dateStr);
     }
   };
 
-  const formatDateBn = (dateStr) => {
+  const formatDateAr = (dateStr) => {
     if (!dateStr) return "";
     try {
-      return new Intl.DateTimeFormat("bn-BD", {
+      return new Intl.DateTimeFormat("ar-EG", {
         day: "numeric",
         month: "long",
         year: "numeric",
+        timeZone: "Asia/Dhaka",
       }).format(new Date(dateStr));
     } catch {
-      return toBnDigits(dateStr);
+      return toArDigits(dateStr);
     }
   };
 
   const domain = siteConfig.contacts?.domain || "aimhabiganj.com";
-  const verifyUrl = `https://${domain}/verify/${encodeURIComponent(
-    refNumber || studentId,
-  )}`;
+  const verifyCode = refNumber || studentIdEn;
+  const verifyUrl = buildVerifyUrl("certificate", verifyCode);
 
-  const hasGradeInfo = Boolean(String(grade || "").trim() || String(score || "").trim());
+  const hasGradeInfo = Boolean(
+    String(grade || "").trim() || String(score || "").trim(),
+  );
 
   return (
     <div
@@ -333,7 +356,7 @@ export default function BilingualCertificateLayout({
         backgroundColor: "#FDF9F0",
         color: "#1E293B",
         padding: "7mm",
-        fontFamily: VOUCHER_FONT_FAMILY,
+        fontFamily: ENGLISH_BODY_STACK,
       }}
     >
       {/* Subtle Guilloche / Radial Geometric Wave Parchment Background Pattern (0.06 opacity) */}
@@ -416,11 +439,13 @@ export default function BilingualCertificateLayout({
           </div>
 
           {/* ================================================================
-              1. TOP HEADER BLOCK (3-COLUMN SYMMETRIC LAYOUT)
+              1. TOP HEADER BLOCK (3-COLUMN SYMMETRIC ENGLISH & ARABIC LAYOUT)
              ================================================================ */}
           <header className="relative z-10 grid grid-cols-12 items-start gap-2 pt-1">
             {/* Top-Left: English Institutional Hierarchy */}
             <div
+              dir="ltr"
+              lang="en"
               className="col-span-4 text-center pt-1 px-2"
               style={{ fontFamily: ENGLISH_SERIF_STACK }}
             >
@@ -482,12 +507,16 @@ export default function BilingualCertificateLayout({
                   }}
                 >
                   <p
-                    className="text-[11px] font-bold leading-tight text-slate-900"
-                    style={{ fontFamily: VOUCHER_FONT_FAMILY }}
+                    dir="rtl"
+                    lang="ar"
+                    className="text-[12px] font-bold leading-tight text-slate-900"
+                    style={{ fontFamily: ARABIC_SERIF_STACK }}
                   >
-                    {programModeBn}
+                    {programModeAr}
                   </p>
                   <p
+                    dir="ltr"
+                    lang="en"
                     className="text-[8px] font-bold uppercase tracking-[0.12em] mt-0.5 leading-tight"
                     style={{
                       color: "#8A6208",
@@ -500,22 +529,34 @@ export default function BilingualCertificateLayout({
               </div>
             </div>
 
-            {/* Top-Right: Bangla Institutional Hierarchy */}
+            {/* Top-Right: Arabic Institutional Hierarchy (RTL) */}
             <div
+              dir="rtl"
+              lang="ar"
               className="col-span-4 text-center pt-1 px-2"
-              style={{ fontFamily: VOUCHER_FONT_FAMILY }}
+              style={{ fontFamily: ARABIC_SERIF_STACK }}
             >
-              <p className="text-[13.5px] font-bold text-slate-900 leading-snug">
-                {siteConfig.name.fullBn}
+              <p className="text-[14px] font-bold text-slate-900 leading-snug">
+                {siteConfig.name.fullAr || siteConfig.name.ar}
               </p>
-              <p className="text-[10.5px] font-bold text-slate-700 mt-0.5 leading-snug">
-                একাডেমিক ও দ্বীনি শিক্ষা প্রশাসন
+              <p
+                className="text-[10.5px] font-bold text-slate-700 mt-0.5 leading-snug"
+                style={{ fontFamily: ARABIC_BODY_STACK }}
+              >
+                إدارة الشؤون الأكاديمية والدراسات الإسلامية
               </p>
-              <p className="text-[9.5px] font-semibold text-slate-600 mt-0.5 leading-tight">
-                {siteConfig.address.bn}
+              <p
+                className="text-[9.5px] font-semibold text-slate-600 mt-0.5 leading-tight"
+                style={{ fontFamily: ARABIC_BODY_STACK }}
+              >
+                {siteConfig.address.ar}
               </p>
-              <p className="text-[8.5px] font-semibold text-slate-500 mt-0.5">
-                {siteConfig.registrationNo.bn} • স্থাপিত: {siteConfig.establishedYear.bn} খ্রি.
+              <p
+                className="text-[8.5px] font-semibold text-slate-500 mt-0.5"
+                style={{ fontFamily: ARABIC_BODY_STACK }}
+              >
+                رقم التسجيل: {toArDigits(regNumberDigits)} • تأسست عام{" "}
+                {establishedYearAr}م
               </p>
             </div>
           </header>
@@ -531,17 +572,19 @@ export default function BilingualCertificateLayout({
           />
 
           {/* ================================================================
-              2. BILINGUAL CERTIFICATE BODY (LEFT ENGLISH | CENTER PILLAR | RIGHT BANGLA)
+              2. BILINGUAL CERTIFICATE BODY (LEFT ENGLISH LTR | CENTER PILLAR | RIGHT ARABIC RTL)
              ================================================================ */}
           <main className="relative z-10 flex-1 grid grid-cols-11 items-center gap-1 min-h-0 py-1">
-            {/* LEFT COLUMN: ENGLISH SECTION */}
+            {/* LEFT COLUMN: ENGLISH SECTION (LTR) */}
             <section
+              dir="ltr"
+              lang="en"
               className="col-span-5 text-left pr-2 flex flex-col justify-center h-full"
               style={{ fontFamily: ENGLISH_BODY_STACK }}
             >
               <div className="mb-2.5">
                 <h2
-                  className="text-[21px] font-bold leading-tight tracking-wide"
+                  className="text-[20px] font-bold leading-tight tracking-wide"
                   style={{
                     color: "#B8860B",
                     fontFamily: ENGLISH_SERIF_STACK,
@@ -550,7 +593,7 @@ export default function BilingualCertificateLayout({
                   {titleEn}
                 </h2>
                 <p
-                  className="text-[10px] font-bold uppercase tracking-[0.16em] mt-0.5"
+                  className="text-[10px] font-bold uppercase tracking-[0.15em] mt-0.5"
                   style={{
                     color: "#9A6B16",
                     fontFamily: ENGLISH_SERIF_STACK,
@@ -566,11 +609,11 @@ export default function BilingualCertificateLayout({
                   <strong className="font-bold text-slate-900">
                     {siteConfig.name.en}
                   </strong>{" "}
-                  bears witness that
+                  hereby certifies that
                 </p>
 
                 <p>
-                  The student /{" "}
+                  Student /{" "}
                   <strong
                     className="font-bold text-[14.5px] tracking-wide"
                     style={{
@@ -581,8 +624,15 @@ export default function BilingualCertificateLayout({
                     {studentNameEn}
                   </strong>{" "}
                   <span className="text-[11.5px] font-semibold text-slate-700">
-                    (ID: <span className="font-mono font-bold text-slate-900">{studentId}</span>,
-                    Roll: <span className="font-mono font-bold text-slate-900">{roll}</span>)
+                    (ID:{" "}
+                    <span className="font-mono font-bold text-slate-900">
+                      {studentIdEn}
+                    </span>
+                    , Roll:{" "}
+                    <span className="font-mono font-bold text-slate-900">
+                      {rollEn}
+                    </span>
+                    )
                   </span>
                 </p>
 
@@ -591,18 +641,17 @@ export default function BilingualCertificateLayout({
                   <strong className="font-bold text-slate-900">
                     {effectiveCourseEn}
                   </strong>{" "}
-                  in session{" "}
+                  during the academic session{" "}
                   <strong className="font-bold text-slate-900">
                     {sessionYearEn}
                   </strong>
                   {hasGradeInfo ? (
                     <>
-                      {" "}
-                      and passed with a grade of{" "}
+                      , achieving a grade of{" "}
                       <strong className="font-bold text-slate-900">
                         ({grade || "—"})
                       </strong>{" "}
-                      and{" "}
+                      with{" "}
                       <strong className="font-bold text-slate-900">
                         ({score || "—"})
                       </strong>
@@ -615,7 +664,7 @@ export default function BilingualCertificateLayout({
 
                 <p className="text-[12px] text-slate-700">
                   {customRemarksEn?.trim() ||
-                    "The Administration, in addition to awarding this certificate, advises the student to remain steadfast in faith, apply acquired knowledge with integrity, and serve humanity."}
+                    "The Administration, upon conferring this certificate, exhorts the student to remain steadfast in piety, apply acquired knowledge with integrity, and serve the faith and humanity with distinction."}
                 </p>
               </div>
             </section>
@@ -625,80 +674,93 @@ export default function BilingualCertificateLayout({
               <CenterArchitecturalDivider />
             </div>
 
-            {/* RIGHT COLUMN: BANGLA SECTION */}
+            {/* RIGHT COLUMN: ARABIC SECTION (RTL) */}
             <section
+              dir="rtl"
+              lang="ar"
               className="col-span-5 text-right pl-2 flex flex-col justify-center h-full"
-              style={{ fontFamily: VOUCHER_FONT_FAMILY }}
+              style={{ fontFamily: ARABIC_BODY_STACK }}
             >
               <div className="mb-2.5">
                 <h2
-                  className="text-[23px] font-bold leading-tight"
-                  style={{ color: "#B8860B" }}
+                  className="text-[22px] font-bold leading-tight"
+                  style={{
+                    color: "#B8860B",
+                    fontFamily: ARABIC_SERIF_STACK,
+                  }}
                 >
-                  {titleBn}
+                  {titleAr}
                 </h2>
                 <p
                   className="text-[11.5px] font-bold mt-0.5"
-                  style={{ color: "#9A6B16" }}
+                  style={{
+                    color: "#9A6B16",
+                    fontFamily: ARABIC_SERIF_STACK,
+                  }}
                 >
-                  {subtitleBn}
+                  {subtitleAr}
                 </p>
               </div>
 
-              <div className="space-y-2 text-[14px] leading-[1.72] text-slate-800">
+              <div className="space-y-2 text-[14px] leading-[1.78] text-slate-800">
                 <p>
-                  এতদ্বারা{" "}
+                  تشهد إدارة الشؤون الأكاديمية في{" "}
                   <strong className="font-bold text-slate-900">
-                    {siteConfig.name.bn}
-                  </strong>
-                  -এর শিক্ষা প্রশাসন প্রত্যয়ন করিতেছে যে,
+                    {siteConfig.name.ar}
+                  </strong>{" "}
+                  بأن
                 </p>
 
                 <p>
-                  শিক্ষার্থী /{" "}
+                  الطالب /{" "}
                   <strong
                     className="font-bold text-[16px]"
-                    style={{ color: "#991B1B" }}
+                    style={{
+                      color: "#991B1B",
+                      fontFamily: ARABIC_SERIF_STACK,
+                    }}
                   >
-                    {studentNameBn}
+                    <bdi>{studentNameAr}</bdi>
                   </strong>{" "}
-                  <span className="text-[12.5px] font-semibold text-slate-700">
-                    (আইডি: <span className="font-bold text-slate-900">{toBnDigits(studentId)}</span>,
-                    রোল: <span className="font-bold text-slate-900">{toBnDigits(roll)}</span>)
+                  <span className="text-[12px] font-semibold text-slate-700">
+                    (الرقم التعريفي:{" "}
+                    <span className="font-bold text-slate-900">
+                      {studentIdAr}
+                    </span>
+                    ، رقم القيد:{" "}
+                    <span className="font-bold text-slate-900">{rollAr}</span>)
                   </span>
                 </p>
 
                 <p>
-                  শিক্ষাবর্ষ{" "}
+                  قد أتمّ بنجاح دراسة{" "}
                   <strong className="font-bold text-slate-900">
-                    {sessionYearBn}
-                  </strong>
-                  -এ{" "}
-                  <strong className="font-bold text-slate-900">
-                    {effectiveCourseBn}
+                    {effectiveCourseAr}
                   </strong>{" "}
-                  সফলভাবে সম্পন্ন করিয়াছে
+                  خلال العام الدراسي{" "}
+                  <strong className="font-bold text-slate-900">
+                    {sessionYearAr}
+                  </strong>
                   {hasGradeInfo ? (
                     <>
-                      {" "}
-                      এবং{" "}
+                      ، وحصل على تقدير{" "}
                       <strong className="font-bold text-slate-900">
-                        ({grade || "—"})
+                        (<bdi>{grade || "—"}</bdi>)
                       </strong>{" "}
-                      গ্রেড ও{" "}
+                      بمعدل{" "}
                       <strong className="font-bold text-slate-900">
-                        ({toBnDigits(score || "—")})
-                      </strong>{" "}
-                      ফলাফলের সহিত উত্তীর্ণ হইয়াছে।
+                        (<bdi>{toArDigits(score || "—")}</bdi>)
+                      </strong>
+                      .
                     </>
                   ) : (
-                    "।"
+                    "."
                   )}
                 </p>
 
                 <p className="text-[13px] text-slate-700">
-                  {customRemarksBn?.trim() ||
-                    "প্রশাসন তাহাকে এই সনদপত্র প্রদানের পাশাপাশি আল্লাহভীতি অর্জন, অর্জিত জ্ঞানের ওপর আমল এবং দ্বীন ও সমাজের কল্যাণে নিবেদিত থাকার উপদেশ প্রদান করিতেছে।"}
+                  {customRemarksAr?.trim() ||
+                    "توصي إدارة المدرسة الطالب، إلى جانب منحه هذه الشهادة، بتقوى الله عز وجل، والعمل بما اكتسبه من علم نافع بإخلاص وأمانة، وخدمة الدين والمجتمع."}
                 </p>
               </div>
             </section>
@@ -709,7 +771,7 @@ export default function BilingualCertificateLayout({
              ================================================================ */}
           <footer className="relative z-10 grid grid-cols-12 items-end gap-2 pt-2">
             {/* Bottom-Left: QR Verification Badge */}
-            <div className="col-span-4 flex items-end gap-2.5">
+            <div className="col-span-4 flex items-end gap-2.5" dir="ltr">
               <div
                 className="p-1 bg-white rounded-sm shrink-0"
                 style={{ border: "1.2px solid #B8860B" }}
@@ -733,22 +795,44 @@ export default function BilingualCertificateLayout({
                   className="text-[8px] font-semibold text-slate-600 leading-snug break-all"
                   style={{ fontFamily: ENGLISH_BODY_STACK }}
                 >
-                  Verify at: {domain}/verify/{refNumber || studentId}
+                  Verify at: {domain}/verify/certificate/{verifyCode}
                 </p>
-                <p className="text-[8.5px] font-semibold text-slate-600 mt-0.5">
-                  যাচাই করুন: {domain}
+                <p
+                  dir="rtl"
+                  lang="ar"
+                  className="text-[9px] font-semibold text-slate-600 mt-0.5 text-left"
+                  style={{ fontFamily: ARABIC_BODY_STACK }}
+                >
+                  للتحقق الرقمي: <bdi>{domain}</bdi>
                 </p>
               </div>
             </div>
 
             {/* Bottom-Center: Principal / Director Signature Block */}
             <div className="col-span-4 flex flex-col items-center text-center">
-              <PrincipalSignature
-                variant="certificate"
-                size="md"
-                alt="Principal Signature"
-                className="mb-0.5 mix-blend-multiply contrast-125"
-              />
+              <div
+                className="relative flex items-center justify-center mb-0.5 shrink-0"
+                style={{
+                  width: "72px",
+                  height: "48px",
+                  WebkitPrintColorAdjust: "exact",
+                  printColorAdjust: "exact",
+                }}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/principle's_signature_for_certificate.jpeg"
+                  alt="Principal Signature"
+                  className="object-contain mix-blend-multiply rotate-[-40] select-none pointer-events-none"
+                  style={{
+                    width: "48px",
+                    height: "36px",
+                    transform: "rotate(-40deg)",
+                    WebkitPrintColorAdjust: "exact",
+                    printColorAdjust: "exact",
+                  }}
+                />
+              </div>
               {/* Ornate horizontal divider line */}
               <div
                 className="w-[88%] mb-1"
@@ -758,17 +842,25 @@ export default function BilingualCertificateLayout({
                     "linear-gradient(90deg, transparent 0%, #B8860B 15%, #1E293B 50%, #B8860B 85%, transparent 100%)",
                 }}
               />
-              <p className="text-[11px] font-bold text-slate-900 leading-tight">
-                {principalNameBn}
+              <p
+                className="text-[10.5px] font-bold text-slate-900 leading-tight"
+                style={{ fontFamily: ENGLISH_SERIF_STACK }}
+              >
+                {principalNameEn}
               </p>
-              <p className="text-[9.5px] font-bold text-slate-700 leading-tight mt-0.5">
-                প্রিন্সিপাল, {siteConfig.name.bn}
+              <p
+                dir="rtl"
+                lang="ar"
+                className="text-[10.5px] font-bold text-slate-800 leading-tight mt-0.5"
+                style={{ fontFamily: ARABIC_SERIF_STACK }}
+              >
+                {principalNameAr} — {principalTitleAr}
               </p>
               <p
                 className="text-[8px] font-semibold text-slate-600 leading-tight"
                 style={{ fontFamily: ENGLISH_BODY_STACK }}
               >
-                Principal, {siteConfig.name.en}
+                {principalTitleEn}, {siteConfig.name.en}
               </p>
             </div>
 
@@ -778,28 +870,46 @@ export default function BilingualCertificateLayout({
                 <OfficialSealGraphic
                   institutionShort={siteConfig.name.short}
                   institutionEn={siteConfig.name.en}
-                  establishedEn={siteConfig.establishedYear.en}
+                  establishedEn={establishedYearEn}
                 />
               </div>
               <div
-                className="w-full pt-1 text-[8.5px] font-bold text-slate-800"
-                style={{ borderTop: "0.75px solid rgba(184, 134, 11, 0.55)" }}
+                className="w-full pt-1 text-[8px] font-bold text-slate-800 space-y-0.5"
+                style={{
+                  borderTop: "0.75px solid rgba(184, 134, 11, 0.55)",
+                  fontFamily: ENGLISH_BODY_STACK,
+                }}
               >
-                <span>
-                  নিবন্ধন নং:{" "}
-                  <strong className="font-mono text-slate-950">
-                    {refNumber || "—"}
-                  </strong>
-                </span>
-                <span className="mx-1.5" style={{ color: "#B8860B" }}>
-                  |
-                </span>
-                <span>
-                  তারিখ:{" "}
-                  <strong className="text-slate-950">
-                    {formatDateBn(issueDate)} ({formatDateEn(issueDate)})
-                  </strong>
-                </span>
+                <div dir="ltr" className="text-right">
+                  <span>
+                    Reg. No:{" "}
+                    <strong className="font-mono text-slate-950">
+                      {refNumber || "—"}
+                    </strong>
+                  </span>
+                  <span className="mx-1.5" style={{ color: "#B8860B" }}>
+                    |
+                  </span>
+                  <span>
+                    Date:{" "}
+                    <strong className="text-slate-950">
+                      {formatDateEn(issueDate)}
+                    </strong>
+                  </span>
+                </div>
+                <div
+                  dir="rtl"
+                  lang="ar"
+                  className="text-[8.5px] text-slate-700"
+                  style={{ fontFamily: ARABIC_BODY_STACK }}
+                >
+                  <span>
+                    تاريخ الإصدار:{" "}
+                    <strong className="text-slate-950">
+                      {formatDateAr(issueDate)}
+                    </strong>
+                  </span>
+                </div>
               </div>
             </div>
           </footer>

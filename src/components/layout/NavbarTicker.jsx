@@ -17,14 +17,14 @@ export default function NavbarTicker({ initialTickerNotices = [] }) {
     Array.isArray(initialTickerNotices) && initialTickerNotices.length > 0
       ? initialTickerNotices
       : [
-          {
-            _id: "default-1",
-            title: "ভর্তি সংক্রান্ত জরুরি বিজ্ঞপ্তি",
-            description:
-              siteConfig.admissionConfig.urgentNoticeBn ||
-              "নতুন শিক্ষাবর্ষে ভর্তি কার্যক্রম চলমান। বিস্তারিত জানতে যোগাযোগ করুন।",
-          },
-        ];
+        {
+          _id: "default-1",
+          title: "ভর্তি সংক্রান্ত জরুরি বিজ্ঞপ্তি",
+          description:
+            siteConfig.admissionConfig.urgentNoticeBn ||
+            "নতুন শিক্ষাবর্ষে ভর্তি কার্যক্রম চলমান। বিস্তারিত জানতে যোগাযোগ করুন।",
+        },
+      ];
 
   const totalTextLength = items.reduce(
     (acc, n) => acc + (n.description || n.title || "").length,
@@ -37,8 +37,9 @@ export default function NavbarTicker({ initialTickerNotices = [] }) {
 
   return (
     <>
-      <div className="w-full bg-surface-tint border border-border-soft text-primary font-medium py-2 px-3 sm:px-5 lg:px-6 rounded-xl flex items-center overflow-hidden shadow-xs transition-colors duration-300 relative z-10 print:hidden">
-        <div className="mx-auto w-full flex items-center gap-3">
+      <div className="w-full bg-surface-tint border-b border-border-soft text-primary font-medium py-1.5 overflow-hidden shadow-xs transition-colors duration-300 relative z-10 print:hidden">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full flex items-center gap-3">
+          {/* Left Label Badge */}
           <div className="flex-shrink-0 flex items-center gap-1.5 bg-accent text-text-on-primary px-2.5 py-1 rounded-md text-[11px] md:text-xs font-bold uppercase tracking-wider select-none z-10 shadow-xs">
             <span className="relative flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-80" />
@@ -50,7 +51,8 @@ export default function NavbarTicker({ initialTickerNotices = [] }) {
             </span>
           </div>
 
-          <div className="relative flex-1 overflow-hidden flex items-center select-none group">
+          {/* Scrolling Ticker Area */}
+          <div className="relative flex-1 min-w-0 overflow-hidden flex items-center select-none group">
             <div className="pointer-events-none absolute inset-y-0 left-0 w-6 bg-gradient-to-r from-surface-tint to-transparent z-10" />
             <div className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-surface-tint to-transparent z-10" />
 
@@ -69,7 +71,9 @@ export default function NavbarTicker({ initialTickerNotices = [] }) {
                   </span>
                   {notice.publishDate && (
                     <span className="text-[10.5px] bg-surface-card text-primary border border-border-soft px-2 py-0.5 rounded-md font-medium whitespace-nowrap">
-                      ({new Date(notice.publishDate).toLocaleDateString("bn-BD")})
+                      ({new Date(notice.publishDate).toLocaleDateString("bn-BD", {
+                        timeZone: "Asia/Dhaka",
+                      })})
                     </span>
                   )}
                 </span>
@@ -77,6 +81,7 @@ export default function NavbarTicker({ initialTickerNotices = [] }) {
             </div>
           </div>
 
+          {/* Right Link Button */}
           <div className="flex-shrink-0 z-10 hidden sm:block">
             <Link
               href="/notices"
@@ -89,6 +94,7 @@ export default function NavbarTicker({ initialTickerNotices = [] }) {
         </div>
       </div>
 
+      {/* Notice Detail Modal */}
       {selectedNotice && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-primary/40 backdrop-blur-sm animate-fadeIn">
           <div className="bg-surface-card border border-border-soft rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden relative">
@@ -114,7 +120,10 @@ export default function NavbarTicker({ initialTickerNotices = [] }) {
                 <p className="text-xs text-text-muted">
                   প্রকাশের তারিখ:{" "}
                   <strong className="text-primary">
-                    {new Date(selectedNotice.publishDate).toLocaleDateString("bn-BD")}
+                    {new Date(selectedNotice.publishDate).toLocaleDateString(
+                      "bn-BD",
+                      { timeZone: "Asia/Dhaka" },
+                    )}
                   </strong>
                 </p>
               )}

@@ -310,36 +310,31 @@ export default function TeacherProfileDashboard() {
 
   // ইমেজ আপলোড
   const handleImageUpload = async (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files?.[0];
     if (!file) return;
 
     try {
       setUploadingImage(true);
       const formData = new FormData();
       formData.append("image", file);
+      formData.append("folder", "teachers");
 
-      const apiKey = process.env.NEXT_PUBLIC_IMGBB_API_KEY;
-      const response = await serverRequest(
-        `https://api.imgbb.com/1/upload?key=${apiKey}`,
-        {
-          method: "POST",
-          body: formData,
-        },
-      );
+      const response = await serverRequest("/api/upload", {
+        method: "POST",
+        body: formData,
+      });
 
       const data = await response.json();
-      console.log("ImgBB Full Response:", data); // ব্রাউজার কনসোলে রেসপন্স দেখতে
+      const uploadedUrl = data?.url || data?.data?.display_url || data?.data?.url;
 
-      if (data.success) {
+      if (response.ok && data?.success !== false && uploadedUrl) {
         setProfile((prev) => ({
           ...prev,
-          profileImage: data.data.display_url,
+          profileImage: uploadedUrl,
         }));
         setSuccessMsg("ছবি সফলভাবে আপলোড করা হয়েছে!");
       } else {
-        // ImgBB থেকে আসা আসল ইরর কনসোলে প্রিন্ট হবে
-        console.error("ImgBB Error Details:", data.error);
-        setError(data.error?.message || "ছবি আপলোড ব্যর্থ হয়েছে।");
+        setError(data?.message || data?.error?.message || data?.error || "ছবি আপলোড ব্যর্থ হয়েছে।");
       }
     } catch (err) {
       console.error("Image upload error:", err);

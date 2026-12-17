@@ -43,11 +43,15 @@ export async function serverRequest(url, options = {}) {
   const headers = options?.headers || {};
 
   try {
-    // Route external ImgBB uploads through the dedicated server upload action
-    if (/^https?:\/\/api\.imgbb\.com\//i.test(rawUrl) || body instanceof FormData) {
+    // Route image uploads through the dedicated server upload action (Express backend)
+    const isUploadRoute =
+      /^(\/api\/upload(\/admission)?|https?:\/\/[^/]+\/api\/upload(\/admission)?)(\?.*)?$/i.test(
+        rawUrl,
+      );
+    if (isUploadRoute || body instanceof FormData) {
       const uploadResult = await uploadImageAction(
         body,
-        /^https?:\/\/api\.imgbb\.com\//i.test(rawUrl) ? rawUrl : null,
+        isUploadRoute ? rawUrl : "/api/upload",
       );
       return {
         ok: uploadResult.ok,

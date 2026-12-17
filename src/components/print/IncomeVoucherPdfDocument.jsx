@@ -577,7 +577,7 @@ function VoucherMonochromePdfCopy({ tx, copyType, baseUrl = "" }) {
 }
 
 // Paper-Saving A4 Landscape Monochrome PDF Document (90° Rotated Copies):
-// Top Half (297mm × 105mm) = Office Copy (LEFT) + Student/Donor Copy (RIGHT)
+// Top Half (297mm × 105mm) = Student/Donor Copy (LEFT / BOTTOM upright) + Office Copy (RIGHT / TOP upright)
 // Bottom Half (297mm × 105mm) = Completely blank white space
 export default function IncomeVoucherPdfDocument({ tx, baseUrl = "" }) {
   if (!tx) return null;
@@ -593,13 +593,13 @@ export default function IncomeVoucherPdfDocument({ tx, baseUrl = "" }) {
         <View style={styles.topHalf}>
           <VoucherMonochromePdfCopy
             tx={tx}
-            copyType="office"
+            copyType="client"
             baseUrl={baseUrl}
           />
           <View style={styles.centerCutGuide} />
           <VoucherMonochromePdfCopy
             tx={tx}
-            copyType="client"
+            copyType="office"
             baseUrl={baseUrl}
           />
         </View>

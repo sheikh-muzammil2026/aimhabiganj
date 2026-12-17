@@ -1,8 +1,10 @@
 "use client";
 
 import React from "react";
+import { QRCodeSVG } from "qrcode.react";
 import siteConfig from "@/config/siteConfig";
 import PrintSocialFooter from "@/components/print/PrintSocialFooter";
+import { buildVerifyUrl } from "@/lib/verifyUrl";
 import {
   amountToBanglaWords,
   resolveVoucherParty,
@@ -29,6 +31,7 @@ const PAYMENT_METHOD_BN = {
 function VoucherMonochromeCopy({
   tx,
   copyType, // "office" | "client"
+  isLeftSlot = false,
   formatBanglaNumber,
   parsePayerName,
 }) {
@@ -78,7 +81,11 @@ function VoucherMonochromeCopy({
   const formatAmt = (val) =>
     formatBanglaNumber(Number(val || 0).toLocaleString("bn-BD"));
 
-  const isLeftCopy = copyType === "office";
+  const isLeftCopy = isLeftSlot;
+  const verifyUrl = buildVerifyUrl(
+    "voucher",
+    tx.receiptNo || tx._id || "",
+  );
 
   return (
     <div
@@ -211,6 +218,26 @@ function VoucherMonochromeCopy({
                       >
                         {addressBn}
                       </p>
+                    </div>
+
+                    {/* Right Monochrome Verification QR Code (Balanced with 26px Left Logo) */}
+                    <div
+                      className="shrink-0 flex items-center justify-center bg-white"
+                      style={{
+                        width: "26px",
+                        height: "26px",
+                        padding: "1px",
+                        border: "0.75px solid #000000",
+                      }}
+                      title="Scan to verify voucher"
+                    >
+                      <QRCodeSVG
+                        value={verifyUrl}
+                        size={22}
+                        level="L"
+                        fgColor="#000000"
+                        bgColor="#ffffff"
+                      />
                     </div>
                   </div>
 
@@ -543,8 +570,8 @@ function VoucherMonochromeCopy({
 
 // Paper-Saving A4 Landscape (297mm × 210mm) Pure Black & White Monochrome Layout:
 // Top Half (297mm × 105mm):
-//   Top-Left  (148.5mm × 105mm) = অফিস কপি (Office Copy — rotated 90° clockwise: Header on RIGHT, Footer on LEFT)
-//   Top-Right (148.5mm × 105mm) = স্টুডেন্ট / দাতা কপি (Student / Donor Copy — rotated 90° clockwise: Header on RIGHT, Footer on LEFT)
+//   Top-Left  (148.5mm × 105mm) = স্টুডেন্ট / দাতা কপি (Student / Donor Copy — BOTTOM when held upright; rotated 90° clockwise: Header on RIGHT, Footer on LEFT)
+//   Top-Right (148.5mm × 105mm) = অফিস কপি (Office Copy — TOP when held upright; rotated 90° clockwise: Header on RIGHT, Footer on LEFT)
 // Bottom Half (297mm × 105mm):
 //   Completely blank white space so the A4 sheet can be rotated 180° for a 2nd student/donor
 export default function IncomeVoucherHtmlLayout({
@@ -578,10 +605,11 @@ export default function IncomeVoucherHtmlLayout({
           gridTemplateColumns: "148.5mm 148.5mm",
         }}
       >
-        {/* Top-Left (148.5mm × 105mm): Office Copy (LEFT) */}
+        {/* Top-Left (148.5mm × 105mm): Student / Donor Copy (BOTTOM when held upright) */}
         <VoucherMonochromeCopy
           tx={tx}
-          copyType="office"
+          copyType="client"
+          isLeftSlot={true}
           formatBanglaNumber={formatBanglaNumber}
           parsePayerName={parsePayerName}
         />
@@ -604,10 +632,11 @@ export default function IncomeVoucherHtmlLayout({
           </span>
         </div>
 
-        {/* Top-Right (148.5mm × 105mm): Student / Donor Copy (RIGHT) */}
+        {/* Top-Right (148.5mm × 105mm): Office Copy (TOP when held upright) */}
         <VoucherMonochromeCopy
           tx={tx}
-          copyType="client"
+          copyType="office"
+          isLeftSlot={false}
           formatBanglaNumber={formatBanglaNumber}
           parsePayerName={parsePayerName}
         />

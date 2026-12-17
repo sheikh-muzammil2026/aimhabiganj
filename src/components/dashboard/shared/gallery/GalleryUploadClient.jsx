@@ -35,8 +35,6 @@ export default function AdminGalleryPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState({ type: "", text: "" });
 
-  const IMGBB_API_KEY = "5a4f8c279ddcedf0d73f50444bad88b0";
-
   useEffect(() => {
     if (!imageFile) {
       setImagePreviewUrl("");
@@ -60,7 +58,7 @@ export default function AdminGalleryPage() {
     let finalUrl = "";
 
     try {
-      // ১. আইটেম যদি ফটো হয়, প্রথমে ImgBB তে আপলোড হবে
+      // ১. আইটেম যদি ফটো হয়, প্রথমে ব্যাকএন্ড আপলোড সার্ভিসে আপলোড হবে
       if (itemType === "photo") {
         if (!imageFile) {
           setMessage({
@@ -73,20 +71,19 @@ export default function AdminGalleryPage() {
 
         const formData = new FormData();
         formData.append("image", imageFile);
+        formData.append("folder", "gallery");
 
-        const imgbbResponse = await serverRequest(
-          `https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`,
-          {
-            method: "POST",
-            body: formData,
-          },
-        );
-        const imgbbData = await imgbbResponse.json();
+        const uploadResponse = await serverRequest("/api/upload", {
+          method: "POST",
+          body: formData,
+        });
+        const uploadData = await uploadResponse.json();
+        const uploadedUrl = uploadData?.url || uploadData?.data?.url;
 
-        if (imgbbData.success) {
-          finalUrl = imgbbData.data.url;
+        if (uploadResponse.ok && uploadData?.success !== false && uploadedUrl) {
+          finalUrl = uploadedUrl;
         } else {
-          throw new Error("ImgBB-তে ছবি আপলোড ব্যর্থ হয়েছে।");
+          throw new Error(uploadData?.message || "ছবি আপলোড ব্যর্থ হয়েছে।");
         }
       } else {
         // ২. আইটেম যদি ভিডিও হয়, ডিরেক্ট ইনপুট ইউআরএল নেওয়া হবে

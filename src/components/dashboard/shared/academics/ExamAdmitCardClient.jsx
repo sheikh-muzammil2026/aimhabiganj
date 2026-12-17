@@ -21,6 +21,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import Image from "next/image";
 import siteConfig from "@/config/siteConfig";
 import { QRCodeSVG } from "qrcode.react";
+import { buildVerifyUrl } from "@/lib/verifyUrl";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useReactToPrint } from "react-to-print";
 
@@ -576,7 +577,7 @@ export default function AdmitCardGenerator() {
                       {/* ১. বামে QR Code */}
                       <div className="w-16 h-20 border border-gold-accent rounded-lg bg-white p-1 shadow-sm flex-shrink-0 flex items-center justify-center mt-1">
                         <QRCodeSVG
-                          value={`${process.env.NEXT_PUBLIC_BASE_URI}/dashboard/academics/admit-card?id=${card._id || ""}`}
+                          value={buildVerifyUrl("admit-card", card.studentId || card._id || "")}
                           size={56}
                           level="L"
                         />

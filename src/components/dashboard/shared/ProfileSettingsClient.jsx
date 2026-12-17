@@ -86,21 +86,17 @@ export default function ProfileSettingsPage({
 
       const formData = new FormData();
       formData.append("image", file);
+      formData.append("folder", "profiles");
 
-      const apiKey =
-        process.env.NEXT_PUBLIC_IMGBB_API_KEY ||
-        "655d8bb450403cae15210dca401de9af";
-      const response = await serverRequest(
-        `https://api.imgbb.com/1/upload?key=${apiKey}`,
-        {
-          method: "POST",
-          body: formData,
-        },
-      );
+      const response = await serverRequest("/api/upload", {
+        method: "POST",
+        body: formData,
+      });
 
       const data = await response.json();
-      if (data.success) {
-        setImage(data.data.display_url);
+      const uploadedUrl = data?.url || data?.data?.display_url || data?.data?.url;
+      if (response.ok && data?.success !== false && uploadedUrl) {
+        setImage(uploadedUrl);
         setProfileMsg({
           type: "success",
           text: "ছবি সফলভাবে নির্বাচিত হয়েছে! সেভ করতে 'প্রোফাইল সংরক্ষণ করুন' বাটনে চাপুন।",
@@ -108,7 +104,7 @@ export default function ProfileSettingsPage({
       } else {
         setProfileMsg({
           type: "error",
-          text: data.error?.message || "ছবি আপলোড ব্যর্থ হয়েছে।",
+          text: data?.message || data?.error?.message || data?.error || "ছবি আপলোড ব্যর্থ হয়েছে।",
         });
       }
     } catch (err) {

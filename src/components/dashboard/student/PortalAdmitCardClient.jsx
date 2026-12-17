@@ -5,6 +5,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import { useReactToPrint } from "react-to-print";
 import { QRCodeSVG } from "qrcode.react";
+import { buildVerifyUrl } from "@/lib/verifyUrl";
 import {
   FileText,
   ArrowLeft,
@@ -283,7 +284,7 @@ export default function PortalAdmitCardPage({
                   <div className="flex items-start justify-between gap-2 my-2">
                     <div className="p-1 border border-gold-accent/60 rounded bg-white shrink-0">
                       <QRCodeSVG
-                        value={`${siteConfig.name.short}|ID:${card.studentId}|ROLL:${card.roll}|EXAM:${card.examName}`}
+                        value={buildVerifyUrl("admit-card", card.studentId || card._id || "")}
                         size={52}
                         level="L"
                       />

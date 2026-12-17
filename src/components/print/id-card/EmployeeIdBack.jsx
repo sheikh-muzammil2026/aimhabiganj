@@ -19,9 +19,8 @@ export default function EmployeeIdBack({
 
   return (
     <div
-      className={`${
-        isStaff ? "staff-id-card-back" : "teacher-id-card-back"
-      } relative bg-white overflow-hidden rounded-xl shadow-md border border-slate-300 print:shadow-none print:border-none print:m-0 select-none box-border p-[4px]`}
+      className={`${isStaff ? "staff-id-card-back" : "teacher-id-card-back"
+        } relative bg-white overflow-hidden rounded-xl shadow-md border border-slate-300 print:shadow-none print:border-none print:m-0 select-none box-border p-[4px]`}
       style={{
         width: "3.375in",
         height: "2.125in",
@@ -119,50 +118,28 @@ export default function EmployeeIdBack({
         )}
 
         {/* ================= 3. SOCIAL MEDIA & WEB FOOTER ================= */}
-        {isStaff ? (
-          <div className="w-full pt-1 border-t border-slate-300 flex items-center justify-between text-[6.5px] text-slate-800 font-semibold px-0.5">
-            <div className="flex items-center gap-0.5 truncate">
-              <Globe className="w-2.5 h-2.5 text-teal-700 shrink-0" />
-              <span className="truncate">{siteConfig.contacts.domain}</span>
-            </div>
-
-            <div className="flex items-center gap-0.5 truncate">
-              <Mail className="w-2.5 h-2.5 text-rose-600 shrink-0" />
-              <span className="truncate">info@{siteConfig.contacts.domain}</span>
-            </div>
-
-            <div className="flex items-center gap-1.5 shrink-0">
-              <FaFacebook className="w-2.5 h-2.5 text-accent" />
-              <BsYoutube className="w-2.5 h-2.5 text-danger" />
-            </div>
+        <div className="w-full pt-1 border-t border-slate-300 flex items-center justify-between text-[6.5px] text-slate-800 font-semibold px-0.5">
+          <div className="flex items-center gap-0.5 truncate">
+            <Globe className="w-2.5 h-2.5 text-teal-700 shrink-0" />
+            <span className="truncate">{siteConfig.contacts.domain}</span>
           </div>
-        ) : (
-          <div className="w-full pt-1 border-t border-slate-300 flex items-center justify-between text-[6px] text-slate-800 px-0.5">
-            <div className="flex items-center gap-0.5">
-              <Globe className="w-2.5 h-2.5 text-accent shrink-0" />
-              <span className="font-semibold truncate">
-                https://aimhabiganj.com
-              </span>
-            </div>
 
-            <div className="flex items-center gap-0.5">
-              <BsYoutube className="w-2.5 h-2.5 text-danger shrink-0" />
-              <span className="font-semibold">{siteConfig.socials.youtube}</span>
-            </div>
-
-            <div className="flex items-center gap-0.5">
-              <FaFacebook className="w-2.5 h-2.5 text-accent shrink-0" />
-              <span className="font-semibold">{siteConfig.socials.facebook}</span>
-            </div>
-
-            <div className="flex items-center gap-0.5">
-              <Mail className="w-2.5 h-2.5 text-brand-secondary shrink-0" />
-              <span className="font-semibold truncate">
-                {siteConfig.contacts.email}
-              </span>
-            </div>
+          <div className="flex items-center gap-0.5 truncate">
+            <Mail className="w-2.5 h-2.5 text-rose-600 shrink-0" />
+            <span className="truncate">{siteConfig.contacts.email}</span>
           </div>
-        )}
+
+          <div className="flex items-center gap-0.5 shrink-0">
+            <FaFacebook className="w-2.5 h-2.5 text-accent" />
+            <span className="truncate">{siteConfig.socials.facebookHandle}</span>
+
+          </div>
+          <div className="flex items-center gap-0.5 shrink-0">
+            <BsYoutube className="w-2.5 h-2.5 text-danger" />
+            <span className="truncate">{siteConfig.socials.youtubeHandle}</span>
+
+          </div>
+        </div>
       </div>
     </div>
   );
