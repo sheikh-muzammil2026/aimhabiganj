@@ -179,8 +179,8 @@ export const siteConfig = {
   address: {
     bn: "দক্ষিণ শ্যামলী, হবিগঞ্জ সদর, হবিগঞ্জ, সিলেট, বাংলাদেশ।",
     prospectusBn: "দক্ষিণ শ্যামলী আ/এ, হবিগঞ্জ।",
-    en: "Dakshin Shyamoli, Habiganj Sadar, Habiganj, Sylhet, Bangladesh.",
-    ar: "داكشين شامولي، حبيغنج صدر، حبيغنج، سيلهت، بنغلاديش.",
+    en: "South Shyamoli, Habiganj Sadar, Habiganj, Sylhet, Bangladesh.",
+    ar: "جنوب شامولي، حبيغنج صدر، حبيغنج، سلهت، بنغلاديش.",
     shortBn: "হবিগঞ্জ, বাংলাদেশ",
     shortEn: "Habiganj, Bangladesh",
     shortAr: "حبيغنج، بنغلاديش",
@@ -475,7 +475,7 @@ siteConfig.prospectus = {
     principal: {
       name: {
         bn: "মোহাম্মদ তারেক হাসান মাদানী",
-        en: "Mohammad Tarek Hasan Madani",
+        en: "Mohammad Tareq Hasan Madani",
         ar: "محمد طارق حسن مدني",
       },
       designation: {

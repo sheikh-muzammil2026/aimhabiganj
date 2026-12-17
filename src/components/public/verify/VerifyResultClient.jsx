@@ -362,6 +362,7 @@ export default function VerifyResultClient({ type, code }) {
                   {/* Certificate Fields */}
                   {effectiveType === "certificate" && (
                     <>
+                      <InfoRow label="Certificate Code" value={record.certificateCode} mono />
                       <InfoRow label="Certificate Type" value={record.certificateType} />
                       <InfoRow label="Reference No" value={record.refNumber} mono />
                       <InfoRow label="Student ID" value={record.studentId} mono />

@@ -2,6 +2,7 @@
 
 import { serverRequest } from "@/lib/serverActionClient";
 import React, { useState, useEffect, useCallback, useRef, Suspense } from "react";
+import { toast } from "react-toastify";
 import siteConfig from "@/config/siteConfig";
 import Pagination from "@/components/common/Pagination";
 import useUrlPagination from "@/hooks/useUrlPagination";
@@ -27,6 +28,8 @@ import {
   RotateCcw,
   Check,
   AlertCircle,
+  BadgeCheck,
+  Save,
 } from "lucide-react";
 
 // Formal Bilingual Certificate Types Definitions (English & Arabic — all 6 IDs preserved)
@@ -39,11 +42,11 @@ const CERTIFICATE_TYPES = [
     titleEn: "Certificate of Completion",
     titleAr: "شهادة إتمام الدراسة",
     defaultGrade: "A+",
-    defaultScore: "GPA 5.00",
+    defaultScore: "5.00",
     defaultNoteAr:
-      "توصي إدارة المدرسة الطالب، إلى جانب منحه هذه الشهادة، بتقوى الله عز وجل، والعمل بما اكتسبه من علم نافع بإخلاص وأمانة، وخدمة الدين والمجتمع.",
+      "وتحث إدارة المؤسسة، عند منح هذه الشهادة، الطالب على الثبات على التقوى، وتوظيف ما اكتسبه من علم بأمانة وإخلاص، وخدمة الدين والإنسانية بتميّز واقتدار.",
     defaultNoteEn:
-      "The Administration, upon conferring this certificate, exhorts the student to remain steadfast in piety, apply acquired knowledge with integrity, and serve the faith and humanity with distinction.",
+      "The Administration, in conferring this certificate, exhorts the student to remain steadfast in piety, apply the knowledge acquired with integrity and serve the faith and humanity with distinction.",
   },
   {
     id: "hifz",
@@ -67,7 +70,7 @@ const CERTIFICATE_TYPES = [
     titleEn: "Certificate of Academic Merit",
     titleAr: "شهادة التفوق والامتياز الأكاديمي",
     defaultGrade: "A+",
-    defaultScore: "GPA 5.00",
+    defaultScore: "5.00",
     defaultNoteAr:
       "تقديراً لتفوقه الأكاديمي المتميز واجتهاده المشهود خلال العام الدراسي، تمنحه إدارة المدرسة هذه الشهادة التقديرية، سائلين الله له دوام التوفيق والسداد.",
     defaultNoteEn:
@@ -118,32 +121,52 @@ const CERTIFICATE_TYPES = [
 ];
 
 const DIVISION_MAP = {
-  preHifz: { en: "Pre-Hifz", ar: "المرحلة التمهيدية للتحفيظ" },
-  hifz: { en: "Hifzul Quran", ar: "قسم تحفيظ القرآن الكريم" },
-  academy: { en: "Academic", ar: "القسم الأكاديمي" },
-  none: { en: "General Studies", ar: "القسم العام" },
+  preHifz: {
+    en: "Pre-Hifz",
+    sectionEn: "Pre-Hifz Section",
+    ar: "التمهيدي للتحفيظ",
+    sectionAr: "التمهيدي للتحفيظ",
+  },
+  hifz: {
+    en: "Hifzul Quran",
+    sectionEn: "Hifzul Quran Section",
+    ar: "تحفيظ القرآن الكريم",
+    sectionAr: "تحفيظ القرآن الكريم",
+  },
+  academy: {
+    en: "Academic",
+    sectionEn: "Academic Section",
+    ar: "الأكاديمي",
+    sectionAr: "الأكاديمي",
+  },
+  none: {
+    en: "General Studies",
+    sectionEn: "General Studies Section",
+    ar: "العام",
+    sectionAr: "العام",
+  },
 };
 
 const CLASS_TRANSLATION_RULES = [
-  { match: ["প্লে", "play"], en: "Play Group", ar: "مرحلة الروضة الأولى" },
-  { match: ["নার্সারি", "নার্সারী", "nursery"], en: "Nursery", ar: "مرحلة التمهيدي" },
+  { match: ["প্লে", "play"], en: "Play Group", ar: "الروضة الأولى" },
+  { match: ["নার্সারি", "নার্সারী", "nursery"], en: "Nursery", ar: "التمهيدي" },
   { match: ["কেজি", "কে.জি", "kg"], en: "Kindergarten", ar: "رياض الأطفال" },
-  { match: ["প্রথম", "১ম", "one"], en: "Grade One", ar: "الصف الأول" },
-  { match: ["দ্বিতীয়", "দ্বীতিয়", "২য়", "two"], en: "Grade Two", ar: "الصف الثاني" },
-  { match: ["তৃতীয়", "৩য়", "three"], en: "Grade Three", ar: "الصف الثالث" },
-  { match: ["চতুর্থ", "৪র্থ", "four"], en: "Grade Four", ar: "الصف الرابع" },
-  { match: ["পঞ্চম", "৫ম", "five"], en: "Grade Five", ar: "الصف الخامس" },
-  { match: ["ষষ্ঠ", "৬ষ্ঠ", "six"], en: "Grade Six", ar: "الصف السادس" },
-  { match: ["সপ্তম", "৭ম", "seven"], en: "Grade Seven", ar: "الصف السابع" },
-  { match: ["অষ্টম", "৮ম", "eight"], en: "Grade Eight", ar: "الصف الثامن" },
-  { match: ["নবম", "৯ম", "nine"], en: "Grade Nine", ar: "الصف التاسع" },
-  { match: ["দশম", "১০ম", "ten"], en: "Grade Ten", ar: "الصف العاشر" },
-  { match: ["১১", "একাদশ", "eleven"], en: "Grade Eleven", ar: "الصف الحادي عشر" },
-  { match: ["১২", "দ্বাদশ", "twelve"], en: "Grade Twelve", ar: "الصف الثاني عشر" },
+  { match: ["প্রথম", "১ম", "one"], en: "Grade One", ar: "الأول" },
+  { match: ["দ্বিতীয়", "দ্বীতিয়", "২য়", "two"], en: "Grade Two", ar: "الثاني" },
+  { match: ["তৃতীয়", "৩য়", "three"], en: "Grade Three", ar: "الثالث" },
+  { match: ["চতুর্থ", "৪র্থ", "four"], en: "Grade Four", ar: "الرابع" },
+  { match: ["পঞ্চম", "৫ম", "five"], en: "Grade Five", ar: "الخامس" },
+  { match: ["ষষ্ঠ", "৬ষ্ঠ", "six"], en: "Grade Six", ar: "السادس" },
+  { match: ["সপ্তম", "৭ম", "seven"], en: "Grade Seven", ar: "السابع" },
+  { match: ["অষ্টম", "৮ম", "eight"], en: "Grade Eight", ar: "الثامن" },
+  { match: ["নবম", "৯ম", "nine"], en: "Grade Nine", ar: "التاسع" },
+  { match: ["দশম", "১০ম", "ten"], en: "Grade Ten", ar: "العاشر" },
+  { match: ["১১", "একাদশ", "eleven"], en: "Grade Eleven", ar: "الحادي عشر" },
+  { match: ["১২", "দ্বাদশ", "twelve"], en: "Grade Twelve", ar: "الثاني عشر" },
   { match: ["কায়দা", "কায়দা", "আমপারা", "qaida", "ampara"], en: "Qaida & Ampara", ar: "القاعدة النورانية وجزء عمّ" },
-  { match: ["নাজেরা", "নাযেরা", "nazera"], en: "Nazera Quran", ar: "تلاوة القرآن الكريم (الناظرة)" },
-  { match: ["সবক", "sabaq"], en: "Hifz (Sabaq)", ar: "حفظ القرآن الكريم (السبق)" },
-  { match: ["শুনানি", "shunani"], en: "Hifz Revision (Shunani)", ar: "مراجعة وإتقان القرآن الكريم" },
+  { match: ["নাজেরা", "নাযেরা", "nazera"], en: "Nazera Quran", ar: "الناظرة" },
+  { match: ["সবক", "sabaq"], en: "Hifz Sabaq", ar: "السبق" },
+  { match: ["শুনানি", "shunani"], en: "Hifz Revision", ar: "المراجعة والإتقان" },
 ];
 
 function translateClassToEnAr(rawClassName, divisionKey) {
@@ -161,12 +184,12 @@ function translateClassToEnAr(rawClassName, divisionKey) {
   }
 
   if (divisionKey === "hifz") {
-    return { en: "Hifzul Quran Programme", ar: "برنامج تحفيظ القرآن الكريم" };
+    return { en: "Hifzul Quran Programme", ar: "تحفيظ القرآن الكريم" };
   }
   if (divisionKey === "preHifz") {
-    return { en: "Pre-Hifz Foundation", ar: "البرنامج التمهيدي للتحفيظ" };
+    return { en: "Pre-Hifz Foundation", ar: "التمهيدي للتحفيظ" };
   }
-  return { en: "General Academic Programme", ar: "البرنامج الأكاديمي العام" };
+  return { en: "General Academic Programme", ar: "الدراسي العام" };
 }
 
 function getLocalizedStudentClassDetails(student) {
@@ -180,9 +203,12 @@ function getLocalizedStudentClassDetails(student) {
   return {
     ...base,
     divisionEn: divisionEntry.en,
+    sectionEn: divisionEntry.sectionEn,
     divisionAr: divisionEntry.ar,
+    sectionAr: divisionEntry.sectionAr,
     classEn: classEntry.en,
     classAr: classEntry.ar,
+    classOrdinalAr: classEntry.ar,
   };
 }
 
@@ -215,8 +241,12 @@ function CertificatesContent() {
     return today.toISOString().split("T")[0];
   });
   const [refNumber, setRefNumber] = useState("");
+  const [certificateCode, setCertificateCode] = useState("");
+  const [isAlreadyIssued, setIsAlreadyIssued] = useState(false);
+  const [issuingCertificate, setIssuingCertificate] = useState(false);
+  const [checkingIssued, setCheckingIssued] = useState(false);
   const [grade, setGrade] = useState("A+");
-  const [score, setScore] = useState("GPA 5.00");
+  const [score, setScore] = useState("5.00");
   const [courseEn, setCourseEn] = useState("");
   const [courseAr, setCourseAr] = useState("");
   const [customRemarksAr, setCustomRemarksAr] = useState("");
@@ -293,34 +323,143 @@ function CertificatesContent() {
     return () => clearTimeout(timer);
   }, [fetchStudents]);
 
-  // Update default reference number, course, grade & bilingual notes (English & Arabic) when student or certType changes
+  // Update defaults & look up any already-issued certificate code when student or certType changes
   useEffect(() => {
-    if (selectedStudent) {
-      const rawYear =
-        selectedStudent.sessionYear?.split(/[-–/]/)[0] ||
-        String(new Date().getFullYear());
-      const year = toEnglishDigits(rawYear);
-      const stId = toEnglishDigits(
-        selectedStudent.studentId || selectedStudent.roll || "001",
-      );
-      const certCode = certType.toUpperCase().slice(0, 3);
-      const clsDetails = getLocalizedStudentClassDetails(selectedStudent);
+    if (!selectedStudent) return;
 
-      const timer = setTimeout(() => {
-        setRefNumber(`${siteConfig.name.short}/${year}/${certCode}-${stId}`);
-        const foundType = CERTIFICATE_TYPES.find((c) => c.id === certType);
-        if (foundType) {
-          setGrade(foundType.defaultGrade ?? "");
-          setScore(foundType.defaultScore ?? "");
-          setCustomRemarksAr(foundType.defaultNoteAr || "");
-          setCustomRemarksEn(foundType.defaultNoteEn || "");
+    let cancelled = false;
+    const rawYear =
+      selectedStudent.sessionYear?.split(/[-–/]/)[0] ||
+      String(new Date().getFullYear());
+    const year = toEnglishDigits(rawYear);
+    const stId = toEnglishDigits(
+      selectedStudent.studentId || selectedStudent.roll || "001",
+    );
+    const certCode = certType.toUpperCase().slice(0, 3);
+    const clsDetails = getLocalizedStudentClassDetails(selectedStudent);
+    const foundType = CERTIFICATE_TYPES.find((c) => c.id === certType);
+
+    const timer = setTimeout(async () => {
+      if (cancelled) return;
+
+      setCertificateCode("");
+      setIsAlreadyIssued(false);
+      setRefNumber(`${siteConfig.name.short}/${year}/${certCode}-${stId}`);
+      if (foundType) {
+        setGrade(foundType.defaultGrade ?? "");
+        setScore(foundType.defaultScore ?? "");
+        setCustomRemarksAr(foundType.defaultNoteAr || "");
+        setCustomRemarksEn(foundType.defaultNoteEn || "");
+      }
+      setCourseAr(clsDetails.classOrdinalAr);
+      setCourseEn(clsDetails.classEn);
+
+      // Check backend for an already-issued certificate code for this student + session + type
+      try {
+        setCheckingIssued(true);
+        const lookupParams = new URLSearchParams({
+          studentId: stId,
+          sessionYear: year,
+          certType,
+        });
+        const res = await serverRequest(
+          `/api/certificates/lookup?${lookupParams.toString()}`,
+          { method: "GET" },
+        );
+        const json = await res.json();
+        if (cancelled) return;
+
+        if (res.ok && json?.success && json?.data?.certificateCode) {
+          const saved = json.data;
+          setCertificateCode(saved.certificateCode);
+          setIsAlreadyIssued(true);
+          if (saved.refNumber) setRefNumber(saved.refNumber);
+          if (saved.issueDate) setIssueDate(saved.issueDate);
+          if (saved.grade !== undefined) setGrade(saved.grade);
+          if (saved.score !== undefined) setScore(saved.score);
+          if (saved.courseEn) setCourseEn(saved.courseEn);
+          if (saved.courseAr) setCourseAr(saved.courseAr);
+          if (saved.customRemarksEn) setCustomRemarksEn(saved.customRemarksEn);
+          if (saved.customRemarksAr) setCustomRemarksAr(saved.customRemarksAr);
         }
-        setCourseAr(`${clsDetails.classAr} — ${clsDetails.divisionAr}`);
-        setCourseEn(`${clsDetails.classEn} (${clsDetails.divisionEn} Division)`);
-      }, 0);
-      return () => clearTimeout(timer);
-    }
+      } catch (err) {
+        console.warn("Certificate lookup warning:", err?.message || err);
+      } finally {
+        if (!cancelled) setCheckingIssued(false);
+      }
+    }, 0);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [selectedStudent, certType]);
+
+  // Save & Issue Certificate -> atomically generates/reuses AIM-{YY}{MM}01{SERIAL} on backend
+  const handleSaveAndIssueCertificate = async () => {
+    if (!selectedStudent || issuingCertificate) return;
+
+    const rawYear =
+      selectedStudent.sessionYear?.split(/[-–/]/)[0] ||
+      String(new Date().getFullYear());
+    const year = toEnglishDigits(rawYear);
+    const stId = toEnglishDigits(
+      selectedStudent.studentId || selectedStudent.roll || "",
+    );
+    const clsDetails = getLocalizedStudentClassDetails(selectedStudent);
+    const foundType =
+      CERTIFICATE_TYPES.find((c) => c.id === certType) || CERTIFICATE_TYPES[0];
+
+    try {
+      setIssuingCertificate(true);
+      const response = await serverRequest("/api/certificates/issue", {
+        method: "POST",
+        body: {
+          studentId: stId,
+          studentMongoId: selectedStudent._id,
+          studentName:
+            selectedStudent.studentNameEnglish ||
+            selectedStudent.studentNameBangla ||
+            "",
+          certType,
+          certificateType: foundType.titleEn,
+          certificateTypeAr: foundType.titleAr,
+          refNumber,
+          issueDate,
+          sessionYear: year,
+          className: clsDetails.classEn,
+          divisionName: clsDetails.sectionEn,
+          courseEn,
+          courseAr,
+          grade,
+          score,
+          customRemarksEn,
+          customRemarksAr,
+        },
+      });
+      const result = await response.json();
+
+      if (response.ok && result?.success && result?.data?.certificateCode) {
+        const issuedCode = result.data.certificateCode;
+        setCertificateCode(issuedCode);
+        setIsAlreadyIssued(true);
+        if (result.alreadyIssued) {
+          toast.info(`Already Issued: ${issuedCode} (details updated)`);
+        } else {
+          toast.success(`Issued: ${issuedCode}`);
+        }
+      } else {
+        toast.error(
+          result?.message || "Failed to save & issue certificate. Please try again.",
+        );
+      }
+    } catch (err) {
+      console.error("Save & issue certificate error:", err);
+      toast.error("Unable to connect to the server while issuing certificate.");
+    } finally {
+      setIssuingCertificate(false);
+    }
+  };
 
   // Reliable react-to-print setup strictly for single-page A4 Landscape (297mm × 210mm)
   const reactToPrintFn = useReliablePrint({
@@ -399,8 +538,44 @@ function CertificatesContent() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
+          {selectedStudent && certificateCode && (
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs font-mono font-bold">
+              <BadgeCheck className="w-4 h-4 text-emerald-600" />
+              <span>Issued: {certificateCode}</span>
+            </span>
+          )}
+
           {selectedStudent && (
             <button
+              type="button"
+              onClick={handleSaveAndIssueCertificate}
+              disabled={issuingCertificate || checkingIssued}
+              className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl font-bold text-xs sm:text-sm shadow-md active:scale-95 transition-all cursor-pointer disabled:opacity-60 ${
+                isAlreadyIssued
+                  ? "bg-amber-600 hover:bg-amber-700 text-white shadow-amber-600/20"
+                  : "bg-primary hover:bg-primary-hover text-white shadow-primary/20"
+              }`}
+            >
+              {issuingCertificate ? (
+                <RefreshCw className="w-4 h-4 animate-spin" />
+              ) : isAlreadyIssued ? (
+                <BadgeCheck className="w-4 h-4" />
+              ) : (
+                <Save className="w-4 h-4" />
+              )}
+              <span>
+                {issuingCertificate
+                  ? "Issuing..."
+                  : isAlreadyIssued
+                    ? "Re-issue / Already Issued"
+                    : "Save & Issue Certificate"}
+              </span>
+            </button>
+          )}
+
+          {selectedStudent && (
+            <button
+              type="button"
               onClick={handlePrint}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-emerald-600/20 active:scale-95 transition-all cursor-pointer"
             >
@@ -410,6 +585,7 @@ function CertificatesContent() {
           )}
 
           <button
+            type="button"
             onClick={fetchStudents}
             disabled={loading}
             className="p-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all disabled:opacity-50 cursor-pointer"
@@ -833,7 +1009,7 @@ function CertificatesContent() {
                       value={score}
                       onChange={(e) => setScore(e.target.value)}
                       className="w-full px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-600 dark:text-white font-semibold"
-                      placeholder="GPA 5.00 / 98%"
+                      placeholder="5.00 / 98%"
                     />
                   </div>
                 </div>
@@ -842,7 +1018,7 @@ function CertificatesContent() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
-                      Course / Programme Level (English):
+                      Class / Grade Level (English):
                     </label>
                     <input
                       type="text"
@@ -850,12 +1026,12 @@ function CertificatesContent() {
                       value={courseEn}
                       onChange={(e) => setCourseEn(e.target.value)}
                       className="w-full px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-600 dark:text-white"
-                      placeholder="Grade Five (Academic Division)"
+                      placeholder="Grade Eight"
                     />
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
-                      Course / Programme Level (Arabic — العربية):
+                      Class / Grade Level (Arabic — العربية):
                     </label>
                     <input
                       type="text"
@@ -868,7 +1044,7 @@ function CertificatesContent() {
                         fontFamily:
                           '"Noto Naskh Arabic", "Amiri", "Cairo", "Noto Sans Arabic", serif',
                       }}
-                      placeholder="الصف الخامس — القسم الأكاديمي"
+                      placeholder="الثامن"
                     />
                   </div>
                 </div>
@@ -914,6 +1090,7 @@ function CertificatesContent() {
                     student={selectedStudent}
                     classDetails={currentClassDetails || {}}
                     certConfig={currentCertConfig}
+                    certificateCode={certificateCode}
                     refNumber={refNumber}
                     issueDate={issueDate}
                     grade={grade}

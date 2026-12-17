@@ -18,6 +18,73 @@ const ARABIC_SERIF_STACK =
 const ARABIC_BODY_STACK =
   '"Noto Naskh Arabic", "Amiri", "Cairo", "Noto Sans Arabic", "Traditional Arabic", "Tahoma", serif';
 
+/**
+ * Strips all parentheses `(` and `)` from certificate text and normalizes spaces.
+ */
+function stripParens(val) {
+  return String(val ?? "")
+    .replace(/[()]/g, " ")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+/**
+ * Ensures the institution short code (AIM) is appended after the institution name
+ * without any parentheses.
+ */
+function appendInstitutionShort(baseName, shortCode) {
+  const cleanName = stripParens(baseName);
+  const cleanShort = stripParens(shortCode || "AIM");
+  if (!cleanName) return cleanShort;
+  if (!cleanShort) return cleanName;
+  const escaped = cleanShort.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  if (new RegExp(`\\b${escaped}\\b`, "i").test(cleanName)) {
+    return cleanName;
+  }
+  return `${cleanName} ${cleanShort}`;
+}
+
+/**
+ * Picks "an" vs "a" naturally for English grade letters and words
+ * (e.g., "an A+ grade", "an F grade", "a B grade", "a Mumtaz grade").
+ */
+function getGradeArticle(gradeStr) {
+  const clean = stripParens(gradeStr);
+  if (!clean) return "a";
+  // Single-letter grades pronounced with an initial vowel sound: A, E, F, H, I, L, M, N, O, R, S, X
+  if (/^[AEFHILMNORSX](?:[+\-\d]|$)/i.test(clean)) {
+    return "an";
+  }
+  if (/^[aeiou]/i.test(clean)) {
+    return "an";
+  }
+  return "a";
+}
+
+/**
+ * Parses GPA / Score string dynamically without hardcoding values.
+ * Converts decimal `.` to Arabic decimal separator `٫` for Arabic numerals.
+ */
+function parseGpaScore(rawScore) {
+  const clean = stripParens(rawScore);
+  if (!clean) return null;
+
+  const withoutPrefix = toEnDigits(clean)
+    .replace(/^gpa\s*[:\-]?\s*/i, "")
+    .replace(/\s*out\s*of\s*5(?:\.0+)?\s*$/i, "")
+    .trim();
+
+  if (!withoutPrefix) return null;
+
+  const isPercent = withoutPrefix.includes("%");
+  const arFormatted = toArDigits(withoutPrefix).replace(/\./g, "٫");
+  return {
+    isPercent,
+    en: withoutPrefix,
+    ar: arFormatted,
+  };
+}
+
 // Intricate traditional floral / arabesque corner flourish SVG (mirrored across all 4 corners)
 function CornerFlourish({ className = "", style = {} }) {
   return (
@@ -103,7 +170,7 @@ function CenterArchitecturalDivider() {
         viewBox="0 0 36 280"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        className="w-7 h-full max-h-[260px]"
+        className="w-7 h-full max-h-[240px]"
       >
         {/* Top minaret dome finial */}
         <path
@@ -154,7 +221,7 @@ function OfficialSealGraphic({ institutionShort, institutionEn, establishedEn })
   return (
     <div
       className="relative flex items-center justify-center shrink-0"
-      style={{ width: "68px", height: "68px" }}
+      style={{ width: "66px", height: "66px" }}
       aria-label="Official Institutional Seal"
     >
       <svg viewBox="0 0 120 120" className="w-full h-full">
@@ -197,12 +264,12 @@ function OfficialSealGraphic({ institutionShort, institutionEn, establishedEn })
         />
         <text
           fill="#8A6208"
-          fontSize="7.4"
+          fontSize="7.2"
           fontWeight="bold"
-          letterSpacing="1.1"
+          letterSpacing="1"
         >
           <textPath href="#aimCertSealTopArc" startOffset="50%" textAnchor="middle">
-            {String(institutionEn || "OFFICIAL SEAL").toUpperCase().slice(0, 26)}
+            {stripParens(institutionEn || "OFFICIAL SEAL").toUpperCase().slice(0, 28)}
           </textPath>
         </text>
         <text
@@ -212,7 +279,7 @@ function OfficialSealGraphic({ institutionShort, institutionEn, establishedEn })
           letterSpacing="1"
         >
           <textPath href="#aimCertSealBottomArc" startOffset="50%" textAnchor="middle">
-            {`OFFICIAL SEAL • EST. ${establishedEn || "2018"}`}
+            {`OFFICIAL SEAL • EST. ${stripParens(establishedEn || "2018")}`}
           </textPath>
         </text>
         <text
@@ -224,7 +291,7 @@ function OfficialSealGraphic({ institutionShort, institutionEn, establishedEn })
           fontWeight="900"
           style={{ fontFamily: ENGLISH_SERIF_STACK }}
         >
-          {institutionShort || "AIM"}
+          {stripParens(institutionShort || "AIM")}
         </text>
         <text
           x="60"
@@ -246,10 +313,11 @@ export default function BilingualCertificateLayout({
   student,
   classDetails = {},
   certConfig = {},
+  certificateCode = "",
   refNumber = "",
   issueDate = "",
-  grade = "A+",
-  score = "GPA 5.00",
+  grade = "",
+  score = "",
   courseEn = "",
   courseAr = "",
   customRemarksEn = "",
@@ -259,91 +327,139 @@ export default function BilingualCertificateLayout({
 }) {
   if (!student) return null;
 
-  const principalNameEn =
-    siteConfig.principalMessage?.principal?.name?.en ||
-    "Mohammad Tarek Hasan Madani";
-  const principalNameAr =
-    siteConfig.principalMessage?.principal?.name?.ar ||
-    "محمد طارق حسن مدني";
-  const principalTitleEn =
-    siteConfig.principalMessage?.principal?.designation?.en || "Principal";
-  const principalTitleAr =
-    siteConfig.principalMessage?.principal?.designation?.ar || "مدير المدرسة";
+  const shortCode = stripParens(siteConfig.name?.short || "AIM");
 
-  const studentNameEn =
-    student.studentNameEnglish || "Student Name";
-  const studentNameAr =
-    student.studentNameArabic || student.studentNameEnglish || "اسم الطالب";
-  const studentIdEn = toEnDigits(student.studentId || "N/A");
+  // Append AIM after madrasah name everywhere (strictly without parentheses)
+  const institutionNameEn = appendInstitutionShort(siteConfig.name?.en, shortCode);
+  const institutionUpperEn = appendInstitutionShort(
+    siteConfig.name?.upperEn || siteConfig.name?.en,
+    shortCode,
+  ).toUpperCase();
+  const institutionNameAr = appendInstitutionShort(siteConfig.name?.ar, shortCode);
+  const institutionHeaderAr = `${institutionNameAr}، ${stripParens(siteConfig.address?.shortAr || "حبيغنج")}`;
+
+  // Principal name with Tarek -> Tareq spelling update
+  const rawPrincipalNameEn =
+    siteConfig.principalMessage?.principal?.name?.en ||
+    "Mohammad Tareq Hasan Madani";
+  const principalNameEn = stripParens(rawPrincipalNameEn).replace(
+    /tarek/gi,
+    (match) => (match[0] === "T" ? "Tareq" : "tareq"),
+  );
+  const principalNameAr = stripParens(
+    siteConfig.principalMessage?.principal?.name?.ar || "محمد طارق حسن مدني",
+  );
+  const principalTitleEn = stripParens(
+    siteConfig.principalMessage?.principal?.designation?.en || "Principal",
+  );
+  const principalTitleAr = stripParens(
+    siteConfig.principalMessage?.principal?.designation?.ar || "مدير المدرسة",
+  );
+
+  // Student identity fields (strictly dynamic, no parentheses)
+  const studentNameEn = stripParens(student.studentNameEnglish || "Student Name");
+  const studentNameAr = stripParens(
+    student.studentNameArabic || student.studentNameEnglish || "اسم الطالب",
+  );
+  const studentIdEn = stripParens(toEnDigits(student.studentId || "N/A"));
   const studentIdAr = toArDigits(studentIdEn);
-  const rollEn = toEnDigits(student.roll || "—");
-  const rollAr = toArDigits(rollEn);
 
   const sessionYearRaw =
-    student.sessionYear || siteConfig.academicSession?.currentEn || "2026";
-  const sessionYearEn = toEnDigits(sessionYearRaw);
+    student.sessionYear || siteConfig.academicSession?.currentEn || "";
+  const sessionYearEn = stripParens(
+    toEnDigits(String(sessionYearRaw).split(/[-–/]/)[0] || ""),
+  );
   const sessionYearAr = toArDigits(sessionYearEn);
 
-  const divisionEn = classDetails.divisionEn || "Academic";
-  const classEn = classDetails.classEn || "General Programme";
-  const divisionAr = classDetails.divisionAr || "القسم الأكاديمي";
-  const classAr = classDetails.classAr || "البرنامج العام";
-
-  const effectiveCourseEn =
-    courseEn.trim() || `${classEn} (${divisionEn} Division)`;
-  const effectiveCourseAr =
-    courseAr.trim() || `${classAr} — ${divisionAr}`;
-
-  const titleEn = certConfig.titleEn || "Certificate of Completion";
-  const subtitleEn =
-    certConfig.subtitleEn ||
-    `${divisionEn} DIVISION • ${classEn}`.toUpperCase();
-  const titleAr = certConfig.titleAr || "شهادة إتمام الدراسة";
-  const subtitleAr =
-    certConfig.subtitleAr || `${divisionAr} • ${classAr}`;
-
-  const regNumberDigits = toEnDigits(
-    String(siteConfig.registrationNo?.en || "123456").replace(/[^0-9]/g, "") ||
-    "123456",
+  // Dynamic class & section (no hardcoding, no duplicate "الصف" / "القسم", no parentheses)
+  const rawClassEn = stripParens(courseEn || classDetails.classEn || "");
+  const displayClassEn = rawClassEn || "Academic Programme";
+  const displaySectionEn = stripParens(
+    classDetails.sectionEn ||
+    (classDetails.divisionEn
+      ? `${classDetails.divisionEn} Section`
+      : "Academic Section"),
   );
-  const establishedYearEn = toEnDigits(siteConfig.establishedYear?.en || "2018");
+
+  const rawClassAr = stripParens(courseAr || classDetails.classOrdinalAr || classDetails.classAr || "")
+    .replace(/^بالصف\s+/, "")
+    .replace(/^الصف\s+/, "")
+    .trim();
+  const displayClassAr = rawClassAr || "الدراسي";
+
+  const rawSectionAr = stripParens(
+    classDetails.sectionAr || classDetails.divisionAr || "",
+  )
+    .replace(/^في\s+القسم\s+/, "")
+    .replace(/^القسم\s+/, "")
+    .trim();
+  const displaySectionAr = rawSectionAr || "الأكاديمي";
+
+  const titleEn = stripParens(certConfig.titleEn || "Certificate of Completion");
+  const subtitleEn = stripParens(
+    certConfig.subtitleEn || `${displaySectionEn} • ${displayClassEn}`,
+  ).toUpperCase();
+  const titleAr = stripParens(certConfig.titleAr || "شهادة إتمام الدراسة");
+  const subtitleAr = stripParens(
+    certConfig.subtitleAr || `القسم ${displaySectionAr} • الصف ${displayClassAr}`,
+  );
+
+  // Dynamic established year from siteConfig (no hardcoding, no parentheses)
+  const establishedYearEn = stripParens(
+    toEnDigits(siteConfig.establishedYear?.en || "2018"),
+  );
   const establishedYearAr = toArDigits(establishedYearEn);
+
+  const certShortCode = String(certConfig.id || "com").toUpperCase().slice(0, 3);
+  const formattedRefNo = stripParens(
+    refNumber || `${shortCode}/${sessionYearEn || "2026"}/${certShortCode}-${studentIdEn}`,
+  );
+
+  const cleanCertificateCode = stripParens(certificateCode);
 
   const formatDateEn = (dateStr) => {
     if (!dateStr) return "";
     try {
-      return new Intl.DateTimeFormat("en-GB", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-        timeZone: "Asia/Dhaka",
-      }).format(new Date(dateStr));
+      return stripParens(
+        new Intl.DateTimeFormat("en-GB", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+          timeZone: "Asia/Dhaka",
+        }).format(new Date(dateStr)),
+      );
     } catch {
-      return toEnDigits(dateStr);
+      return stripParens(toEnDigits(dateStr));
     }
   };
 
   const formatDateAr = (dateStr) => {
     if (!dateStr) return "";
     try {
-      return new Intl.DateTimeFormat("ar-EG", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-        timeZone: "Asia/Dhaka",
-      }).format(new Date(dateStr));
+      return stripParens(
+        new Intl.DateTimeFormat("ar-EG", {
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+          timeZone: "Asia/Dhaka",
+        }).format(new Date(dateStr)),
+      );
     } catch {
-      return toArDigits(dateStr);
+      return stripParens(toArDigits(dateStr));
     }
   };
 
-  const domain = siteConfig.contacts?.domain || "aimhabiganj.com";
-  const verifyCode = refNumber || studentIdEn;
+  const verifyCode = cleanCertificateCode || formattedRefNo || studentIdEn;
   const verifyUrl = buildVerifyUrl("certificate", verifyCode);
 
-  const hasGradeInfo = Boolean(
-    String(grade || "").trim() || String(score || "").trim(),
-  );
+  const cleanGrade = stripParens(grade);
+  const parsedScore = parseGpaScore(score);
+  const hasGrade = Boolean(cleanGrade);
+  const hasScore = Boolean(parsedScore);
+  const gradeArticle = getGradeArticle(cleanGrade);
+
+  const cleanRemarksEn = stripParens(customRemarksEn || "");
+  const cleanRemarksAr = stripParens(customRemarksAr || "");
 
   return (
     <div
@@ -404,177 +520,194 @@ export default function BilingualCertificateLayout({
           className="relative flex-1 w-full h-full box-border flex flex-col justify-between overflow-hidden"
           style={{
             border: "1.5px solid #B8860B",
-            padding: "6.5mm 9mm 5.5mm 9mm",
+            padding: "5.5mm 9mm 5mm 9mm",
           }}
         >
           {/* Intricate Traditional Arabesque Corner Flourishes in All 4 Corners */}
           <CornerFlourish
-            className="pointer-events-none absolute top-1 left-1 w-[74px] h-[74px] z-20"
+            className="pointer-events-none absolute top-1 left-1 w-[70px] h-[70px] z-20"
           />
           <CornerFlourish
-            className="pointer-events-none absolute top-1 right-1 w-[74px] h-[74px] z-20"
+            className="pointer-events-none absolute top-1 right-1 w-[70px] h-[70px] z-20"
             style={{ transform: "scaleX(-1)" }}
           />
           <CornerFlourish
-            className="pointer-events-none absolute bottom-1 left-1 w-[74px] h-[74px] z-20"
+            className="pointer-events-none absolute bottom-1 left-1 w-[70px] h-[70px] z-20"
             style={{ transform: "scaleY(-1)" }}
           />
           <CornerFlourish
-            className="pointer-events-none absolute bottom-1 right-1 w-[74px] h-[74px] z-20"
+            className="pointer-events-none absolute bottom-1 right-1 w-[70px] h-[70px] z-20"
             style={{ transform: "scale(-1, -1)" }}
           />
 
-          {/* Faint Institutional Logo Watermark Centered Behind Body */}
+          {/* Centered Institutional Logo Background Watermark */}
           <div
             aria-hidden="true"
-            className="pointer-events-none select-none absolute inset-0 flex items-center justify-center z-0"
+            className="pointer-events-none select-none absolute inset-0 z-0 flex items-center justify-center"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={siteConfig.assets.logo}
               alt=""
-              className="w-[220px] h-[220px] object-contain"
-              style={{ opacity: 0.045 }}
+              aria-hidden="true"
+              className="w-[240px] h-[240px] rounded-full object-cover opacity-[0.06] mix-blend-multiply"
             />
           </div>
 
           {/* ================================================================
-              1. TOP HEADER BLOCK (3-COLUMN SYMMETRIC ENGLISH & ARABIC LAYOUT)
+              1. TOP INSTITUTIONAL HEADER + FULL-WIDTH OFFICIAL CERTIFICATE BAND
              ================================================================ */}
-          <header className="relative z-10 grid grid-cols-12 items-start gap-2 pt-1">
-            {/* Top-Left: English Institutional Hierarchy */}
-            <div
-              dir="ltr"
-              lang="en"
-              className="col-span-4 text-center pt-1 px-2"
-              style={{ fontFamily: ENGLISH_SERIF_STACK }}
-            >
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-900 leading-snug">
-                {siteConfig.name.upperEn}
-              </p>
-              <p
-                className="text-[9.5px] font-bold uppercase tracking-wide text-slate-700 mt-0.5 leading-snug"
-                style={{ fontFamily: ENGLISH_BODY_STACK }}
-              >
-                ACADEMIC &amp; ISLAMIC STUDIES ADMINISTRATION
-              </p>
-              <p
-                className="text-[8.5px] font-semibold text-slate-600 mt-0.5 leading-tight"
-                style={{ fontFamily: ENGLISH_BODY_STACK }}
-              >
-                {siteConfig.address.en}
-              </p>
-              <p
-                className="text-[8px] font-semibold text-slate-500 mt-0.5 tracking-wide"
-                style={{ fontFamily: ENGLISH_BODY_STACK }}
-              >
-                {siteConfig.registrationNo.en} • EIIN: {siteConfig.eiin}
-              </p>
-            </div>
-
-            {/* Top-Center: Institutional Crest + Ornate Cartouche Banner */}
-            <div className="col-span-4 flex flex-col items-center text-center -mt-1">
+          <header className="relative z-10 w-full space-y-1.5">
+            {/* Institutional Identity Row */}
+            <div className="grid grid-cols-12 items-center gap-2">
+              {/* Top-Left: English Institutional Hierarchy */}
               <div
-                className="w-[54px] h-[54px] rounded-full p-1 flex items-center justify-center bg-white shadow-xs"
-                style={{
-                  border: "2px solid #B8860B",
-                  boxShadow: "0 0 0 2px #FDF9F0, 0 0 0 3px #C59B27",
-                }}
+                dir="ltr"
+                lang="en"
+                className="col-span-5 text-center px-2"
+                style={{ fontFamily: ENGLISH_SERIF_STACK }}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={siteConfig.assets.logo}
-                  alt={`${siteConfig.name.short} Crest`}
-                  className="w-full h-full object-contain rounded-full"
-                />
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-900 leading-snug">
+                  {institutionUpperEn}
+                </p>
+                <p
+                  className="text-[9px] font-bold uppercase tracking-wide text-slate-700 mt-0.5 leading-snug"
+                  style={{ fontFamily: ENGLISH_BODY_STACK }}
+                >
+                  ACADEMIC &amp; ISLAMIC STUDIES ADMINISTRATION
+                </p>
+                <p
+                  className="text-[8.2px] font-semibold text-slate-600 mt-0.5 leading-tight"
+                  style={{ fontFamily: ENGLISH_BODY_STACK }}
+                >
+                  {stripParens(siteConfig.address.en)}
+                </p>
+                <p
+                  className="text-[8px] font-semibold text-slate-500 mt-0.5 tracking-wide"
+
+                >
+                  Founded -{establishedYearEn}
+                </p>
               </div>
 
-              <span
-                className="mt-1 text-[8px] font-mono font-bold tracking-widest uppercase"
-                style={{ color: "#8A6208" }}
-              >
-                {refNumber || `${siteConfig.name.short}-${sessionYearEn}`}
-              </span>
-
-              {/* Ornate Gold-Bordered Cartouche / Ribbon Banner */}
-              <div className="relative mt-1 flex items-center justify-center w-full">
+              {/* Top-Center: Institutional Crest */}
+              <div className="col-span-2 flex flex-col items-center justify-center">
                 <div
-                  className="px-4 py-1 rounded-sm relative text-center"
+                  className="w-[54px] h-[54px] rounded-full p-0 overflow-hidden flex items-center justify-center shadow-xs"
                   style={{
-                    backgroundColor: "#FBF3DE",
-                    border: "1.5px solid #B8860B",
-                    boxShadow: "inset 0 0 0 1px rgba(197, 155, 39, 0.45)",
+                    border: "2px solid #B8860B",
+                    boxShadow: "0 0 0 2px #FDF9F0, 0 0 0 3px #C59B27",
                   }}
                 >
-                  <p
-                    dir="rtl"
-                    lang="ar"
-                    className="text-[12px] font-bold leading-tight text-slate-900"
-                    style={{ fontFamily: ARABIC_SERIF_STACK }}
-                  >
-                    {programModeAr}
-                  </p>
-                  <p
-                    dir="ltr"
-                    lang="en"
-                    className="text-[8px] font-bold uppercase tracking-[0.12em] mt-0.5 leading-tight"
-                    style={{
-                      color: "#8A6208",
-                      fontFamily: ENGLISH_SERIF_STACK,
-                    }}
-                  >
-                    {programModeEn}
-                  </p>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={siteConfig.assets.logo}
+                    alt={`${shortCode} Crest`}
+                    className="w-full h-full object-cover scale-[1.08] rounded-full"
+                  />
                 </div>
+              </div>
+
+              {/* Top-Right: Arabic Institutional Hierarchy (RTL) */}
+              <div
+                dir="rtl"
+                lang="ar"
+                className="col-span-5 text-center px-2"
+                style={{ fontFamily: ARABIC_SERIF_STACK }}
+              >
+                <p className="text-[13.5px] font-bold text-slate-900 leading-snug">
+                  {institutionHeaderAr}
+                </p>
+                <p
+                  className="text-[10px] font-bold text-slate-700 mt-0.5 leading-snug"
+                  style={{ fontFamily: ARABIC_BODY_STACK }}
+                >
+                  إدارة الشؤون الأكاديمية والدراسات الإسلامية
+                </p>
+                <p
+                  className="text-[9px] font-semibold text-slate-600 mt-0.5 leading-tight"
+                  style={{ fontFamily: ARABIC_BODY_STACK }}
+                >
+                  {stripParens(siteConfig.address.ar)}
+                </p>
+                <p
+                  className="text-[8.2px] font-semibold text-slate-500 mt-0.5"
+                  style={{ fontFamily: ARABIC_BODY_STACK }}
+                >
+                  تأسست عام{" "}
+                  {establishedYearAr}م
+                </p>
               </div>
             </div>
 
-            {/* Top-Right: Arabic Institutional Hierarchy (RTL) */}
+            <div className="relative mt-1 flex items-center justify-center w-full">
+              <div
+                className="px-4 py-1 rounded-sm relative text-center"
+                style={{
+                  backgroundColor: "#FBF3DE",
+                  border: "1.5px solid #B8860B",
+                  boxShadow: "inset 0 0 0 1px rgba(197, 155, 39, 0.45)",
+                }}
+              >
+                <p
+                  dir="rtl"
+                  lang="ar"
+                  className="text-[24px] font-bold leading-tight text-slate-900"
+                  style={{ fontFamily: ARABIC_SERIF_STACK }}
+                >
+                  {programModeAr}
+                </p>
+                <p
+                  dir="ltr"
+                  lang="en"
+                  className="text-[12px] font-bold uppercase tracking-[0.12em] mt-0.5 leading-tight"
+                  style={{
+                    color: "#8A6208",
+                    fontFamily: ENGLISH_SERIF_STACK,
+                  }}
+                >
+                  {programModeEn}
+                </p>
+              </div>
+            </div>
+
+
+            {/* Subtle Gold Horizontal Rule below Official Certificate Header */}
             <div
-              dir="rtl"
-              lang="ar"
-              className="col-span-4 text-center pt-1 px-2"
-              style={{ fontFamily: ARABIC_SERIF_STACK }}
+              className="w-full"
+              style={{
+                height: "1.25px",
+                background:
+                  "linear-gradient(90deg, transparent 0%, #C59B27 15%, #B8860B 50%, #C59B27 85%, transparent 100%)",
+              }}
+            />
+
+            {/* Generated Certificate Code directly below horizontal rule, aligned LEFT */}
+            <div
+              dir="ltr"
+              className="w-full flex items-center justify-start pt-0.5 min-h-[16px]"
             >
-              <p className="text-[14px] font-bold text-slate-900 leading-snug">
-                {siteConfig.name.fullAr || siteConfig.name.ar}
-              </p>
-              <p
-                className="text-[10.5px] font-bold text-slate-700 mt-0.5 leading-snug"
-                style={{ fontFamily: ARABIC_BODY_STACK }}
-              >
-                إدارة الشؤون الأكاديمية والدراسات الإسلامية
-              </p>
-              <p
-                className="text-[9.5px] font-semibold text-slate-600 mt-0.5 leading-tight"
-                style={{ fontFamily: ARABIC_BODY_STACK }}
-              >
-                {siteConfig.address.ar}
-              </p>
-              <p
-                className="text-[8.5px] font-semibold text-slate-500 mt-0.5"
-                style={{ fontFamily: ARABIC_BODY_STACK }}
-              >
-                رقم التسجيل: {toArDigits(regNumberDigits)} • تأسست عام{" "}
-                {establishedYearAr}م
-              </p>
+              {cleanCertificateCode ? (
+                <span
+                  className="text-[10px] font-mono font-bold tracking-[0.12em] text-slate-900"
+                >
+                  {" "}
+                  <strong style={{ color: "#8A6208" }}>
+                    {cleanCertificateCode}
+                  </strong>
+                </span>
+              ) : (
+                <span className="print:hidden text-[9px] font-mono font-semibold tracking-wide text-amber-700/80">
+                  Certificate Code: Pending Save &amp; Issue
+                </span>
+              )}
             </div>
           </header>
-
-          {/* Subtle Gold Horizontal Rule below Header */}
-          <div
-            className="relative z-10 w-full my-1.5"
-            style={{
-              height: "1px",
-              background:
-                "linear-gradient(90deg, transparent 0%, #C59B27 20%, #B8860B 50%, #C59B27 80%, transparent 100%)",
-            }}
-          />
 
           {/* ================================================================
               2. BILINGUAL CERTIFICATE BODY (LEFT ENGLISH LTR | CENTER PILLAR | RIGHT ARABIC RTL)
              ================================================================ */}
-          <main className="relative z-10 flex-1 grid grid-cols-11 items-center gap-1 min-h-0 py-1">
+          <main className="relative z-10 flex-1 grid grid-cols-11 items-center gap-1 min-h-0 py-0.5">
             {/* LEFT COLUMN: ENGLISH SECTION (LTR) */}
             <section
               dir="ltr"
@@ -582,9 +715,9 @@ export default function BilingualCertificateLayout({
               className="col-span-5 text-left pr-2 flex flex-col justify-center h-full"
               style={{ fontFamily: ENGLISH_BODY_STACK }}
             >
-              <div className="mb-2.5">
+              <div className="mb-2">
                 <h2
-                  className="text-[20px] font-bold leading-tight tracking-wide"
+                  className="text-[19px] font-bold leading-tight tracking-wide"
                   style={{
                     color: "#B8860B",
                     fontFamily: ENGLISH_SERIF_STACK,
@@ -593,7 +726,7 @@ export default function BilingualCertificateLayout({
                   {titleEn}
                 </h2>
                 <p
-                  className="text-[10px] font-bold uppercase tracking-[0.15em] mt-0.5"
+                  className="text-[9.5px] font-bold uppercase tracking-[0.14em] mt-0.5"
                   style={{
                     color: "#9A6B16",
                     fontFamily: ENGLISH_SERIF_STACK,
@@ -603,19 +736,19 @@ export default function BilingualCertificateLayout({
                 </p>
               </div>
 
-              <div className="space-y-2 text-[12.5px] leading-[1.68] text-slate-800">
+              <div className="space-y-1.5 text-[12px] leading-[1.64] text-slate-800">
                 <p>
                   The Academic Administration of{" "}
                   <strong className="font-bold text-slate-900">
-                    {siteConfig.name.en}
+                    {institutionNameEn}
                   </strong>{" "}
-                  hereby certifies that
+                  here by certifies that
                 </p>
 
                 <p>
                   Student /{" "}
                   <strong
-                    className="font-bold text-[14.5px] tracking-wide"
+                    className="font-bold text-[14px] tracking-wide"
                     style={{
                       color: "#991B1B",
                       fontFamily: ENGLISH_SERIF_STACK,
@@ -623,49 +756,88 @@ export default function BilingualCertificateLayout({
                   >
                     {studentNameEn}
                   </strong>{" "}
-                  <span className="text-[11.5px] font-semibold text-slate-700">
-                    (ID:{" "}
+                  <span className="text-[11px] font-semibold text-slate-700">
+                    — ID:{" "}
                     <span className="font-mono font-bold text-slate-900">
                       {studentIdEn}
                     </span>
-                    , Roll:{" "}
-                    <span className="font-mono font-bold text-slate-900">
-                      {rollEn}
-                    </span>
-                    )
+                    ,
                   </span>
                 </p>
 
                 <p>
-                  has successfully completed{" "}
+                  has successfully fulfilled all academic requirements for{" "}
                   <strong className="font-bold text-slate-900">
-                    {effectiveCourseEn}
+                    {displayClassEn}
                   </strong>{" "}
-                  during the academic session{" "}
+                  in the{" "}
+                  <strong className="font-bold text-slate-900">
+                    {displaySectionEn}
+                  </strong>{" "}
+                  during the academic year{" "}
                   <strong className="font-bold text-slate-900">
                     {sessionYearEn}
                   </strong>
-                  {hasGradeInfo ? (
+                  {hasGrade && hasScore ? (
+                    parsedScore.isPercent ? (
+                      <>
+                        , earning {gradeArticle}{" "}
+                        <strong className="font-bold text-slate-900">
+                          {cleanGrade}
+                        </strong>{" "}
+                        grade with a cumulative score of{" "}
+                        <strong className="font-bold text-slate-900">
+                          {parsedScore.en}
+                        </strong>
+                        .
+                      </>
+                    ) : (
+                      <>
+                        , earning {gradeArticle}{" "}
+                        <strong className="font-bold text-slate-900">
+                          {cleanGrade}
+                        </strong>{" "}
+                        grade with a cumulative Grade Point Average GPA of{" "}
+                        <strong className="font-bold text-slate-900">
+                          {parsedScore.en}
+                        </strong>{" "}
+                        out of 5.00.
+                      </>
+                    )
+                  ) : hasGrade ? (
                     <>
-                      , achieving a grade of{" "}
+                      , earning {gradeArticle}{" "}
                       <strong className="font-bold text-slate-900">
-                        ({grade || "—"})
+                        {cleanGrade}
                       </strong>{" "}
-                      with{" "}
-                      <strong className="font-bold text-slate-900">
-                        ({score || "—"})
-                      </strong>
-                      .
+                      grade.
                     </>
+                  ) : hasScore ? (
+                    parsedScore.isPercent ? (
+                      <>
+                        , achieving a cumulative score of{" "}
+                        <strong className="font-bold text-slate-900">
+                          {parsedScore.en}
+                        </strong>
+                        .
+                      </>
+                    ) : (
+                      <>
+                        , achieving a cumulative Grade Point Average GPA of{" "}
+                        <strong className="font-bold text-slate-900">
+                          {parsedScore.en}
+                        </strong>{" "}
+                        out of 5.00.
+                      </>
+                    )
                   ) : (
                     "."
                   )}
                 </p>
 
-                <p className="text-[12px] text-slate-700">
-                  {customRemarksEn?.trim() ||
-                    "The Administration, upon conferring this certificate, exhorts the student to remain steadfast in piety, apply acquired knowledge with integrity, and serve the faith and humanity with distinction."}
-                </p>
+                {cleanRemarksEn && (
+                  <p className="text-[11.5px] text-slate-700">{cleanRemarksEn}</p>
+                )}
               </div>
             </section>
 
@@ -681,9 +853,9 @@ export default function BilingualCertificateLayout({
               className="col-span-5 text-right pl-2 flex flex-col justify-center h-full"
               style={{ fontFamily: ARABIC_BODY_STACK }}
             >
-              <div className="mb-2.5">
+              <div className="mb-2">
                 <h2
-                  className="text-[22px] font-bold leading-tight"
+                  className="text-[21px] font-bold leading-tight"
                   style={{
                     color: "#B8860B",
                     fontFamily: ARABIC_SERIF_STACK,
@@ -692,7 +864,7 @@ export default function BilingualCertificateLayout({
                   {titleAr}
                 </h2>
                 <p
-                  className="text-[11.5px] font-bold mt-0.5"
+                  className="text-[11px] font-bold mt-0.5"
                   style={{
                     color: "#9A6B16",
                     fontFamily: ARABIC_SERIF_STACK,
@@ -702,11 +874,11 @@ export default function BilingualCertificateLayout({
                 </p>
               </div>
 
-              <div className="space-y-2 text-[14px] leading-[1.78] text-slate-800">
+              <div className="space-y-1.5 text-[13.5px] leading-[1.74] text-slate-800">
                 <p>
                   تشهد إدارة الشؤون الأكاديمية في{" "}
                   <strong className="font-bold text-slate-900">
-                    {siteConfig.name.ar}
+                    {institutionNameAr}
                   </strong>{" "}
                   بأن
                 </p>
@@ -714,7 +886,7 @@ export default function BilingualCertificateLayout({
                 <p>
                   الطالب /{" "}
                   <strong
-                    className="font-bold text-[16px]"
+                    className="font-bold text-[15.5px]"
                     style={{
                       color: "#991B1B",
                       fontFamily: ARABIC_SERIF_STACK,
@@ -722,58 +894,100 @@ export default function BilingualCertificateLayout({
                   >
                     <bdi>{studentNameAr}</bdi>
                   </strong>{" "}
-                  <span className="text-[12px] font-semibold text-slate-700">
-                    (الرقم التعريفي:{" "}
+                  <span className="text-[11.5px] font-semibold text-slate-700">
+                    — رقم الطالب:{" "}
                     <span className="font-bold text-slate-900">
                       {studentIdAr}
                     </span>
-                    ، رقم القيد:{" "}
-                    <span className="font-bold text-slate-900">{rollAr}</span>)
+
                   </span>
                 </p>
 
                 <p>
-                  قد أتمّ بنجاح دراسة{" "}
+                  قد أتمّ بنجاح متطلبات الدراسة بالصف{" "}
                   <strong className="font-bold text-slate-900">
-                    {effectiveCourseAr}
+                    {displayClassAr}
                   </strong>{" "}
-                  خلال العام الدراسي{" "}
+                  في القسم{" "}
                   <strong className="font-bold text-slate-900">
-                    {sessionYearAr}
+                    {displaySectionAr}
+                  </strong>{" "}
+                  للعام الدراسي{" "}
+                  <strong className="font-bold text-slate-900">
+                    {sessionYearAr}م
                   </strong>
-                  {hasGradeInfo ? (
+                  {hasGrade && hasScore ? (
+                    parsedScore.isPercent ? (
+                      <>
+                        ، محققًا تقدير{" "}
+                        <strong className="font-bold text-slate-900">
+                          <bdi>{cleanGrade}</bdi>
+                        </strong>{" "}
+                        بنسبة نجاح قدرها{" "}
+                        <strong className="font-bold text-slate-900">
+                          <bdi>{parsedScore.ar}</bdi>
+                        </strong>
+                        .
+                      </>
+                    ) : (
+                      <>
+                        ، محققًا تقدير{" "}
+                        <strong className="font-bold text-slate-900">
+                          <bdi>{cleanGrade}</bdi>
+                        </strong>{" "}
+                        بمعدل تراكمي قدره{" "}
+                        <strong className="font-bold text-slate-900">
+                          <bdi>{parsedScore.ar}</bdi>
+                        </strong>{" "}
+                        من ٥٫٠٠.
+                      </>
+                    )
+                  ) : hasGrade ? (
                     <>
-                      ، وحصل على تقدير{" "}
+                      ، محققًا تقدير{" "}
                       <strong className="font-bold text-slate-900">
-                        (<bdi>{grade || "—"}</bdi>)
-                      </strong>{" "}
-                      بمعدل{" "}
-                      <strong className="font-bold text-slate-900">
-                        (<bdi>{toArDigits(score || "—")}</bdi>)
+                        <bdi>{cleanGrade}</bdi>
                       </strong>
                       .
                     </>
+                  ) : hasScore ? (
+                    parsedScore.isPercent ? (
+                      <>
+                        ، بنسبة نجاح قدرها{" "}
+                        <strong className="font-bold text-slate-900">
+                          <bdi>{parsedScore.ar}</bdi>
+                        </strong>
+                        .
+                      </>
+                    ) : (
+                      <>
+                        ، بمعدل تراكمي قدره{" "}
+                        <strong className="font-bold text-slate-900">
+                          <bdi>{parsedScore.ar}</bdi>
+                        </strong>{" "}
+                        من ٥٫٠٠.
+                      </>
+                    )
                   ) : (
                     "."
                   )}
                 </p>
 
-                <p className="text-[13px] text-slate-700">
-                  {customRemarksAr?.trim() ||
-                    "توصي إدارة المدرسة الطالب، إلى جانب منحه هذه الشهادة، بتقوى الله عز وجل، والعمل بما اكتسبه من علم نافع بإخلاص وأمانة، وخدمة الدين والمجتمع."}
-                </p>
+                {cleanRemarksAr && (
+                  <p className="text-[12.5px] text-slate-700">{cleanRemarksAr}</p>
+                )}
               </div>
             </section>
           </main>
 
           {/* ================================================================
-              3. BOTTOM SIGNATURE, OFFICIAL SEAL & QR VERIFICATION FOOTER
+              3. BOTTOM FOOTER: QR (LEFT) | OFFICIAL SEAL (CENTER) | SIGNATURE (RIGHT)
              ================================================================ */}
-          <footer className="relative z-10 grid grid-cols-12 items-end gap-2 pt-2">
-            {/* Bottom-Left: QR Verification Badge */}
-            <div className="col-span-4 flex items-end gap-2.5" dir="ltr">
+          <footer className="relative z-10 grid grid-cols-12 items-end gap-2 pt-1.5">
+            {/* Bottom-Left: Centered Vertical QR Verification Block */}
+            <div className="col-span-4 flex flex-col items-center text-center" dir="ltr">
               <div
-                className="p-1 bg-white rounded-sm shrink-0"
+                className="p-1 bg-white rounded-sm shrink-0 mb-1"
                 style={{ border: "1.2px solid #B8860B" }}
               >
                 <QRCodeSVG
@@ -784,37 +998,86 @@ export default function BilingualCertificateLayout({
                   bgColor="#FFFFFF"
                 />
               </div>
-              <div className="min-w-0 pb-0.5">
-                <p
-                  className="text-[8.5px] font-bold uppercase tracking-wider"
-                  style={{ color: "#8A6208", fontFamily: ENGLISH_SERIF_STACK }}
-                >
-                  Digital Verification
-                </p>
-                <p
-                  className="text-[8px] font-semibold text-slate-600 leading-snug break-all"
-                  style={{ fontFamily: ENGLISH_BODY_STACK }}
-                >
-                  Verify at: {domain}/verify/certificate/{verifyCode}
-                </p>
-                <p
+              <div
+                className="w-[90%] mb-1"
+                style={{
+                  height: "1.25px",
+                  background:
+                    "linear-gradient(90deg, transparent 0%, #B8860B 15%, #1E293B 50%, #B8860B 85%, transparent 100%)",
+                }}
+              />
+              <p
+                className="text-[8.5px] font-bold uppercase tracking-wider leading-tight"
+                style={{ color: "#8A6208", fontFamily: ENGLISH_SERIF_STACK }}
+              >
+                Digital Verification
+              </p>
+              <p
+                dir="rtl"
+                lang="ar"
+                className="text-[9px] font-semibold text-slate-600 leading-tight mt-0.5 text-center"
+                style={{ fontFamily: ARABIC_BODY_STACK }}
+              >
+                للتحقق الرقمي
+              </p>
+            </div>
+
+            {/* Bottom-Center: Official Double-Ring Round Seal & Reg. No / Date (SWAPPED TO CENTER) */}
+            <div className="col-span-4 flex flex-col items-center text-center">
+              <div className="mb-1">
+                <OfficialSealGraphic
+                  institutionShort={shortCode}
+                  institutionEn={institutionNameEn}
+                  establishedEn={establishedYearEn}
+                />
+              </div>
+              <div
+                className="w-full pt-1 text-[8px] font-bold text-slate-800 space-y-0.5"
+                style={{
+                  borderTop: "0.75px solid rgba(184, 134, 11, 0.55)",
+                  fontFamily: ENGLISH_BODY_STACK,
+                }}
+              >
+                <div dir="ltr" className="text-center">
+                  <span>
+                    Reg. No:{" "}
+                    <strong className="font-mono text-slate-950">
+                      {formattedRefNo}
+                    </strong>
+                  </span>
+                  <span className="mx-1.5" style={{ color: "#B8860B" }}>
+                    |
+                  </span>
+                  <span>
+                    Date:{" "}
+                    <strong className="text-slate-950">
+                      {formatDateEn(issueDate)}
+                    </strong>
+                  </span>
+                </div>
+                <div
                   dir="rtl"
                   lang="ar"
-                  className="text-[9px] font-semibold text-slate-600 mt-0.5 text-left"
+                  className="text-[8.5px] text-slate-700 text-center"
                   style={{ fontFamily: ARABIC_BODY_STACK }}
                 >
-                  للتحقق الرقمي: <bdi>{domain}</bdi>
-                </p>
+                  <span>
+                    تاريخ الإصدار:{" "}
+                    <strong className="text-slate-950">
+                      {formatDateAr(issueDate)}
+                    </strong>
+                  </span>
+                </div>
               </div>
             </div>
 
-            {/* Bottom-Center: Principal / Director Signature Block */}
+            {/* Bottom-Right: Principal / Director Signature Block (SWAPPED TO RIGHT) */}
             <div className="col-span-4 flex flex-col items-center text-center">
               <div
                 className="relative flex items-center justify-center mb-0.5 shrink-0"
                 style={{
                   width: "72px",
-                  height: "48px",
+                  height: "46px",
                   WebkitPrintColorAdjust: "exact",
                   printColorAdjust: "exact",
                 }}
@@ -825,8 +1088,8 @@ export default function BilingualCertificateLayout({
                   alt="Principal Signature"
                   className="object-contain mix-blend-multiply rotate-[-40] select-none pointer-events-none"
                   style={{
-                    width: "48px",
-                    height: "36px",
+                    width: "46px",
+                    height: "34px",
                     transform: "rotate(-40deg)",
                     WebkitPrintColorAdjust: "exact",
                     printColorAdjust: "exact",
@@ -835,7 +1098,7 @@ export default function BilingualCertificateLayout({
               </div>
               {/* Ornate horizontal divider line */}
               <div
-                className="w-[88%] mb-1"
+                className="w-[90%] mb-1"
                 style={{
                   height: "1.5px",
                   background:
@@ -860,57 +1123,8 @@ export default function BilingualCertificateLayout({
                 className="text-[8px] font-semibold text-slate-600 leading-tight"
                 style={{ fontFamily: ENGLISH_BODY_STACK }}
               >
-                {principalTitleEn}, {siteConfig.name.en}
+                {principalTitleEn}, {institutionNameEn}
               </p>
-            </div>
-
-            {/* Bottom-Right: Official Double-Ring Round Seal & Reg/Date Line */}
-            <div className="col-span-4 flex flex-col items-end text-right">
-              <div className="mr-4 mb-1">
-                <OfficialSealGraphic
-                  institutionShort={siteConfig.name.short}
-                  institutionEn={siteConfig.name.en}
-                  establishedEn={establishedYearEn}
-                />
-              </div>
-              <div
-                className="w-full pt-1 text-[8px] font-bold text-slate-800 space-y-0.5"
-                style={{
-                  borderTop: "0.75px solid rgba(184, 134, 11, 0.55)",
-                  fontFamily: ENGLISH_BODY_STACK,
-                }}
-              >
-                <div dir="ltr" className="text-right">
-                  <span>
-                    Reg. No:{" "}
-                    <strong className="font-mono text-slate-950">
-                      {refNumber || "—"}
-                    </strong>
-                  </span>
-                  <span className="mx-1.5" style={{ color: "#B8860B" }}>
-                    |
-                  </span>
-                  <span>
-                    Date:{" "}
-                    <strong className="text-slate-950">
-                      {formatDateEn(issueDate)}
-                    </strong>
-                  </span>
-                </div>
-                <div
-                  dir="rtl"
-                  lang="ar"
-                  className="text-[8.5px] text-slate-700"
-                  style={{ fontFamily: ARABIC_BODY_STACK }}
-                >
-                  <span>
-                    تاريخ الإصدار:{" "}
-                    <strong className="text-slate-950">
-                      {formatDateAr(issueDate)}
-                    </strong>
-                  </span>
-                </div>
-              </div>
             </div>
           </footer>
         </div>
