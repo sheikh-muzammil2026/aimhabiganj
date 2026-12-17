@@ -71,9 +71,7 @@ export default function NavbarTicker({ initialTickerNotices = [] }) {
                   </span>
                   {notice.publishDate && (
                     <span className="text-[10.5px] bg-surface-card text-primary border border-border-soft px-2 py-0.5 rounded-md font-medium whitespace-nowrap">
-                      ({new Date(notice.publishDate).toLocaleDateString("bn-BD", {
-                        timeZone: "Asia/Dhaka",
-                      })})
+                      ({new Date(notice.publishDate).toLocaleDateString("bn-BD")})
                     </span>
                   )}
                 </span>
@@ -120,10 +118,7 @@ export default function NavbarTicker({ initialTickerNotices = [] }) {
                 <p className="text-xs text-text-muted">
                   প্রকাশের তারিখ:{" "}
                   <strong className="text-primary">
-                    {new Date(selectedNotice.publishDate).toLocaleDateString(
-                      "bn-BD",
-                      { timeZone: "Asia/Dhaka" },
-                    )}
+                    {new Date(selectedNotice.publishDate).toLocaleDateString("bn-BD")}
                   </strong>
                 </p>
               )}

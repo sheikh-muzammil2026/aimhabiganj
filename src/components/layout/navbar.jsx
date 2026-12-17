@@ -148,10 +148,10 @@ export default function Navbar({ initialTickerNotices = [] }) {
 
     const header =
       typeof document !== "undefined" ? document.querySelector("header") : null;
-    const headerHeight = header ? header.offsetHeight : 64;
+    const headerHeight = header ? header.offsetHeight : 120;
     const elementTop = element.getBoundingClientRect().top + window.scrollY;
 
-    const targetY = Math.max(0, elementTop - headerHeight - 12);
+    const targetY = Math.max(0, elementTop - headerHeight - 16);
     window.scrollTo({ top: targetY, behavior: "smooth" });
     return true;
   }, []);
@@ -276,10 +276,10 @@ export default function Navbar({ initialTickerNotices = [] }) {
 
       const linkColorClass = active
         ? "text-white border-accent font-bold"
-        : "text-surface-tint/90 hover:text-white hover:border-border-soft/60 border-transparent font-medium";
+        : "text-surface-tint/90 hover:text-white hover:border-border-soft/70 border-transparent font-medium";
 
       const chevronColorClass = isOpen
-        ? "rotate-180 text-border-soft"
+        ? "rotate-180 text-accent"
         : "text-border-soft/80 group-hover:text-white group-hover:rotate-180";
 
       return (
@@ -291,12 +291,12 @@ export default function Navbar({ initialTickerNotices = [] }) {
         >
           {item.dropdown ? (
             <>
-              <div className="flex items-center gap-0.5 select-none">
+              <div className="flex items-center gap-1 select-none">
                 <Link
                   href={item.href}
                   prefetch={true}
                   onClick={(e) => handleSubmenuClick(e, item.href)}
-                  className={`inline-flex items-center gap-1 text-[13.5px] xl:text-[14.5px] transition-colors cursor-pointer py-1 border-b-2 whitespace-nowrap ${linkColorClass}`}
+                  className={`inline-flex items-center gap-1.5 text-[15px] xl:text-[16px] tracking-wide transition-all cursor-pointer py-2 border-b-2 whitespace-nowrap ${linkColorClass}`}
                 >
                   <span>{item.name}</span>
                   <LinkPendingHint />
@@ -308,35 +308,35 @@ export default function Navbar({ initialTickerNotices = [] }) {
                     e.stopPropagation();
                     setActiveDropdown(isOpen ? null : item.id);
                   }}
-                  className="p-0.5 focus:outline-none cursor-pointer"
+                  className="p-1 focus:outline-none cursor-pointer"
                 >
                   <ChevronDown
-                    className={`w-3.5 h-3.5 transition-transform duration-200 ${chevronColorClass}`}
+                    className={`w-4 h-4 transition-transform duration-200 ${chevronColorClass}`}
                   />
                 </button>
               </div>
 
               {/* Glass Dropdown Popover */}
               <div
-                className={`absolute ltr:left-0 rtl:right-0 top-full pt-2 w-56 z-[90] transition-all duration-200 ${isOpen
+                className={`absolute ltr:left-0 rtl:right-0 top-full pt-3 w-64 z-[90] transition-all duration-200 ${isOpen
                   ? "opacity-100 visible translate-y-0 pointer-events-auto"
-                  : "opacity-0 invisible translate-y-1 pointer-events-none group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:pointer-events-auto"
+                  : "opacity-0 invisible translate-y-1.5 pointer-events-none group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:pointer-events-auto"
                   }`}
               >
-                <div className="bg-primary text-white rounded-xl shadow-2xl border border-border-soft/40 p-1.5 space-y-0.5 backdrop-blur-xl">
+                <div className="bg-primary text-white rounded-2xl shadow-2xl border border-border-soft/40 p-2 space-y-1 backdrop-blur-xl">
                   {item.dropdown.map((sub, i) => (
                     <Link
                       key={i}
                       href={sub.href}
                       prefetch={isOpen ? true : false}
                       onClick={(e) => handleSubmenuClick(e, sub.href)}
-                      className="group/sub flex items-center justify-between px-3 py-1.5 rounded-lg text-[13px] font-medium text-surface-tint hover:bg-accent hover:text-white transition-colors"
+                      className="group/sub flex items-center justify-between px-3.5 py-2.5 rounded-xl text-[14px] font-medium text-surface-tint hover:bg-accent hover:text-white transition-all"
                     >
                       <span className="inline-flex items-center gap-1.5">
                         <span>{sub.name}</span>
                         <LinkPendingHint />
                       </span>
-                      <ChevronRight className="w-3.5 h-3.5 text-border-soft group-hover/sub:text-white rtl:rotate-180 transition-colors" />
+                      <ChevronRight className="w-4 h-4 text-border-soft group-hover/sub:text-white rtl:rotate-180 transition-colors" />
                     </Link>
                   ))}
                 </div>
@@ -347,7 +347,7 @@ export default function Navbar({ initialTickerNotices = [] }) {
               href={item.href}
               prefetch={true}
               onClick={(e) => handleSubmenuClick(e, item.href)}
-              className={`inline-flex items-center gap-1 text-[13.5px] xl:text-[14.5px] transition-colors py-1 border-b-2 whitespace-nowrap ${linkColorClass}`}
+              className={`inline-flex items-center gap-1.5 text-[15px] xl:text-[16px] tracking-wide transition-all py-2 border-b-2 whitespace-nowrap ${linkColorClass}`}
             >
               <span>{item.name}</span>
               <LinkPendingHint />
@@ -362,25 +362,29 @@ export default function Navbar({ initialTickerNotices = [] }) {
       ref={headerRef}
       dir={isArabic ? "rtl" : "ltr"}
       className={`sticky top-0 z-50 w-full font-bornomala print:hidden transition-all duration-300 ${isScrolled
-        ? "bg-primary/95 shadow-lg shadow-primary/25 backdrop-blur-xl"
+        ? "bg-primary/95 shadow-xl shadow-primary/30 backdrop-blur-xl"
         : "bg-primary border-b border-border-soft/30"
         }`}
     >
-      {/* Full-Width Compact Main Bar */}
-      <div className="w-full px-3 sm:px-6 lg:px-8 py-1.5 sm:py-2 text-white">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-3 lg:gap-5">
-          {/* 1. Left: Institutional Emblem */}
+      {/* Full-Width Main Bar Wrapper */}
+      <div className="w-full text-white">
+        {/* Inner Container constrained to max-w-7xl */}
+        <div
+          className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 lg:gap-6 transition-all duration-300 ${isScrolled ? "h-20" : "h-20 sm:h-24"
+            }`}
+        >
+          {/* 1. Left: Larger Institutional Emblem */}
           <Link
             href="/"
             onClick={(e) => handleSubmenuClick(e, "/")}
-            className="flex items-center gap-2.5 flex-shrink-0 group cursor-pointer"
+            className="flex items-center gap-3 flex-shrink-0 group cursor-pointer"
           >
-            <div className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden flex-shrink-0 ring-2 ring-border-soft/80 bg-white shadow-sm transition-transform duration-200 group-hover:scale-105">
+            <div className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-full overflow-hidden flex-shrink-0 ring-2 ring-border-soft/80 bg-white shadow-md transition-transform duration-300 group-hover:scale-105">
               <Image
                 src={siteConfig.assets.logo}
                 alt={`${siteConfig.name.short} Logo`}
                 fill
-                sizes="36px"
+                sizes="56px"
                 className="object-cover"
                 priority
               />
@@ -390,27 +394,27 @@ export default function Navbar({ initialTickerNotices = [] }) {
           {/* 2. Center: Desktop Navigation Links */}
           <nav
             aria-label="Main Navigation"
-            className="hidden lg:flex items-center justify-center gap-4 xl:gap-6 flex-1 px-2"
+            className="hidden lg:flex items-center justify-center gap-5 xl:gap-7 flex-1 px-2"
           >
             {renderNavItems()}
           </nav>
 
           {/* 3. Right Actions: Language & Auth */}
-          <div className="flex items-center gap-2 flex-shrink-0">
+          <div className="flex items-center gap-3 flex-shrink-0">
             <LanguageSwitcher />
 
             {/* Desktop Auth Action */}
             <div className="hidden md:flex items-center">
               {isLoggedIn ? (
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-2">
                   <Link
                     href={getDashboardPath()}
                     prefetch={false}
                     onMouseEnter={() => router.prefetch(getDashboardPath())}
                     title={t("menu.dashboard")}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent hover:bg-accent-hover text-white border border-border-soft/40 text-xs sm:text-sm font-semibold shadow-sm transition-all cursor-pointer"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent hover:bg-accent-hover text-white border border-border-soft/40 text-sm font-semibold shadow-md transition-all cursor-pointer"
                   >
-                    <User className="w-3.5 h-3.5 text-surface-tint" />
+                    <User className="w-4 h-4 text-surface-tint" />
                     <span className="hidden xl:inline">
                       {t("menu.dashboard")}
                     </span>
@@ -421,7 +425,7 @@ export default function Navbar({ initialTickerNotices = [] }) {
                     onClick={handleLogout}
                     title={t("menu.logout")}
                     aria-label={t("menu.logout")}
-                    className="inline-flex items-center justify-center p-1.5 rounded-lg text-rose-300 hover:bg-rose-500/20 font-medium transition-colors cursor-pointer"
+                    className="inline-flex items-center justify-center p-2.5 rounded-xl text-rose-200 hover:bg-rose-500/25 hover:text-white border border-transparent hover:border-rose-400/30 transition-all cursor-pointer"
                   >
                     <LogOut className="w-4 h-4" />
                   </button>
@@ -430,9 +434,9 @@ export default function Navbar({ initialTickerNotices = [] }) {
                 <Link
                   href="/login"
                   title={t("menu.login")}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-accent hover:bg-accent-hover text-white font-bold text-xs sm:text-sm shadow-sm transition-all cursor-pointer"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-accent hover:bg-accent-hover text-white font-bold text-sm shadow-md transition-all cursor-pointer"
                 >
-                  <LogIn className="w-3.5 h-3.5" />
+                  <LogIn className="w-4 h-4" />
                   <span className="hidden xl:inline">{t("menu.login")}</span>
                 </Link>
               )}
@@ -441,10 +445,10 @@ export default function Navbar({ initialTickerNotices = [] }) {
         </div>
       </div>
 
-      {/* Full-Width Compact Notice Ticker */}
-      <div className="w-full">
+      {/* Full-Width Matching Notice Ticker */}
+      {/* <div className="w-full">
         <NavbarTicker initialTickerNotices={initialTickerNotices} />
-      </div>
+      </div> */}
     </header>
   );
 }
