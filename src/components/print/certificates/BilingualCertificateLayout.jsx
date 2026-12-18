@@ -30,18 +30,18 @@ function stripParens(val) {
 
 /**
  * Ensures the institution short code (AIM) is appended after the institution name
- * without any parentheses.
+ * WITH parentheses, e.g., "Al-Ihsan Madrasah (AIM)".
  */
 function appendInstitutionShort(baseName, shortCode) {
   const cleanName = stripParens(baseName);
   const cleanShort = stripParens(shortCode || "AIM");
-  if (!cleanName) return cleanShort;
+  if (!cleanName) return cleanShort ? `(${cleanShort})` : "";
   if (!cleanShort) return cleanName;
   const escaped = cleanShort.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   if (new RegExp(`\\b${escaped}\\b`, "i").test(cleanName)) {
     return cleanName;
   }
-  return `${cleanName} ${cleanShort}`;
+  return `${cleanName} (${cleanShort})`;
 }
 
 /**
@@ -327,9 +327,10 @@ export default function BilingualCertificateLayout({
 }) {
   if (!student) return null;
 
-  const shortCode = stripParens(siteConfig.name?.short || "AIM");
+  // Keep shortCode stripped for seal & ref number, while appendInstitutionShort adds (AIM)
+  const shortCode = stripParens(siteConfig.name?.short || "AIM") || "AIM";
 
-  // Append AIM after madrasah name everywhere (strictly without parentheses)
+  // Append (AIM) after madrasah name everywhere WITH parentheses
   const institutionNameEn = appendInstitutionShort(siteConfig.name?.en, shortCode);
   const institutionUpperEn = appendInstitutionShort(
     siteConfig.name?.upperEn || siteConfig.name?.en,
@@ -582,10 +583,7 @@ export default function BilingualCertificateLayout({
                 >
                   {stripParens(siteConfig.address.en)}
                 </p>
-                <p
-                  className="text-[8px] font-semibold text-slate-500 mt-0.5 tracking-wide"
-
-                >
+                <p className="text-[8px] font-semibold text-slate-500 mt-0.5 tracking-wide">
                   Founded -{establishedYearEn}
                 </p>
               </div>
@@ -634,8 +632,7 @@ export default function BilingualCertificateLayout({
                   className="text-[8.2px] font-semibold text-slate-500 mt-0.5"
                   style={{ fontFamily: ARABIC_BODY_STACK }}
                 >
-                  تأسست عام{" "}
-                  {establishedYearAr}م
+                  تأسست عام {establishedYearAr}م
                 </p>
               </div>
             </div>
@@ -671,7 +668,6 @@ export default function BilingualCertificateLayout({
               </div>
             </div>
 
-
             {/* Subtle Gold Horizontal Rule below Official Certificate Header */}
             <div
               className="w-full"
@@ -688,9 +684,7 @@ export default function BilingualCertificateLayout({
               className="w-full flex items-center justify-start pt-0.5 min-h-[16px]"
             >
               {cleanCertificateCode ? (
-                <span
-                  className="text-[10px] font-mono font-bold tracking-[0.12em] text-slate-900"
-                >
+                <span className="text-[10px] font-mono font-bold tracking-[0.12em] text-slate-900">
                   {" "}
                   <strong style={{ color: "#8A6208" }}>
                     {cleanCertificateCode}
@@ -737,16 +731,16 @@ export default function BilingualCertificateLayout({
               </div>
 
               <div className="space-y-1.5 text-[12px] leading-[1.64] text-slate-800">
-                <p>
+                <span>
                   The Academic Administration of{" "}
                   <strong className="font-bold text-slate-900">
                     {institutionNameEn}
                   </strong>{" "}
                   here by certifies that
-                </p>
+                </span>
 
-                <p>
-                  Student /{" "}
+                <span>
+                  {" "} Student /{" "}
                   <strong
                     className="font-bold text-[14px] tracking-wide"
                     style={{
@@ -763,7 +757,7 @@ export default function BilingualCertificateLayout({
                     </span>
                     ,
                   </span>
-                </p>
+                </span>
 
                 <p>
                   has successfully fulfilled all academic requirements for{" "}
@@ -899,7 +893,6 @@ export default function BilingualCertificateLayout({
                     <span className="font-bold text-slate-900">
                       {studentIdAr}
                     </span>
-
                   </span>
                 </p>
 
@@ -1086,11 +1079,11 @@ export default function BilingualCertificateLayout({
                 <img
                   src="/principle's_signature_for_certificate.jpeg"
                   alt="Principal Signature"
-                  className="object-contain mix-blend-multiply rotate-[-40] select-none pointer-events-none"
+                  className="object-contain mix-blend-multiply select-none pointer-events-none"
                   style={{
                     width: "46px",
                     height: "34px",
-                    transform: "rotate(-40deg)",
+                    transform: "rotate(-45deg)",
                     WebkitPrintColorAdjust: "exact",
                     printColorAdjust: "exact",
                   }}

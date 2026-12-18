@@ -484,8 +484,8 @@ export default function HeroSection() {
                 type="button"
                 onClick={() => setCurrentSlide(idx)}
                 className={`group text-start relative rounded-tr-[32px] rounded-bl-[32px] rounded-tl-md rounded-br-md border px-5 py-4 backdrop-blur-md md:backdrop-blur-xl transition-all duration-300 overflow-hidden cursor-pointer ${isActive
-                    ? "border-sky-300 bg-[#0d2a4d]/95 shadow-[0_10px_30px_rgba(14,165,233,0.22)] -translate-y-1 ring-1 ring-sky-300/40"
-                    : "border-sky-200/35 bg-[#061526]/90 hover:border-sky-300/70 hover:bg-[#0a213b]/95 hover:-translate-y-0.5"
+                  ? "border-sky-300 bg-[#0d2a4d]/95 shadow-[0_10px_30px_rgba(14,165,233,0.22)] -translate-y-1 ring-1 ring-sky-300/40"
+                  : "border-sky-200/35 bg-[#061526]/90 hover:border-sky-300/70 hover:bg-[#0a213b]/95 hover:-translate-y-0.5"
                   }`}
               >
                 {/* Clean Top Active Badge */}
@@ -499,8 +499,8 @@ export default function HeroSection() {
                 <div className={isActive ? "pr-16" : "pr-2"}>
                   <h3
                     className={`text-base sm:text-lg font-extrabold leading-snug transition-colors ${isActive
-                        ? "text-white"
-                        : "text-slate-100 group-hover:text-sky-200"
+                      ? "text-white"
+                      : "text-slate-100 group-hover:text-sky-200"
                       }`}
                   >
                     {getSlideTitle(slide)}
@@ -529,8 +529,8 @@ export default function HeroSection() {
                 <span
                   aria-hidden="true"
                   className={`absolute inset-x-0 bottom-0 h-[3px] transition-all duration-300 ${isActive
-                      ? "bg-sky-300 opacity-100"
-                      : "bg-sky-300/40 opacity-0 group-hover:opacity-100"
+                    ? "bg-sky-300 opacity-100"
+                    : "bg-sky-300/40 opacity-0 group-hover:opacity-100"
                     }`}
                 />
               </button>

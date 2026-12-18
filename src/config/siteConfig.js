@@ -22,9 +22,9 @@ export const siteConfig = {
     bn: "আস-সালাম আইডিয়াল মাদরাসা",
     en: "As-Salam Ideal Madrasah",
     ar: "مدرسة السلام النموذجية",
-    short: "AIM",
-    shortBn: "এইম",
-    initials: "AS",
+    short: "(AIM)",
+    shortBn: "(এইম)",
+    initials: "AIM",
     fullBn: "আস-সালাম আইডিয়াল মাদরাসা (এইম), হবিগঞ্জ",
     fullEn: "As-Salam Ideal Madrasah (AIM), Habiganj",
     fullAr: "مدرسة السلام النموذجية، حبيغنج",
@@ -44,9 +44,8 @@ export const siteConfig = {
 
   description: {
     bn: "এইম হবিগঞ্জ বিদেশী বিশ্ববিদ্যালয় থেকে ডিগ্রি প্রাপ্ত অভিজ্ঞ শিক্ষকমণ্ডলী দ্বারা পরিচালিত একটি আধুনিক ও যুগোপযোগী দ্বীনি শিক্ষাপ্রতিষ্ঠান।",
-    en: "As-Salam Ideal Madrasah (AIM) Habiganj - Combining Islamic and modern education to build ideal citizens for the world and the Hereafter.",
-    ar: "مؤسسة تعليمية حديثة تجمع بين العلوم الإسلامية والعصرية لبناء جيل صالح للدنيا والآخرة.",
-    shortBn:
+    en: "AIM Habiganj is a modern and contemporary Islamic educational institution managed by experienced teachers holding degrees from foreign universities.",
+    ar: "إيم حبيغنج هي مؤسسة تعليمية دينية حديثة ومعاصرة يديرها معلمون ذوو خبرة حاصلون على شهادات من جامعات أجنبية.", shortBn:
       "আধুনিক ও সুশৃঙ্খল আবাসন ব্যবস্থাসহ একাডেমিক শিক্ষা ও হিফজ শিক্ষার এক অনন্য প্রতিষ্ঠান, হবিগঞ্জ।",
     shortEn:
       "A distinguished institution combining authentic Hifz and modern academic education with disciplined residential facilities in Habiganj.",
