@@ -1,6 +1,7 @@
 "use client";
 
 import { serverRequest } from "@/lib/serverActionClient";
+import siteConfig from "@/config/siteConfig";
 import React, { useState, useEffect, useCallback, useMemo, Suspense } from "react";
 import { toast } from "react-toastify";
 import {
@@ -35,7 +36,7 @@ function AttendanceReportContent() {
 
   // Selection states
   const [selectedClass, setSelectedClass] = useState("ষষ্ঠ");
-  const [selectedSession, setSelectedSession] = useState("২০২৬");
+  const [selectedSession, setSelectedSession] = useState(siteConfig.academicSession.currentBn);
   const [selectedDate, setSelectedDate] = useState(() => {
     // Current date in YYYY-MM-DD
     const now = new Date();
@@ -335,7 +336,9 @@ function AttendanceReportContent() {
               <FileCheck className="w-3.5 h-3.5 text-emerald-600" />
               দৈনিক শ্রেণি হাজিরা ও উপস্থিতি রিপোর্ট
             </span>
-            <span className="text-xs text-slate-400 font-medium">AIM Attendance System</span>
+            <span className="text-xs text-slate-400 font-medium">
+              {siteConfig.name.initials} Attendance System
+            </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
             শ্রেণিভিত্তিক শিক্ষার্থী হাজিরা ও রিপোর্ট

@@ -19,7 +19,7 @@ import {
 import { toBengaliNumber } from "@/lib/attendance-config";
 
 const API_BASE =
-  process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:5000";
+  process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:8000";
 
 const BN_MONTHS = [
   "জানুয়ারি",

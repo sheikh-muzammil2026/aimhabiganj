@@ -16,44 +16,15 @@ export default function HeroSection() {
   const isArabic = language === "ar";
   const canvasRef = useRef(null);
 
-  const heroSlides = [
-    {
-      src: "/assembly1.jpg",
-      titleBn: "দৈনিক সমাবেশ ও নৈতিক চর্চা",
-      titleAr: "الطابور الصباحي والتربية الأخلاقية",
-      titleEn: "Morning Assembly & Moral Tarbiyah",
-      subBn: "প্লে থেকে হিফজ ও একাডেমিক শাখা",
-      subAr: "من التمهيدي إلى قسم التحفيظ",
-      subEn: "Playgroup to Hifz & Academic Wings",
-    },
-    {
-      src: "/nice_campas.jpg",
-      titleBn: "সুশৃঙ্খল ক্যাম্পাস পরিবেশ",
-      titleAr: "بيئة تعليمية منضبطة وآمنة",
-      titleEn: "Disciplined & Safe Campus",
-      subBn: "আধুনিক ও দ্বীনি শিক্ষার অপূর্ব সমন্বয়",
-      subAr: "توازن بين التعليم الأكاديمي والشرعي",
-      subEn: "Harmonious Blend of Deen & Modern Studies",
-    },
-    {
-      src: "/teachers_training.jpg",
-      titleBn: "দ্বীনি শিক্ষা ও ন্যাশনাল কারিকুলাম",
-      titleAr: "تحفيظ القرآن الكريم والتجويد",
-      titleEn: "Hifzul Quran & Tajweed Excellence",
-      subBn: "অভিজ্ঞ হাফেজ ও উলামাদের নিবিড় তত্ত্বাবধান",
-      subAr: "إشراف مباشر من نخبة الحفاظ والعلماء",
-      subEn: "Close Mentorship by Experienced Huffaz",
-    },
-    {
-      src: "/prise.jpg",
-      titleBn: "মেধা বিকাশ ও নেতৃত্ব গঠন",
-      titleAr: "الأنشطة اللاصفية وتنمية المهارات",
-      titleEn: "Co-Curricular & Talent Development",
-      subBn: "আদর্শ নেতৃত্ব ও চরিত্র গঠনের অঙ্গীকার",
-      subAr: "بناء الشخصية والقيادة الأخلاقية",
-      subEn: "Committed to Character & Moral Leadership",
-    },
-  ];
+  const heroSlides = (siteConfig.heroSlides || []).map((slide) => ({
+    src: slide.image || slide.src,
+    titleBn: slide.titleBn,
+    titleAr: slide.titleAr,
+    titleEn: slide.titleEn,
+    subBn: slide.subtitleBn || slide.subBn,
+    subAr: slide.subtitleAr || slide.subAr,
+    subEn: slide.subtitleEn || slide.subEn,
+  }));
 
   const [currentSlide, setCurrentSlide] = useState(0);
 
@@ -416,7 +387,7 @@ export default function HeroSection() {
             className="mb-3 text-sm sm:text-base font-bold tracking-[0.26em] text-sky-200"
             style={{ textShadow: "0 4px 16px rgba(0, 0, 0, 0.9)" }}
           >
-            بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيم
+            {siteConfig.prospectus.hero.bismillahArabic}
           </p>
 
           {/* LARGER, HIGH-CONTRAST Institution Title */}

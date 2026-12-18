@@ -160,13 +160,14 @@ export default function LoginPage({ onClose }) {
         }
 
         // 2. Broadcast auth sync event across tabs and components (like sidebar)
+        const authSyncChannel = siteConfig.storageKeys.authSyncChannel;
         try {
-          const channel = new BroadcastChannel("aim-auth-sync");
+          const channel = new BroadcastChannel(authSyncChannel);
           channel.postMessage({ type: "ROLE_UPDATED" });
           channel.close();
         } catch (_) {}
         if (typeof window !== "undefined") {
-          window.dispatchEvent(new Event("aim-auth-sync"));
+          window.dispatchEvent(new Event(authSyncChannel));
         }
 
         // 3. Ensure session cache is synced before navigating

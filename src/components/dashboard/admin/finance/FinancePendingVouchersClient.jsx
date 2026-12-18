@@ -37,9 +37,7 @@ const IncomeVoucherPdfActions = dynamic(
 );
 
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_SERVER_API ||
-  process.env.NEXT_PUBLIC_SERVER_URL ||
-  "http://localhost:5000";
+  process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:8000";
 
 const BN_DIGITS = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
 const formatBanglaNumber = (val) =>

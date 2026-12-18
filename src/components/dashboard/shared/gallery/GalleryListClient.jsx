@@ -8,9 +8,7 @@ import { authClient } from "@/lib/auth-client";
 import { getVideoPlaybackInfo } from "@/components/public/gallery/galleryMediaUtils";
 
 const API_BASE =
-  process.env.NEXT_PUBLIC_SERVER_API ||
-  process.env.NEXT_PUBLIC_SERVER_URL ||
-  "http://localhost:5000";
+  process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:8000";
 
 export default function GalleryListPage() {
   const { data: session } = authClient.useSession();

@@ -18,6 +18,9 @@ import {
 import siteConfig from "@/config/siteConfig";
 import { buildVerifyPath } from "@/lib/verifyUrl";
 
+const ORG_CODE = siteConfig.idCard?.orgCode || siteConfig.name.initials;
+const SESSION_EN = siteConfig.academicSession.currentEn;
+
 const DOCUMENT_TYPES = [
   {
     id: "student",
@@ -28,13 +31,13 @@ const DOCUMENT_TYPES = [
   {
     id: "certificate",
     label: "Certificate",
-    placeholder: "e.g., AIM/2026/COM-040001",
+    placeholder: "",
     icon: Award,
   },
   {
     id: "teacher",
     label: "Teacher ID Card",
-    placeholder: "e.g., T-001 or AIM-T01",
+    placeholder: `e.g., T-001 or ${ORG_CODE}-T01`,
     icon: UserCheck,
   },
   {
@@ -52,7 +55,7 @@ const DOCUMENT_TYPES = [
   {
     id: "voucher",
     label: "Voucher / Receipt",
-    placeholder: "e.g., INC-2026-001 or DUE-...",
+    placeholder: `e.g., INC-${SESSION_EN}-001 or DUE-...`,
     icon: Receipt,
   },
 ];
@@ -186,7 +189,7 @@ export default function VerifyManualClient() {
             className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-primary transition-colors"
           >
             <Home className="w-3.5 h-3.5" />
-            <span>Back to {siteConfig.name.short} Home</span>
+            <span>Back to {siteConfig.name.initials} Home</span>
           </Link>
         </div>
       </div>

@@ -15,11 +15,10 @@ import {
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { getVideoPlaybackInfo } from "@/components/public/gallery/galleryMediaUtils";
+import siteConfig from "@/config/siteConfig";
 
 const API_BASE =
-  process.env.NEXT_PUBLIC_SERVER_API ||
-  process.env.NEXT_PUBLIC_SERVER_URL ||
-  "http://localhost:5000";
+  process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:8000";
 
 export default function AdminGalleryPage() {
   const { data: session } = authClient.useSession();
@@ -254,7 +253,7 @@ export default function AdminGalleryPage() {
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="যেমন: বার্ষিক দস্তারবন্দী ও দুআ মাহফিল ২০২৬"
+              placeholder={`যেমন: বার্ষিক দস্তারবন্দী ও দুআ মাহফিল ${siteConfig.academicSession.currentBn}`}
               className="w-full px-4 py-3 border border-slate-200 focus:border-accent focus:ring-2 focus:ring-accent/20 rounded-xl text-sm font-semibold text-slate-800 outline-none transition-all"
             />
           </div>

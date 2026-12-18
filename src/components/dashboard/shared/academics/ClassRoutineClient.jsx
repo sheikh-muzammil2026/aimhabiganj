@@ -18,7 +18,7 @@ export default function ClassRoutinePage() {
   const [activeTab, setActiveTab] = useState("form");
   const [selectedClass, setSelectedClass] = useState("পঞ্চম");
   const [section, setSection] = useState("ক (আবু বকর রা.)");
-  const [academicYear, setAcademicYear] = useState("২০২৬");
+  const [academicYear, setAcademicYear] = useState(siteConfig.academicSession.currentBn);
   const [hijriYear, setHijriYear] = useState("১৪৪৭-৪৮ হিজরী");
   const [shift, setShift] = useState("সকাল");
   const [note, setNote] = useState(
@@ -59,7 +59,7 @@ export default function ClassRoutinePage() {
     },
     রবিবার: {
       p1: { subject: "আল-কুরআন", teacher: "মাওলানা আব্দুল্লাহ" },
-      p2: { subject: "আরবি ব্যাকরণ", teacher: "মাওলানা মাহদী হাসান" },
+      p2: { subject: "আরবি ব্যাকরণ", teacher: "আরবি শিক্ষক" },
       p3: { subject: "গণিত", teacher: "মোস্তফা কামাল" },
       tiffin: { subject: "বিরতি ও নাস্তা", teacher: "দায়িত্বপ্রাপ্ত শিক্ষক" },
       p4: { subject: "বাংলা", teacher: "মিজানুর রহমান" },
@@ -71,7 +71,7 @@ export default function ClassRoutinePage() {
       p2: { subject: "ইংরেজি", teacher: "নাজমুল হুদা" },
       p3: { subject: "গণিত", teacher: "মোস্তফা কামাল" },
       tiffin: { subject: "বিরতি ও নাস্তা", teacher: "দায়িত্বপ্রাপ্ত শিক্ষক" },
-      p4: { subject: "আরবি সাহিত্য", teacher: "মাওলানা মাহদী হাসান" },
+      p4: { subject: "আরবি সাহিত্য", teacher: "আরবি শিক্ষক" },
       p5: { subject: "সমাজ ও পরিবেশ", teacher: "মিজানুর রহমান" },
       p6: { subject: "ফিক্বহ", teacher: "মুফতি আব্দুর রহমান" },
     },
@@ -89,13 +89,13 @@ export default function ClassRoutinePage() {
       p2: { subject: "গণিত", teacher: "মোস্তফা কামাল" },
       p3: { subject: "ইংরেজি গ্রামার", teacher: "নাজমুল হুদা" },
       tiffin: { subject: "বিরতি ও নাস্তা", teacher: "দায়িত্বপ্রাপ্ত শিক্ষক" },
-      p4: { subject: "আরবি সাহিত্য", teacher: "মাওলানা মাহদী হাসান" },
+      p4: { subject: "আরবি সাহিত্য", teacher: "আরবি শিক্ষক" },
       p5: { subject: "বিজ্ঞান", teacher: "মো. রফিকুল ইসলাম" },
       p6: { subject: "ইসলামের ইতিহাস", teacher: "মুফতি আব্দুর রহমান" },
     },
     বৃহস্পতিবার: {
       p1: { subject: "আল-কুরআন শুনানি", teacher: "মাওলানা আব্দুল্লাহ" },
-      p2: { subject: "হাতের লেখা ও ক্যালিগ্রাফি", teacher: "মাওলানা মাহদী" },
+      p2: { subject: "হাতের লেখা ও ক্যালিগ্রাফি", teacher: "সংশ্লিষ্ট শিক্ষক" },
       p3: { subject: "সাধারণ জ্ঞান ও কুইজ", teacher: "মিজানুর রহমান" },
       tiffin: { subject: "বিরতি ও নাস্তা", teacher: "দায়িত্বপ্রাপ্ত শিক্ষক" },
       p4: { subject: "ইংরেজি স্পোকেন", teacher: "নাজমুল হুদা" },

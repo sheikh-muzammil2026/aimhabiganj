@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import PersonDetailsModal from "@/components/common/PersonDetailsModal";
 import StaffCard from "@/components/common/StaffCard";
+import siteConfig from "@/config/siteConfig";
 
 export default function StaffsPage({ initialData = {} }) {
   const staffList = useMemo(() => {
@@ -83,7 +84,7 @@ export default function StaffsPage({ initialData = {} }) {
           <div className="text-center sm:text-left">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/30 border border-border-soft/40 text-surface-tint text-xs font-semibold mb-3">
               <UserCheck className="w-3.5 h-3.5" />
-              <span>AIM Staff Directory</span>
+              <span>{siteConfig.name.initials} Staff Directory</span>
             </div>
             <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
               আমাদের কর্মকর্তা ও কর্মচারীবৃন্দ

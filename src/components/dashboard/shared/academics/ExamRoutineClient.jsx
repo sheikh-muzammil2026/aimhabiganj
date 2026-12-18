@@ -9,6 +9,7 @@ import {
 } from "@/lib/subjectConfig";
 import { useLanguage } from "@/context/LanguageContext";
 import { toLocalizedDigits } from "@/lib/studentUtils";
+import siteConfig from "@/config/siteConfig";
 
 export default function AdminRoutineForm() {
   const { t, language, dir } = useLanguage();
@@ -16,7 +17,7 @@ export default function AdminRoutineForm() {
   const [activeTab, setActiveTab] = useState("form");
   const [examTitle, setExamTitle] = useState("প্রথম সাময়িক পরীক্ষা");
   const [hijriYear, setHijriYear] = useState("1447");
-  const [gregorianYear, setGregorianYear] = useState("2026");
+  const [gregorianYear, setGregorianYear] = useState(siteConfig.academicSession.currentEn);
   const [note, setNote] = useState(
     "সকল বিভাগের পরীক্ষার সময় সকাল ৯:০০ থেকে ১১:৩০ মিনিট পর্যন্ত",
   );
@@ -63,7 +64,7 @@ export default function AdminRoutineForm() {
     const fetchSyllabus = async () => {
       try {
         const apiBase =
-          process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:5000";
+          process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:8000";
         const res = await serverRequest(`${apiBase}/api/syllabus`);
         const result = await res.json();
         if (result.success && result.classSubjects) {

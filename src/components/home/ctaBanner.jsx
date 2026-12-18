@@ -15,6 +15,7 @@ import siteConfig from "@/config/siteConfig";
 export default function HomeCtaBanner() {
   const { governingBody, donationAndContact } = siteConfig.prospectus;
   const { donation } = donationAndContact;
+  const homeCta = siteConfig.home?.cta || {};
 
   const previewLeaders = governingBody.members.filter((m) =>
     ["president", "principal", "vice-principal"].includes(m.id),
@@ -126,15 +127,15 @@ export default function HomeCtaBanner() {
             <div className="relative z-10 space-y-4">
               <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 border border-white/20 text-xs font-bold text-surface-tint">
                 <GraduationCap className="w-3.5 h-3.5 text-accent-soft" />
-                <span>ভর্তি চলছে • আবাসিক, অনাবাসিক ও ডে-কেয়ার</span>
+                <span>{homeCta.badgeBn}</span>
               </span>
 
               <h2 className="text-2xl sm:text-3xl font-black text-white leading-snug">
-                দ্বীনি ও আধুনিক শিক্ষার সমন্বয়ে আপনার সন্তানের উজ্জ্বল ভবিষ্যৎ গড়ুন
+                {homeCta.titleBn}
               </h2>
 
               <p className="text-sm sm:text-base text-surface-tint/90 leading-relaxed">
-                প্রি-হিফজ, হিফজ, ইবতেদায়ী (প্লে–৫ম), মুতাওয়াসসিতা (৬ষ্ঠ–৯ম) ও আরবি ভাষা বিশেষ কোর্সে ভর্তি সংক্রান্ত বিস্তারিত তথ্য ও অনলাইন আবেদন।
+                {homeCta.descriptionBn}
               </p>
             </div>
 
@@ -189,7 +190,7 @@ export default function HomeCtaBanner() {
                 <div className="flex items-center gap-2 text-slate-100 font-semibold pt-1 border-t border-white/10">
                   <Smartphone className="w-4 h-4 text-accent-soft shrink-0" />
                   <span>
-                    bKash / Nagad: {donation.mobileBankingNumber} ({donation.mobileBankingNumberBn})
+                    {donation.mobileBankingShortLabel || donation.mobileBankingLabel}: {donation.mobileBankingNumber} ({donation.mobileBankingNumberBn})
                   </span>
                 </div>
               </div>

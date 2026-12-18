@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import siteConfig from "@/config/siteConfig";
 import {
   FEE_CATEGORIES,
   getClassOptions,
@@ -228,7 +229,8 @@ export default function StudentFilterBar({
             className={`w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none ${focusBorderClass} focus:bg-white font-medium text-slate-700`}
           >
             <option value="all">
-              {sessionAllLabel || "সকল শিক্ষাবর্ষ (২০১৮ - ২০২৬)"}
+              {sessionAllLabel ||
+                `সকল শিক্ষাবর্ষ (${siteConfig.establishedYear.bn} - ${siteConfig.academicSession.currentBn})`}
             </option>
             {sessionYears.map((year, idx) => (
               <option key={idx} value={year}>

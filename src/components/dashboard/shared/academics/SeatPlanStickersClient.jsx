@@ -24,7 +24,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { localizeClassName, localizeExamName } from "@/lib/resultCalculations";
 
 const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:5000"
+  process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:8000"
 ).replace(/\/$/, "");
 
 export default function SeatStickersGeneratorPage() {
@@ -41,7 +41,7 @@ export default function SeatStickersGeneratorPage() {
   const [isPrinting, setIsPrinting] = useState(false);
 
   // পরীক্ষার তথ্য স্টেট
-  const [examName, setExamName] = useState("২য় সাময়িক পরীক্ষা");
+  const [examName, setExamName] = useState(siteConfig.academics.defaultExamLabelBn);
   const [examList, setExamList] = useState([
     "১ম সাময়িক পরীক্ষা",
     "২য় সাময়িক পরীক্ষা",
@@ -52,8 +52,7 @@ export default function SeatStickersGeneratorPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedSession, setSelectedSession] = useState(
     siteConfig.academicSession?.currentBn ||
-      siteConfig.academicSession?.currentEn ||
-      "২০২৬"
+      siteConfig.academicSession?.currentEn
   );
   const [selectedDivision, setSelectedDivision] = useState("all");
   const [selectedAcademyType, setSelectedAcademyType] = useState("all");

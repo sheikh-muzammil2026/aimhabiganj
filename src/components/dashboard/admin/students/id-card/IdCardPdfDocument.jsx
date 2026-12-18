@@ -101,7 +101,7 @@ export const IdCardPdfDocument = ({ students, getStudentClassDetails }) => {
         {students.map((student) => {
           const details = getStudentClassDetails(student);
           const studentPhoto =
-            student.studentImage || student.photoUrl || "/default-avatar.png";
+            student.studentImage || student.photoUrl || siteConfig.assets.defaultAvatar;
 
           return (
             <View key={student._id} style={styles.cardOuter} wrap={false}>

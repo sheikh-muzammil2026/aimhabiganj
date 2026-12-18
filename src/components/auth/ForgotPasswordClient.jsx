@@ -11,9 +11,6 @@ export default function ForgotPasswordPage() {
   const [submitting, setSubmitting] = useState(false);
   const [status, setStatus] = useState({ type: "", text: "", devUrl: "" });
 
-  const API_BASE_URL =
-    process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:5000";
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!email.trim() || !email.includes("@")) {
@@ -28,7 +25,7 @@ export default function ForgotPasswordPage() {
       setSubmitting(true);
       setStatus({ type: "", text: "", devUrl: "" });
 
-      const res = await serverRequest(`${API_BASE_URL}/api/auth/forgot-password`, {
+      const res = await serverRequest("/api/auth/forgot-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: email.trim().toLowerCase() }),

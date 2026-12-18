@@ -4,8 +4,8 @@ import siteConfig from "@/config/siteConfig";
 
 export const metadata = {
   title: {
-    default: siteConfig.name.fullEn,
-    template: `%s | ${siteConfig.name.short}`,
+    default: siteConfig.seo.defaultTitle,
+    template: siteConfig.seo.titleTemplate,
   },
   description: siteConfig.description.en,
   icons: {

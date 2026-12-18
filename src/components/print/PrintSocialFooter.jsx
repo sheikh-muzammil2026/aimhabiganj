@@ -14,7 +14,7 @@ export default function PrintSocialFooter({
 }) {
   const iconSize = "w-2.5 h-2.5 shrink-0";
   const rawPhone = siteConfig.contacts.phone[0];
-  const rawWhatsapp = siteConfig.contacts.whatsapp || "01748-886161";
+  const rawWhatsapp = siteConfig.contacts.whatsapp || siteConfig.contacts.primaryPhone;
   const phone = language
     ? toLocalizedDigits(rawPhone, language)
     : englishDigits
@@ -24,7 +24,7 @@ export default function PrintSocialFooter({
     ? toLocalizedDigits(rawWhatsapp, language)
     : englishDigits
       ? rawWhatsapp
-      : siteConfig.contacts.whatsappBn || "০১৭৪৮-৮৮৬১৬১";
+      : siteConfig.contacts.whatsappBn || siteConfig.contacts.primaryPhoneBn;
 
   return (
     <div className={className}>

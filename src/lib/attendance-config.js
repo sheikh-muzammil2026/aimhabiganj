@@ -152,7 +152,7 @@ export function getDhakaTime(date = new Date()) {
   const dateObj = date instanceof Date ? date : new Date(date);
 
   const formatter = new Intl.DateTimeFormat("en-US", {
-    timeZone: "Asia/Dhaka",
+    timeZone: siteConfig.campus.timezone || "Asia/Dhaka",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -563,7 +563,7 @@ export function toBengaliNumber(num) {
 export function formatDhakaTimeWithSeconds(date) {
   try {
     return new Intl.DateTimeFormat("en-US", {
-      timeZone: "Asia/Dhaka",
+      timeZone: siteConfig.campus.timezone || "Asia/Dhaka",
       hour: "2-digit",
       minute: "2-digit",
       second: "2-digit",
@@ -583,7 +583,7 @@ export function formatDhakaTimeOnly(isoString) {
   if (!isoString) return "--:--";
   try {
     return new Intl.DateTimeFormat("en-US", {
-      timeZone: "Asia/Dhaka",
+      timeZone: siteConfig.campus.timezone || "Asia/Dhaka",
       hour: "2-digit",
       minute: "2-digit",
       hour12: true,
@@ -602,7 +602,7 @@ export function formatDhakaDateBangla(isoStringOrDate) {
   if (!isoStringOrDate) return "";
   try {
     return new Intl.DateTimeFormat("bn-BD", {
-      timeZone: "Asia/Dhaka",
+      timeZone: siteConfig.campus.timezone || "Asia/Dhaka",
       weekday: "long",
       year: "numeric",
       month: "long",

@@ -231,7 +231,7 @@ export default function ClassWiseRoutinePage({
                   {siteConfig.name.headerBn} 🕌
                 </h2>
                 <p className="text-xs text-slate-500">
-                  ইসলামিক শিক্ষা ও সাধারণ শিক্ষার এক অপূর্ব সমন্বয়
+                  {siteConfig.slogan.bn}
                 </p>
                 <h3 className="text-md sm:text-lg font-bold bg-surface-tint text-primary border border-border-soft py-1.5 px-3 rounded-lg inline-block mt-2">
                   পরীক্ষার সময়সূচী ও রুটিন
@@ -341,7 +341,7 @@ export default function ClassWiseRoutinePage({
                     পরীক্ষা নিয়ন্ত্রক
                   </p>
                   <p className="text-[9px] text-slate-400">
-                    পরীক্ষা কমিটি ({siteConfig.name.short})
+                    পরীক্ষা কমিটি ({siteConfig.name.initials})
                   </p>
                 </div>
               </div>

@@ -16,7 +16,7 @@ import {
 } from "@/lib/financeLateFee";
 
 export default function DueVoucherHtmlLayout({ voucher }) {
-  const logoSrc = siteConfig.assets?.logo || "/aimlogo1.png";
+  const logoSrc = siteConfig.assets?.logo || "";
   const resolvedLogoSrc = usePreloadedLogoDataUrl(logoSrc);
 
   if (!voucher || !voucher.student) return null;

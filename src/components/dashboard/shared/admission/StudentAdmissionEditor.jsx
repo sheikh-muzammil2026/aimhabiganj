@@ -11,6 +11,7 @@ import AdmissionFormPage1 from "@/components/dashboard/shared/admission/Admissio
 import AdmissionFormPage2 from "@/components/dashboard/shared/admission/AdmissionFormPage2";
 import AdmissionFormPage3 from "@/components/dashboard/shared/admission/AdmissionFormPage3";
 import OfficeUseSection from "@/components/dashboard/shared/admission/OfficeUseSection";
+import siteConfig from "@/config/siteConfig";
 
 const normalizeClassName = (clsName) => {
   if (!clsName) return "";
@@ -34,7 +35,7 @@ const normalizeAcademyType = (type) => {
 };
 
 const INITIAL_FORM_DATA = {
-  sessionYear: "২০২৬",
+  sessionYear: siteConfig.academicSession.currentBn,
   status: "",
   studentId: "",
   // 1st page
@@ -179,7 +180,7 @@ export default function StudentAdmissionEditor({
             ...s,
             sessionYear: s.sessionYear
               ? String(s.sessionYear).split(/[-–/]/)[0].trim()
-              : "২০২৬",
+              : siteConfig.academicSession.currentBn,
             dateOfBirth: s.dateOfBirth
               ? String(s.dateOfBirth).split("T")[0]
               : "",

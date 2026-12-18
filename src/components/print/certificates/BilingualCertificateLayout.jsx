@@ -29,12 +29,12 @@ function stripParens(val) {
 }
 
 /**
- * Ensures the institution short code (AIM) is appended after the institution name
- * WITH parentheses, e.g., "Al-Ihsan Madrasah (AIM)".
+ * Ensures the institution short code is appended after the institution name
+ * WITH parentheses, e.g., "Institution Name (CODE)".
  */
 function appendInstitutionShort(baseName, shortCode) {
   const cleanName = stripParens(baseName);
-  const cleanShort = stripParens(shortCode || "AIM");
+  const cleanShort = stripParens(shortCode || siteConfig.name?.initials || "");
   if (!cleanName) return cleanShort ? `(${cleanShort})` : "";
   if (!cleanShort) return cleanName;
   const escaped = cleanShort.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -227,11 +227,11 @@ function OfficialSealGraphic({ institutionShort, institutionEn, establishedEn })
       <svg viewBox="0 0 120 120" className="w-full h-full">
         <defs>
           <path
-            id="aimCertSealTopArc"
+            id="certSealTopArc"
             d="M 20,60 A 40,40 0 1,1 100,60"
           />
           <path
-            id="aimCertSealBottomArc"
+            id="certSealBottomArc"
             d="M 100,60 A 40,40 0 1,1 20,60"
           />
         </defs>
@@ -268,8 +268,8 @@ function OfficialSealGraphic({ institutionShort, institutionEn, establishedEn })
           fontWeight="bold"
           letterSpacing="1"
         >
-          <textPath href="#aimCertSealTopArc" startOffset="50%" textAnchor="middle">
-            {stripParens(institutionEn || "OFFICIAL SEAL").toUpperCase().slice(0, 28)}
+          <textPath href="#certSealTopArc" startOffset="50%" textAnchor="middle">
+            {stripParens(institutionEn || "").toUpperCase().slice(0, 28)}
           </textPath>
         </text>
         <text
@@ -278,8 +278,8 @@ function OfficialSealGraphic({ institutionShort, institutionEn, establishedEn })
           fontWeight="bold"
           letterSpacing="1"
         >
-          <textPath href="#aimCertSealBottomArc" startOffset="50%" textAnchor="middle">
-            {`OFFICIAL SEAL • EST. ${stripParens(establishedEn || "2018")}`}
+          <textPath href="#certSealBottomArc" startOffset="50%" textAnchor="middle">
+            {`OFFICIAL SEAL • EST. ${stripParens(establishedEn || siteConfig.establishedYear?.en || "")}`}
           </textPath>
         </text>
         <text
@@ -291,7 +291,7 @@ function OfficialSealGraphic({ institutionShort, institutionEn, establishedEn })
           fontWeight="900"
           style={{ fontFamily: ENGLISH_SERIF_STACK }}
         >
-          {stripParens(institutionShort || "AIM")}
+          {stripParens(institutionShort || siteConfig.name?.initials || "")}
         </text>
         <text
           x="60"
@@ -327,46 +327,42 @@ export default function BilingualCertificateLayout({
 }) {
   if (!student) return null;
 
-  // Keep shortCode stripped for seal & ref number, while appendInstitutionShort adds (AIM)
-  const shortCode = stripParens(siteConfig.name?.short || "AIM") || "AIM";
+  const shortCode =
+    stripParens(siteConfig.name?.initials || siteConfig.name?.short || "");
 
-  // Append (AIM) after madrasah name everywhere WITH parentheses
   const institutionNameEn = appendInstitutionShort(siteConfig.name?.en, shortCode);
   const institutionUpperEn = appendInstitutionShort(
     siteConfig.name?.upperEn || siteConfig.name?.en,
     shortCode,
   ).toUpperCase();
   const institutionNameAr = appendInstitutionShort(siteConfig.name?.ar, shortCode);
-  const institutionHeaderAr = `${institutionNameAr}، ${stripParens(siteConfig.address?.shortAr || "حبيغنج")}`;
+  const shortArAddress = stripParens(siteConfig.address?.shortAr || "");
+  const institutionHeaderAr = shortArAddress
+    ? `${institutionNameAr}، ${shortArAddress}`
+    : institutionNameAr;
 
-  // Principal name with Tarek -> Tareq spelling update
-  const rawPrincipalNameEn =
-    siteConfig.principalMessage?.principal?.name?.en ||
-    "Mohammad Tareq Hasan Madani";
-  const principalNameEn = stripParens(rawPrincipalNameEn).replace(
-    /tarek/gi,
-    (match) => (match[0] === "T" ? "Tareq" : "tareq"),
-  );
-  const principalNameAr = stripParens(
-    siteConfig.principalMessage?.principal?.name?.ar || "محمد طارق حسن مدني",
-  );
+  const principalConfig =
+    siteConfig.prospectus?.principalMessage?.principal ||
+    siteConfig.principalMessage?.principal ||
+    {};
+  const principalNameEn = stripParens(principalConfig?.name?.en || "");
+  const principalNameAr = stripParens(principalConfig?.name?.ar || "");
   const principalTitleEn = stripParens(
-    siteConfig.principalMessage?.principal?.designation?.en || "Principal",
+    principalConfig?.designation?.en || siteConfig.roles?.principalEn || "Principal",
   );
   const principalTitleAr = stripParens(
-    siteConfig.principalMessage?.principal?.designation?.ar || "مدير المدرسة",
+    principalConfig?.designation?.ar || "مدير المدرسة",
   );
 
-  // Student identity fields (strictly dynamic, no parentheses)
-  const studentNameEn = stripParens(student.studentNameEnglish || "Student Name");
+  // Student identity fields (strictly dynamic, blank fallback only)
+  const studentNameEn = stripParens(student.studentNameEnglish || "");
   const studentNameAr = stripParens(
-    student.studentNameArabic || student.studentNameEnglish || "اسم الطالب",
+    student.studentNameArabic || student.studentNameEnglish || "",
   );
-  const studentIdEn = stripParens(toEnDigits(student.studentId || "N/A"));
+  const studentIdEn = stripParens(toEnDigits(student.studentId || ""));
   const studentIdAr = toArDigits(studentIdEn);
 
-  const sessionYearRaw =
-    student.sessionYear || siteConfig.academicSession?.currentEn || "";
+  const sessionYearRaw = student.sessionYear || "";
   const sessionYearEn = stripParens(
     toEnDigits(String(sessionYearRaw).split(/[-–/]/)[0] || ""),
   );
@@ -374,19 +370,19 @@ export default function BilingualCertificateLayout({
 
   // Dynamic class & section (no hardcoding, no duplicate "الصف" / "القسم", no parentheses)
   const rawClassEn = stripParens(courseEn || classDetails.classEn || "");
-  const displayClassEn = rawClassEn || "Academic Programme";
+  const displayClassEn = rawClassEn;
   const displaySectionEn = stripParens(
     classDetails.sectionEn ||
-    (classDetails.divisionEn
-      ? `${classDetails.divisionEn} Section`
-      : "Academic Section"),
+      (classDetails.divisionEn ? `${classDetails.divisionEn} Section` : ""),
   );
 
-  const rawClassAr = stripParens(courseAr || classDetails.classOrdinalAr || classDetails.classAr || "")
+  const rawClassAr = stripParens(
+    courseAr || classDetails.classOrdinalAr || classDetails.classAr || "",
+  )
     .replace(/^بالصف\s+/, "")
     .replace(/^الصف\s+/, "")
     .trim();
-  const displayClassAr = rawClassAr || "الدراسي";
+  const displayClassAr = rawClassAr;
 
   const rawSectionAr = stripParens(
     classDetails.sectionAr || classDetails.divisionAr || "",
@@ -394,27 +390,28 @@ export default function BilingualCertificateLayout({
     .replace(/^في\s+القسم\s+/, "")
     .replace(/^القسم\s+/, "")
     .trim();
-  const displaySectionAr = rawSectionAr || "الأكاديمي";
+  const displaySectionAr = rawSectionAr;
 
-  const titleEn = stripParens(certConfig.titleEn || "Certificate of Completion");
+  const titleEn = stripParens(certConfig.titleEn || "");
+  const subtitleEnParts = [displaySectionEn, displayClassEn].filter(Boolean);
   const subtitleEn = stripParens(
-    certConfig.subtitleEn || `${displaySectionEn} • ${displayClassEn}`,
+    certConfig.subtitleEn || subtitleEnParts.join(" • "),
   ).toUpperCase();
-  const titleAr = stripParens(certConfig.titleAr || "شهادة إتمام الدراسة");
+  const titleAr = stripParens(certConfig.titleAr || "");
+  const subtitleArParts = [
+    displaySectionAr ? `القسم ${displaySectionAr}` : "",
+    displayClassAr ? `الصف ${displayClassAr}` : "",
+  ].filter(Boolean);
   const subtitleAr = stripParens(
-    certConfig.subtitleAr || `القسم ${displaySectionAr} • الصف ${displayClassAr}`,
+    certConfig.subtitleAr || subtitleArParts.join(" • "),
   );
 
-  // Dynamic established year from siteConfig (no hardcoding, no parentheses)
   const establishedYearEn = stripParens(
-    toEnDigits(siteConfig.establishedYear?.en || "2018"),
+    toEnDigits(siteConfig.establishedYear?.en || ""),
   );
   const establishedYearAr = toArDigits(establishedYearEn);
 
-  const certShortCode = String(certConfig.id || "com").toUpperCase().slice(0, 3);
-  const formattedRefNo = stripParens(
-    refNumber || `${shortCode}/${sessionYearEn || "2026"}/${certShortCode}-${studentIdEn}`,
-  );
+  const formattedRefNo = stripParens(refNumber || "");
 
   const cleanCertificateCode = stripParens(certificateCode);
 
@@ -426,7 +423,7 @@ export default function BilingualCertificateLayout({
           day: "2-digit",
           month: "short",
           year: "numeric",
-          timeZone: "Asia/Dhaka",
+          timeZone: siteConfig.campus.timezone,
         }).format(new Date(dateStr)),
       );
     } catch {
@@ -442,7 +439,7 @@ export default function BilingualCertificateLayout({
           day: "numeric",
           month: "long",
           year: "numeric",
-          timeZone: "Asia/Dhaka",
+          timeZone: siteConfig.campus.timezone,
         }).format(new Date(dateStr)),
       );
     } catch {
@@ -485,7 +482,7 @@ export default function BilingualCertificateLayout({
       >
         <defs>
           <pattern
-            id="aimGuillochePattern"
+            id="certGuillochePattern"
             width="64"
             height="64"
             patternUnits="userSpaceOnUse"
@@ -504,7 +501,7 @@ export default function BilingualCertificateLayout({
             />
           </pattern>
         </defs>
-        <rect width="100%" height="100%" fill="url(#aimGuillochePattern)" />
+        <rect width="100%" height="100%" fill="url(#certGuillochePattern)" />
       </svg>
 
       {/* Outer Ornamental Gold Frame */}
@@ -726,7 +723,7 @@ export default function BilingualCertificateLayout({
                     fontFamily: ENGLISH_SERIF_STACK,
                   }}
                 >
-                  {subtitleEn}
+                  {subtitleEn || "\u00A0"}
                 </p>
               </div>
 
@@ -748,12 +745,12 @@ export default function BilingualCertificateLayout({
                       fontFamily: ENGLISH_SERIF_STACK,
                     }}
                   >
-                    {studentNameEn}
+                    {studentNameEn || "\u00A0"}
                   </strong>{" "}
                   <span className="text-[11px] font-semibold text-slate-700">
                     — ID:{" "}
                     <span className="font-mono font-bold text-slate-900">
-                      {studentIdEn}
+                      {studentIdEn || "\u00A0"}
                     </span>
                     ,
                   </span>
@@ -762,15 +759,15 @@ export default function BilingualCertificateLayout({
                 <p>
                   has successfully fulfilled all academic requirements for{" "}
                   <strong className="font-bold text-slate-900">
-                    {displayClassEn}
+                    {displayClassEn || "\u00A0"}
                   </strong>{" "}
                   in the{" "}
                   <strong className="font-bold text-slate-900">
-                    {displaySectionEn}
+                    {displaySectionEn || "\u00A0"}
                   </strong>{" "}
                   during the academic year{" "}
                   <strong className="font-bold text-slate-900">
-                    {sessionYearEn}
+                    {sessionYearEn || "\u00A0"}
                   </strong>
                   {hasGrade && hasScore ? (
                     parsedScore.isPercent ? (
@@ -864,7 +861,7 @@ export default function BilingualCertificateLayout({
                     fontFamily: ARABIC_SERIF_STACK,
                   }}
                 >
-                  {subtitleAr}
+                  {subtitleAr || "\u00A0"}
                 </p>
               </div>
 
@@ -886,12 +883,12 @@ export default function BilingualCertificateLayout({
                       fontFamily: ARABIC_SERIF_STACK,
                     }}
                   >
-                    <bdi>{studentNameAr}</bdi>
+                    <bdi>{studentNameAr || "\u00A0"}</bdi>
                   </strong>{" "}
                   <span className="text-[11.5px] font-semibold text-slate-700">
                     — رقم الطالب:{" "}
                     <span className="font-bold text-slate-900">
-                      {studentIdAr}
+                      {studentIdAr || "\u00A0"}
                     </span>
                   </span>
                 </p>
@@ -899,15 +896,15 @@ export default function BilingualCertificateLayout({
                 <p>
                   قد أتمّ بنجاح متطلبات الدراسة بالصف{" "}
                   <strong className="font-bold text-slate-900">
-                    {displayClassAr}
+                    {displayClassAr || "\u00A0"}
                   </strong>{" "}
                   في القسم{" "}
                   <strong className="font-bold text-slate-900">
-                    {displaySectionAr}
+                    {displaySectionAr || "\u00A0"}
                   </strong>{" "}
                   للعام الدراسي{" "}
                   <strong className="font-bold text-slate-900">
-                    {sessionYearAr}م
+                    {sessionYearAr ? `${sessionYearAr}م` : "\u00A0"}
                   </strong>
                   {hasGrade && hasScore ? (
                     parsedScore.isPercent ? (
@@ -1035,7 +1032,7 @@ export default function BilingualCertificateLayout({
                   <span>
                     Reg. No:{" "}
                     <strong className="font-mono text-slate-950">
-                      {formattedRefNo}
+                      {formattedRefNo || "\u00A0"}
                     </strong>
                   </span>
                   <span className="mx-1.5" style={{ color: "#B8860B" }}>
@@ -1044,7 +1041,7 @@ export default function BilingualCertificateLayout({
                   <span>
                     Date:{" "}
                     <strong className="text-slate-950">
-                      {formatDateEn(issueDate)}
+                      {formatDateEn(issueDate) || "\u00A0"}
                     </strong>
                   </span>
                 </div>
@@ -1057,7 +1054,7 @@ export default function BilingualCertificateLayout({
                   <span>
                     تاريخ الإصدار:{" "}
                     <strong className="text-slate-950">
-                      {formatDateAr(issueDate)}
+                      {formatDateAr(issueDate) || "\u00A0"}
                     </strong>
                   </span>
                 </div>
@@ -1077,7 +1074,7 @@ export default function BilingualCertificateLayout({
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src="/principle's_signature_for_certificate.jpeg"
+                  src={siteConfig.assets.certificateSignature}
                   alt="Principal Signature"
                   className="object-contain mix-blend-multiply select-none pointer-events-none"
                   style={{

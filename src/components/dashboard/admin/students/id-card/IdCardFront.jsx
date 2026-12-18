@@ -53,7 +53,7 @@ export function IdCardFront({ student }) {
           {/* মাদ্রাসার নামের ব্যানার/ছবি */}
           <div className="flex-1 flex items-center h-11 relative overflow-hidden">
             <Image
-              src="/banner.jpeg"
+              src={siteConfig.assets.bannerJpeg || siteConfig.assets.banner}
               alt={`${siteConfig.name.headerEn} Name and Slogan`}
               fill
               sizes="160px"

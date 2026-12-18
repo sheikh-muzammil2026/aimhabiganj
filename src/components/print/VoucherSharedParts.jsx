@@ -343,7 +343,7 @@ export function preloadImageAsDataUrl(src, origin) {
  * so `react-to-print`'s hidden iframe renders it instantaneously with zero delay.
  */
 export function usePreloadedLogoDataUrl(
-  logoSrc = siteConfig.assets?.logo || "/aimlogo1.png",
+  logoSrc = siteConfig.assets?.logo || "",
 ) {
   const origin = useSyncExternalStore(
     emptySubscribe,

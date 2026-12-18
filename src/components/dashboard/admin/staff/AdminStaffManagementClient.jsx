@@ -34,7 +34,7 @@ import {
 import { toast } from "react-toastify";
 
 const API_BASE =
-  process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:5000";
+  process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:8000";
 
 const DEPARTMENTS = [
   "সকল বিভাগ",
@@ -209,7 +209,7 @@ export default function StaffManagementPage() {
       nameEnglish: "",
       designation: "অফিস সহকারী (Office Assistant)",
       department: "সাধারণ প্রশাসন ও অফিস",
-      staffId: `ID NO-AIM ST-${String(staffList.length + 1).padStart(3, "0")}`,
+      staffId: `${siteConfig.idPrefixes.staff}${String(staffList.length + 1).padStart(3, "0")}`,
       phone: "",
       email: "",
       dateOfBirth: "",
@@ -810,7 +810,7 @@ export default function StaffManagementPage() {
                     </label>
                     <input
                       type="text"
-                      placeholder="ID NO-AIM ST-001"
+                      placeholder={`${siteConfig.idPrefixes.staff}001`}
                       value={formData.staffId}
                       onChange={(e) => handleInputChange("staffId", e.target.value)}
                       className="w-full p-2.5 border rounded-xl text-xs bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-600 font-mono font-bold"

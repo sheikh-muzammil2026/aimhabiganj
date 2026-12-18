@@ -13,9 +13,10 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { toBengaliNumber } from "@/lib/attendance-config";
+import siteConfig from "@/config/siteConfig";
 
 const API_BASE =
-  process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:5000";
+  process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:8000";
 
 export default function PreviousDayAbsenceModal({
   isOpen,
@@ -212,8 +213,8 @@ export default function PreviousDayAbsenceModal({
               }}
               placeholder={
                 isEn
-                  ? "e.g., LV-2026-045 (or N/A if unapproved)"
-                  : "যেমন: LV-2026-045 (অননুমোদিত হলে N/A লিখুন)"
+                  ? `e.g., LV-${siteConfig.academicSession.currentEn}-045 (or N/A if unapproved)`
+                  : `যেমন: LV-${siteConfig.academicSession.currentEn}-045 (অননুমোদিত হলে N/A লিখুন)`
               }
               className="input-institutional !py-2.5 text-sm"
             />

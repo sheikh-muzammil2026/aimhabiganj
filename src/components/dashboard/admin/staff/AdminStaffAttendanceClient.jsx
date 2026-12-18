@@ -37,7 +37,7 @@ import {
 import Image from "next/image";
 import { useLanguage } from "@/context/LanguageContext";
 
-const API_BASE = process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:5000";
+const API_BASE = process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:8000";
 
 const ADMIN_STAFF_I18N = {
   bn: {

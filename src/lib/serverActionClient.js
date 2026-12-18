@@ -2,8 +2,9 @@ import {
   executeExpressAction,
   uploadImageAction,
 } from "@/actions/expressAction";
+import siteConfig from "@/config/siteConfig";
 
-const ACTION_RELOAD_KEY = "aim_action_skew_reload_ts";
+const ACTION_RELOAD_KEY = siteConfig.storageKeys.actionSkewReloadKey;
 const ACTION_RELOAD_COOLDOWN_MS = 10_000;
 
 function isStaleDeploymentError(err) {

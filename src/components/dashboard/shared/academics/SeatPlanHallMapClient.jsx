@@ -27,9 +27,8 @@ import { localizeClassName, localizeExamName } from "@/lib/resultCalculations";
 const DEFAULT_ACADEMIC_YEAR = toBengaliDigits(
   formatAcademicYear(
     siteConfig.academicSession?.currentBn ||
-      siteConfig.academicSession?.currentEn ||
-      "২০২৬"
-  ) || "২০২৬"
+      siteConfig.academicSession?.currentEn
+  ) || siteConfig.academicSession.currentBn
 );
 
 const normalizeYearDisplay = (val) => {
@@ -192,7 +191,7 @@ const getSeatPositionLabel = (index, totalPerTable, t, language) => {
 };
 
 const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:5000"
+  process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:8000"
 ).replace(/\/$/, "");
 
 export default function ExamHallMapPage() {
@@ -235,7 +234,7 @@ export default function ExamHallMapPage() {
     String(studentsPerHall)
   );
 
-  // সক্রিয় শিক্ষার্থীর তালিকা (aim-server থেকে লোড)
+  // সক্রিয় শিক্ষার্থীর তালিকা (ব্যাকএন্ড API থেকে লোড)
   const [allStudents, setAllStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -327,7 +326,7 @@ export default function ExamHallMapPage() {
     toast.info(t("examResults.seatPlan.resetConfigToast"));
   };
 
-  // পরীক্ষার তালিকা লাইভ লোড (aim-server)
+  // পরীক্ষার তালিকা লাইভ লোড (ব্যাকএন্ড API)
   useEffect(() => {
     let isMounted = true;
     const fetchExams = async () => {
@@ -358,7 +357,7 @@ export default function ExamHallMapPage() {
     };
   }, []);
 
-  // aim-server থেকে নির্দিষ্ট হলের সক্রিয় ও অনুমোদিত শিক্ষার্থী লোড
+  // ব্যাকএন্ড API থেকে নির্দিষ্ট হলের সক্রিয় ও অনুমোদিত শিক্ষার্থী লোড
   const fetchHallData = useCallback(async () => {
     const requestId = ++requestSeqRef.current;
     try {
@@ -386,7 +385,7 @@ export default function ExamHallMapPage() {
       );
 
       if (!res.ok) {
-        throw new Error(`aim-server returned ${res.status}`);
+        throw new Error(`Server returned ${res.status}`);
       }
 
       const data = await res.json();

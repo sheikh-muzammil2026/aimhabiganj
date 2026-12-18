@@ -41,7 +41,7 @@ import PreviousDayAbsenceModal from "@/components/dashboard/teacher/attendance/P
 import AdvanceLeaveCard from "@/components/dashboard/teacher/attendance/AdvanceLeaveCard";
 
 const API_BASE =
-  process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:5000";
+  process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:8000";
 
 function deriveHistoryStatus(item) {
   if (!item) return "ABSENT";

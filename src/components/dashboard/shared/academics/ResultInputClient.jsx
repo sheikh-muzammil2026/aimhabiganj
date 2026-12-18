@@ -19,9 +19,10 @@ import { useLanguage } from "@/context/LanguageContext";
 import Pagination from "@/components/common/Pagination";
 import useUrlPagination from "@/hooks/useUrlPagination";
 import { getOrderedSubjectsForClass } from "@/lib/subjectConfig";
+import siteConfig from "@/config/siteConfig";
 
 const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:5000"
+  process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:8000"
 ).replace(/\/$/, "");
 
 const normalizeMarkValue = (val) => {
@@ -54,7 +55,7 @@ function TeacherMarkInputContent({ initialData = null }) {
   const [selectedClass, setSelectedClass] = useState("প্রথম");
   const [selectedSubject, setSelectedSubject] = useState("কুরআন ও তাজভীদ-০১");
   const [examType, setExamType] = useState("annual");
-  const [year, setYear] = useState("২০২৬");
+  const [year, setYear] = useState(siteConfig.academicSession.currentBn);
 
   // ডায়নামিক সিলেবাস স্টেট (MongoDB syllabus কালেকশন থেকে)
   const [syllabusMap, setSyllabusMap] = useState(
@@ -92,7 +93,7 @@ function TeacherMarkInputContent({ initialData = null }) {
       : availableSubjects[0] || "";
 
   const normalizedYear = useMemo(() => {
-    return toBengaliDigits(formatAcademicYear(year)) || "২০২৬";
+    return toBengaliDigits(formatAcademicYear(year)) || siteConfig.academicSession.currentBn;
   }, [year]);
 
   const [studentsMarksList, setStudentsMarksList] = useState([]);

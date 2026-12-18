@@ -2,8 +2,9 @@
 
 import { useEffect } from "react";
 import { AlertTriangle, RefreshCw } from "lucide-react";
+import siteConfig from "@/config/siteConfig";
 
-const CHUNK_RELOAD_KEY = "aim_chunk_reload_ts";
+const CHUNK_RELOAD_KEY = siteConfig.storageKeys.chunkReloadKey;
 const RELOAD_COOLDOWN_MS = 10_000;
 
 function isChunkOrDeploymentError(error) {

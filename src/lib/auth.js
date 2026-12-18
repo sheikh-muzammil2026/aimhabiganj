@@ -1,8 +1,9 @@
 import { betterAuth } from "better-auth";
 import { MongoClient } from "mongodb";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
+import siteConfig from "@/config/siteConfig";
 
-const dbName = process.env.MONGODB_DB_NAME || "aimhabiganj";
+const dbName = process.env.MONGODB_DB_NAME || siteConfig.dbName;
 const uri =
   process.env.MONGODB_URI || `mongodb://127.0.0.1:27017/${dbName}`;
 
@@ -53,15 +54,22 @@ const dbProxy = new Proxy({}, {
 const isReplicaSet =
   uri.includes("replicaSet") || uri.includes("mongodb+srv");
 
+const envTrustedOrigins = String(process.env.BETTER_AUTH_TRUSTED_ORIGINS || "")
+  .split(",")
+  .map((u) => u.trim())
+  .filter(Boolean);
+
 const trustedOriginsList = Array.from(
   new Set(
     [
-      "https://aimpurbachal.com",
-      "https://www.aimpurbachal.com",
+      ...(siteConfig.auth?.trustedOrigins || []),
+      siteConfig.contacts?.website,
+      siteConfig.seo?.siteUrl,
+      ...envTrustedOrigins,
       "http://localhost:3000",
       "http://127.0.0.1:3000",
       process.env.BETTER_AUTH_URL,
-      process.env.NEXT_PUBLIC_BASE_URI,
+      process.env.NEXT_PUBLIC_SITE_URL,
     ]
       .map((u) => String(u || "").trim().replace(/\/+$/, ""))
       .filter(Boolean),
@@ -108,7 +116,7 @@ export const auth = betterAuth({
     "build-time-secret-placeholder-minimum-32-characters-long",
   baseURL:
     process.env.BETTER_AUTH_URL ||
-    process.env.NEXT_PUBLIC_BASE_URI ||
+    process.env.NEXT_PUBLIC_SITE_URL ||
     "http://localhost:3000",
   trustedOrigins: trustedOriginsList,
   emailAndPassword: {

@@ -30,7 +30,7 @@ import StaffIdFront from "@/components/dashboard/staff/id-card/StaffIdFront";
 import StaffIdBack from "@/components/dashboard/staff/id-card/StaffIdBack";
 
 const API_BASE =
-  process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:5000";
+  process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:8000";
 
 export default function StaffIdCardManagePage() {
   const [staffList, setStaffList] = useState([]);
@@ -135,7 +135,7 @@ export default function StaffIdCardManagePage() {
       phone: "",
       email: "",
       bloodGroup: "O (+)",
-      staffId: `ID NO-AIM ST-${String(staffList.length + 1).padStart(3, "0")}`,
+      staffId: `${siteConfig.idPrefixes.staff}${String(staffList.length + 1).padStart(3, "0")}`,
       profileImage: "",
       address: "",
     });
@@ -572,7 +572,7 @@ export default function StaffIdCardManagePage() {
                       setFormData({ ...formData, staffId: e.target.value })
                     }
                     className="w-full px-3.5 py-2 text-xs font-mono rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
-                    placeholder="ID NO-AIM ST-001"
+                    placeholder={`${siteConfig.idPrefixes.staff}001`}
                   />
                 </div>
               </div>

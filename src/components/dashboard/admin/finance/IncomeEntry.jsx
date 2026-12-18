@@ -1,6 +1,7 @@
 "use client";
 
 import { serverRequest } from "@/lib/serverActionClient";
+import siteConfig from "@/config/siteConfig";
 import React, { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import {
   TrendingUp,
@@ -25,9 +26,7 @@ import {
 } from "@/lib/financeLateFee";
 
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_SERVER_API ||
-  process.env.NEXT_PUBLIC_SERVER_URL ||
-  "http://localhost:5000";
+  process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:8000";
 
 export default function IncomeEntry({
   incomeForm,
@@ -369,7 +368,7 @@ export default function IncomeEntry({
 
       setIncomeForm((prev) => ({
         ...prev,
-        accountNumber: "19071310000015",
+        accountNumber: siteConfig.finance.defaultAccountNumber,
         lateFee: activeLateFee,
         discount:
           (Number(activeDueVoucher.discountAmount) || 0) > 0
@@ -433,7 +432,7 @@ export default function IncomeEntry({
 
     setIncomeForm((prev) => ({
       ...prev,
-      accountNumber: "19071310000015",
+      accountNumber: siteConfig.finance.defaultAccountNumber,
       lateFee: activeLateFee,
       paidMonths: coveredMonths,
       dueVoucherId: "",
@@ -499,21 +498,15 @@ export default function IncomeEntry({
 
   const inferAccountFromHead = (headVal) => {
     const h = String(headVal || "");
-    if (h.includes("৮০৪") || h.includes("এয়াতিম") || h.includes("ইয়াতিম")) {
-      return "19071210000804";
-    }
-    if (h.includes("৬৭৫") || h.includes("যাকাত")) {
-      return "19071210000675";
-    }
-    if (h.includes("৬৭৪") || h.includes("ডোনেশন") || h.includes("সাদাকাহ")) {
-      return "19071210000674";
-    }
-    if (h.includes("৬৭৩") || h.includes("ফিউচার")) {
-      return "19071213000673";
-    }
-    if (h.includes("১৫") || h.includes("জেনারেল")) {
-      return "19071310000015";
-    }
+    const funds = siteConfig.finance.funds || [];
+    const nonDefault = funds.find(
+      (f) => !f.isDefault && Array.isArray(f.headKeywords) && f.headKeywords.some((kw) => h.includes(kw)),
+    );
+    if (nonDefault) return nonDefault.accountNumber;
+    const defaultFund = funds.find(
+      (f) => f.isDefault && Array.isArray(f.headKeywords) && f.headKeywords.some((kw) => h.includes(kw)),
+    );
+    if (defaultFund) return defaultFund.accountNumber;
     return null;
   };
 
@@ -523,7 +516,7 @@ export default function IncomeEntry({
       ...newItems[index],
       [field]: field === "head" ? sanitizeFeeHeadLabel(value) : value,
     };
-    let nextAcc = incomeForm.accountNumber || "19071310000015";
+    let nextAcc = incomeForm.accountNumber || siteConfig.finance.defaultAccountNumber;
     if (field === "head") {
       const cleanVal = sanitizeFeeHeadLabel(value);
       const found = dbCategories.find(
@@ -646,7 +639,7 @@ export default function IncomeEntry({
               ফান্ড / ব্যাংক হিসাব (Fund Account)
             </label>
             <select
-              value={incomeForm.accountNumber || "19071310000015"}
+              value={incomeForm.accountNumber || siteConfig.finance.defaultAccountNumber}
               onChange={(e) =>
                 setIncomeForm({ ...incomeForm, accountNumber: e.target.value })
               }

@@ -95,7 +95,7 @@ export default function AdvanceSlipHtmlLayout({
 
   const logoSrc = siteConfig.assets?.logo || siteConfig.branding?.iconLogo;
   const bannerSrc =
-    siteConfig.assets?.banner || siteConfig.branding?.banner || "/banner.png";
+    siteConfig.assets?.banner || siteConfig.branding?.banner || "";
   const institutionNameEn =
     siteConfig.name?.en ||
     siteConfig.institution?.nameEn ||
@@ -103,7 +103,7 @@ export default function AdvanceSlipHtmlLayout({
     "Institution";
   const bannerAlt =
     siteConfig.branding?.bannerAlt ||
-    `${siteConfig.name?.short || "AIM"} Banner`;
+    `${siteConfig.name?.initials || ""} Banner`;
   const addressBn =
     siteConfig.address?.bn || siteConfig.contact?.addressBn || "";
   const phoneDisplay =

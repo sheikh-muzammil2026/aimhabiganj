@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import PersonDetailsModal from "@/components/common/PersonDetailsModal";
 import TeacherCard from "@/components/common/TeacherCard";
+import siteConfig from "@/config/siteConfig";
 
 export default function TeachersPage({ initialData = {} }) {
   const teachers = useMemo(() => {
@@ -84,7 +85,7 @@ export default function TeachersPage({ initialData = {} }) {
           <div className="text-center sm:text-left">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/30 border border-border-soft/40 text-surface-tint text-xs font-semibold mb-3">
               <Users className="w-3.5 h-3.5" />
-              <span>AIM Faculty Directory</span>
+              <span>{siteConfig.name.initials} Faculty Directory</span>
             </div>
             <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
               আমাদের সম্মানিত শিক্ষকমণ্ডলী

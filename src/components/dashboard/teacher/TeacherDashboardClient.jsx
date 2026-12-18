@@ -4,8 +4,9 @@ import { serverRequest } from "@/lib/serverActionClient";
 import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
+import siteConfig from "@/config/siteConfig";
 
-const API_BASE = process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:5000";
+const API_BASE = process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:8000";
 
 const DESIGNATION_OPTIONS = [
   "প্রিন্সিপাল",
@@ -17,7 +18,7 @@ const DESIGNATION_OPTIONS = [
 
 export default function TeacherProfileDashboard() {
   const { data: session, isPending: sessionPending } = authClient.useSession();
-  const teacherEmail = session?.user?.email || "yousuf.hasani@madrasah.edu";
+  const teacherEmail = session?.user?.email || "";
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -53,9 +54,10 @@ export default function TeacherProfileDashboard() {
   }, [syncPermissions]);
 
   useEffect(() => {
+    const authSyncChannel = siteConfig.storageKeys.authSyncChannel;
     let channel;
     try {
-      channel = new BroadcastChannel("aim-auth-sync");
+      channel = new BroadcastChannel(authSyncChannel);
       channel.onmessage = (event) => {
         if (event.data?.type === "PERMISSIONS_UPDATED") {
           syncPermissions();
@@ -67,12 +69,12 @@ export default function TeacherProfileDashboard() {
       syncPermissions();
     };
 
-    window.addEventListener("aim-auth-sync", handleCustomSync);
+    window.addEventListener(authSyncChannel, handleCustomSync);
     window.addEventListener("storage", handleCustomSync);
 
     return () => {
       if (channel) channel.close();
-      window.removeEventListener("aim-auth-sync", handleCustomSync);
+      window.removeEventListener(authSyncChannel, handleCustomSync);
       window.removeEventListener("storage", handleCustomSync);
     };
   }, [syncPermissions]);
@@ -244,7 +246,7 @@ export default function TeacherProfileDashboard() {
   }, []);
 
   useEffect(() => {
-    if (!sessionPending) {
+    if (!sessionPending && teacherEmail) {
       setProfile((prev) => ({ ...prev, email: teacherEmail }));
       fetchTeacherProfile(teacherEmail);
     }

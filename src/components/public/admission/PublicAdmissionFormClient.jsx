@@ -7,10 +7,11 @@ import { toast } from "react-toastify";
 import AdmissionFormPage1 from "@/components/dashboard/shared/admission/AdmissionFormPage1";
 import AdmissionFormPage2 from "@/components/dashboard/shared/admission/AdmissionFormPage2";
 import AdmissionFormPage3 from "@/components/dashboard/shared/admission/AdmissionFormPage3";
+import siteConfig from "@/config/siteConfig";
 
 export default function AdmissionFormPage() {
   const [formData, setFormData] = useState({
-    sessionYear: "২০২৬",
+    sessionYear: siteConfig.academicSession.currentBn,
     status: "",
     studentId: "",
     // 1st page

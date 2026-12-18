@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { Phone, Mail, BookOpen, Eye } from "lucide-react";
+import siteConfig from "@/config/siteConfig";
 
 export default function TeacherCard({
   teacher,
@@ -54,7 +55,7 @@ export default function TeacherCard({
                   isMarquee ? "tracking-wider" : ""
                 }`}
               >
-                AIM
+                {siteConfig.name.initials}
               </span>
             </div>
           )}

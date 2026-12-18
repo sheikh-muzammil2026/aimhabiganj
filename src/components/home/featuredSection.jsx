@@ -23,6 +23,7 @@ const ICON_MAP = {
 
 export default function FeaturedSections() {
   const { departments } = siteConfig.prospectus;
+  const homeDepartments = siteConfig.home?.departmentGroups || {};
   const hifzDepartments = departments.items.filter(
     (item) => item.category === "hifz",
   );
@@ -96,7 +97,7 @@ export default function FeaturedSections() {
             {departments.titleBn}
           </h2>
           <p className="text-sm sm:text-base text-text-muted">
-            কুরআনুল কারীমের বিশুদ্ধ তিলাওয়াত, হিফজ এবং আধুনিক সাধারণ শিক্ষার সমন্বয়ে পরিচালিত ৬টি সুসংগঠিত বিভাগ।
+            {siteConfig.home?.departmentsSummaryBn}
           </p>
 
           {/* Program Modes */}
@@ -122,10 +123,10 @@ export default function FeaturedSections() {
               </span>
               <div>
                 <h3 className="text-lg sm:text-xl font-black text-primary dark:text-accent-soft">
-                  কুরআন ও হিফজ বিভাগসমূহ
+                  {homeDepartments.hifz?.titleBn}
                 </h3>
                 <p className="text-xs font-medium text-text-muted">
-                  Pre-Hifz, Hifzul Quran &amp; 6-Month Special Hifz Wing
+                  {homeDepartments.hifz?.subtitleEn}
                 </p>
               </div>
             </div>
@@ -152,10 +153,10 @@ export default function FeaturedSections() {
               </span>
               <div>
                 <h3 className="text-lg sm:text-xl font-black text-primary dark:text-accent-soft">
-                  ইবতেদায়ী, মুতাওয়াসসিতা ও বিশেষ কোর্স
+                  {homeDepartments.academic?.titleBn}
                 </h3>
                 <p className="text-xs font-medium text-text-muted">
-                  Ibtedayi (Play–Class 5), Mutawassita (Class 6–10) &amp; Special Arabic Course
+                  {homeDepartments.academic?.subtitleEn}
                 </p>
               </div>
             </div>

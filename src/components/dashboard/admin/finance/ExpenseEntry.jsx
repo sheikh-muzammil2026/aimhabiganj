@@ -6,9 +6,7 @@ import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react'
 import { Plus, Trash2, Loader2, RefreshCw, AlertTriangle, Wallet, Banknote } from 'lucide-react';
 
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_SERVER_API ||
-  process.env.NEXT_PUBLIC_SERVER_URL ||
-  "http://localhost:5000";
+  process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:8000";
 
 export default function ExpenseEntry({
   expenseForm,
@@ -85,13 +83,14 @@ export default function ExpenseEntry({
   const handleRowChange = (index, field, value) => {
     const newItems = [...expenseForm.items];
     newItems[index][field] = value;
-    let nextAcc = expenseForm.accountNumber || "19071310000015";
+    let nextAcc = expenseForm.accountNumber || siteConfig.finance.defaultAccountNumber;
     if (field === "head") {
       const h = String(value || "");
-      if (h.includes("অরফান") || h.includes("এয়াতিম") || h.includes("ইয়াতিম")) {
-        nextAcc = "19071210000804";
-      } else if (h.includes("যাকাত")) {
-        nextAcc = "19071210000675";
+      const matchedFund = (siteConfig.finance.funds || []).find(
+        (f) => !f.isDefault && Array.isArray(f.headKeywords) && f.headKeywords.some((kw) => h.includes(kw)),
+      );
+      if (matchedFund) {
+        nextAcc = matchedFund.accountNumber;
       }
     }
     setExpenseForm({ ...expenseForm, accountNumber: nextAcc, items: newItems });
@@ -426,7 +425,7 @@ export default function ExpenseEntry({
               ফান্ড / ব্যাংক হিসাব (Fund Account)
             </label>
             <select
-              value={expenseForm.accountNumber || "19071310000015"}
+              value={expenseForm.accountNumber || siteConfig.finance.defaultAccountNumber}
               onChange={(e) =>
                 setExpenseForm({ ...expenseForm, accountNumber: e.target.value })
               }

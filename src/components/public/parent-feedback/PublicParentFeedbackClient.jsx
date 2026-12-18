@@ -112,7 +112,7 @@ export default function ParentFeedbackPage({ initialData = {} }) {
 
   // Form Data State (All 11 Questions)
   const [formData, setFormData] = useState({
-    academicYear: "2026",
+    academicYear: siteConfig.academicSession.currentEn,
     studentId: "",
     studentRoll: "",
     studentName: "", // ১. শিক্ষার্থীর নাম
@@ -308,7 +308,7 @@ export default function ParentFeedbackPage({ initialData = {} }) {
       const shareUrl =
         typeof window !== "undefined"
           ? `${window.location.origin}/parent-feedback`
-          : "https://aimpurbachal.com/parent-feedback";
+          : `${siteConfig.contacts.website.replace(/\/+$/, "")}/parent-feedback`;
       await navigator.clipboard.writeText(shareUrl);
       setCopiedLink(true);
       toast.success("ফরমের লিংক কপি করা হয়েছে!");
@@ -391,7 +391,7 @@ export default function ParentFeedbackPage({ initialData = {} }) {
     setSelectedStudentRecord(null);
     setMatchedStudents([]);
     setFormData({
-      academicYear: "2026",
+      academicYear: siteConfig.academicSession.currentEn,
       studentId: "",
       studentRoll: "",
       studentName: "",
@@ -467,7 +467,7 @@ export default function ParentFeedbackPage({ initialData = {} }) {
               <p className="font-bold text-border-soft mb-1.5">ভূমিকা:</p>
               <p>সম্মানিত অভিভাবক, আসসালামু আলাইকুম।</p>
               <p className="mt-1">
-                ২০২৬ শিক্ষাবর্ষে আপনার সন্তানের শিক্ষা, নৈতিক ও চারিত্রিক উন্নয়ন এবং
+                {siteConfig.academicSession.currentBn} শিক্ষাবর্ষে আপনার সন্তানের শিক্ষা, নৈতিক ও চারিত্রিক উন্নয়ন এবং
                 প্রতিষ্ঠানের সার্বিক কার্যক্রম সম্পর্কে আপনার মূল্যবান মতামত জানতে আমরা
                 আগ্রহী। আপনার মতামত আগামী শিক্ষাবর্ষে প্রতিষ্ঠানের শিক্ষার মানোন্নয়নে
                 গুরুত্বপূর্ণ ভূমিকা রাখবে।

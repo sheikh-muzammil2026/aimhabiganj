@@ -362,9 +362,9 @@ const styles = StyleSheet.create({
 /**
  * Barcode Simulator Component for PDF
  */
-const PdfBarcode = ({ code = "AIM" }) => {
+const PdfBarcode = ({ code = siteConfig.idCard.orgCode }) => {
   // Generate pseudo barcode bars from string
-  const safeCode = String(code || "AIM");
+  const safeCode = String(code || siteConfig.idCard.orgCode);
   const bars = [];
   const hash = safeCode
     .split("")
@@ -404,14 +404,16 @@ export const PdfTeacherFront = ({ teacher = {}, origin = "" }) => {
   const photoUrl =
     teacher?.profileImage ||
     teacher?.image ||
-    (origin ? `${origin}/default-avatar.png` : "/default-avatar.png");
+    (origin
+      ? `${origin}${siteConfig.assets.defaultAvatar}`
+      : siteConfig.assets.defaultAvatar);
 
   return (
     <View style={styles.cardOuter} wrap={false}>
       {/* Header */}
       <View style={styles.frontHeader}>
         <View style={styles.logoBadge}>
-          <Image src={logoUrl} style={styles.logoImg} alt="AIM Logo" />
+          <Image src={logoUrl} style={styles.logoImg} alt={`${siteConfig.name.initials} Logo`} />
         </View>
         <View style={styles.headerTitles}>
           <Text style={styles.arabicText}>{siteConfig.name.ar}</Text>
@@ -419,7 +421,7 @@ export const PdfTeacherFront = ({ teacher = {}, origin = "" }) => {
           <View style={styles.englishPill}>
             <Text style={styles.englishTitle}>{siteConfig.name.upperEn}</Text>
           </View>
-          <Text style={styles.mottoText}>✦ AIM For Ultimate Success ✦</Text>
+          <Text style={styles.mottoText}>✦ {siteConfig.slogan.en} ✦</Text>
         </View>
       </View>
 
@@ -489,7 +491,7 @@ export const PdfTeacherFront = ({ teacher = {}, origin = "" }) => {
           <PdfBarcode code={idNo} />
         </View>
         <Text style={styles.footerBrand}>
-          Design & Developed By GreenBangla21
+          Design & Developed By {siteConfig.developer.name}
         </Text>
       </View>
     </View>
@@ -522,7 +524,7 @@ export const PdfTeacherBack = () => {
             You must produce this card on demand. If you leave the job
           </Text>
           <Text style={styles.backNoticeRegular}>
-            you must return this card to the office of AIM.
+            you must return this card to the office of {siteConfig.name.initials}.
           </Text>
         </View>
 

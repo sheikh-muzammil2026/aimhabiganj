@@ -30,7 +30,7 @@ import YearlyOffDayConfigurator from "@/components/dashboard/teacher/attendance/
 import MonthlyAttendancePrintModal from "@/components/dashboard/teacher/attendance/MonthlyAttendancePrintModal";
 
 const API_BASE =
-  process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:5000";
+  process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:8000";
 
 export default function AdminTeacherAttendanceClient({
   initialDate,

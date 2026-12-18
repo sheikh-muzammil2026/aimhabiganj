@@ -20,9 +20,7 @@ import SalaryDeductionPrintLayout from "@/components/print/SalaryDeductionPrintL
 import { useReliablePrint } from "@/components/print/VoucherSharedParts";
 
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_SERVER_API ||
-  process.env.NEXT_PUBLIC_SERVER_URL ||
-  "http://localhost:5000";
+  process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:8000";
 
 const BANGLA_MONTHS = [
   { value: "01", label: "জানুয়ারি" },

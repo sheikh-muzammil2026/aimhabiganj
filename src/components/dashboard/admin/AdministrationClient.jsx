@@ -3,6 +3,7 @@
 import { serverRequest } from "@/lib/serverActionClient";
 import React, { useState, useEffect, useCallback } from "react";
 import Pagination from "@/components/common/Pagination";
+import siteConfig from "@/config/siteConfig";
 import {
   Users,
   Search,
@@ -23,7 +24,7 @@ import {
   GraduationCap,
 } from "lucide-react";
 
-const API_BASE = process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:5000";
+const API_BASE = process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:8000";
 
 const AVAILABLE_PERMISSIONS = [
   { id: "manage_users", label: "ইউজার ব্যবস্থাপনা (Manage Users)" },
@@ -134,14 +135,15 @@ export default function AdministrationPage() {
       setUsers((prev) =>
         prev.map((u) => (u.id === roleModalUser.id ? { ...u, role: selectedRole } : u))
       );
+      const authSyncChannel = siteConfig.storageKeys.authSyncChannel;
       try {
-        const bc = new BroadcastChannel("aim-auth-sync");
+        const bc = new BroadcastChannel(authSyncChannel);
         bc.postMessage({ type: "ROLE_UPDATED", userId: roleModalUser.id, role: selectedRole });
         bc.close();
       } catch (_) {}
       if (typeof window !== "undefined") {
-        window.dispatchEvent(new CustomEvent("aim-auth-sync", { detail: { type: "ROLE_UPDATED" } }));
-        localStorage.setItem("aim-auth-sync-timestamp", String(Date.now()));
+        window.dispatchEvent(new CustomEvent(authSyncChannel, { detail: { type: "ROLE_UPDATED" } }));
+        localStorage.setItem(siteConfig.storageKeys.authSyncTimestampKey, String(Date.now()));
       }
       showToast(data.message || "রোল সফলভাবে পরিবর্তন করা হয়েছে!");
       setRoleModalUser(null);
@@ -184,14 +186,15 @@ export default function AdministrationPage() {
       setUsers((prev) =>
         prev.map((u) => (u.id === permissionModalUser.id ? { ...u, permissions: userPermissions } : u))
       );
+      const authSyncChannel = siteConfig.storageKeys.authSyncChannel;
       try {
-        const bc = new BroadcastChannel("aim-auth-sync");
+        const bc = new BroadcastChannel(authSyncChannel);
         bc.postMessage({ type: "PERMISSIONS_UPDATED", userId: permissionModalUser.id, permissions: userPermissions });
         bc.close();
       } catch (_) {}
       if (typeof window !== "undefined") {
-        window.dispatchEvent(new CustomEvent("aim-auth-sync", { detail: { type: "PERMISSIONS_UPDATED" } }));
-        localStorage.setItem("aim-auth-sync-timestamp", String(Date.now()));
+        window.dispatchEvent(new CustomEvent(authSyncChannel, { detail: { type: "PERMISSIONS_UPDATED" } }));
+        localStorage.setItem(siteConfig.storageKeys.authSyncTimestampKey, String(Date.now()));
       }
       showToast(data.message || "পারমিশন সফলভাবে আপডেট করা হয়েছে!");
       setPermissionModalUser(null);

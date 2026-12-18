@@ -12,9 +12,10 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { toBengaliNumber } from "@/lib/attendance-config";
+import siteConfig from "@/config/siteConfig";
 
 const API_BASE =
-  process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:5000";
+  process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:8000";
 
 export default function AdvanceLeaveCard({
   teacherEmail,
@@ -176,7 +177,11 @@ export default function AdvanceLeaveCard({
             required
             value={applicationNo}
             onChange={(e) => setApplicationNo(e.target.value)}
-            placeholder={isEn ? "e.g., LV-2026-102" : "যেমন: LV-2026-102"}
+            placeholder={
+                  isEn
+                    ? `e.g., LV-${siteConfig.academicSession.currentEn}-102`
+                    : `যেমন: LV-${siteConfig.academicSession.currentEn}-102`
+                }
             className="input-institutional !py-2.5 text-sm"
           />
         </div>

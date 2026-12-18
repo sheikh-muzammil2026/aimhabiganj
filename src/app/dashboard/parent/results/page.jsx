@@ -10,7 +10,7 @@ export default async function Page({ searchParams }) {
   const user = await getLiveUserProfile();
 
   const initialYear =
-    resolvedSearchParams?.year || siteConfig.academicSession?.currentBn || "২০২৬";
+    resolvedSearchParams?.year || siteConfig.academicSession.currentBn;
   const initialExam = resolvedSearchParams?.examType || "term1";
   const initialTab = resolvedSearchParams?.tab || "term";
 

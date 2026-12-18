@@ -84,7 +84,7 @@ export default function Footer() {
       ],
       colContact: "تواصل معنا",
       address: siteConfig.address.ar,
-      copyright: `© ٢٠٢٦ ${siteConfig.name.fullAr}. جميع الحقوق محفوظة.`,
+      copyright: `© ${siteConfig.academicSession.currentAr} ${siteConfig.name.fullAr}. جميع الحقوق محفوظة.`,
     },
   };
 

@@ -596,7 +596,7 @@ export default function AdmitCardGenerator() {
                             : t("examResults.common.exam")}{" "}
                           -{" "}
                           {ld(
-                            (card.sessionYear || "২০২৬")
+                            (card.sessionYear || siteConfig.academicSession.currentBn)
                               .split(/[-–/]/)[0]
                               .trim(),
                           )}{" "}

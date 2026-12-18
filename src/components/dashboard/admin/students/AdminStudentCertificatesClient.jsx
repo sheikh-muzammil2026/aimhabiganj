@@ -41,8 +41,8 @@ const CERTIFICATE_TYPES = [
     badgeAr: "إتمام الدراسة",
     titleEn: "Certificate of Completion",
     titleAr: "شهادة إتمام الدراسة",
-    defaultGrade: "A+",
-    defaultScore: "5.00",
+    defaultGrade: "",
+    defaultScore: "",
     defaultNoteAr:
       "وتحث إدارة المؤسسة، عند منح هذه الشهادة، الطالب على الثبات على التقوى، وتوظيف ما اكتسبه من علم بأمانة وإخلاص، وخدمة الدين والإنسانية بتميّز واقتدار.",
     defaultNoteEn:
@@ -55,8 +55,8 @@ const CERTIFICATE_TYPES = [
     badgeAr: "حفظ القرآن الكريم",
     titleEn: "Certificate of Quran Memorization",
     titleAr: "شهادة إتمام حفظ القرآن الكريم",
-    defaultGrade: "Mumtaz",
-    defaultScore: "98%",
+    defaultGrade: "",
+    defaultScore: "",
     defaultNoteAr:
       "بحمد الله وتوفيقه، أتمّ الطالب حفظ كتاب الله العزيز كاملاً مع الإتقان والتجويد في قسم تحفيظ القرآن الكريم. وتوصيه الإدارة بتعاهد القرآن الكريم والعمل بهديِه وخدمة الأمة.",
     defaultNoteEn:
@@ -69,8 +69,8 @@ const CERTIFICATE_TYPES = [
     badgeAr: "التفوق الأكاديمي",
     titleEn: "Certificate of Academic Merit",
     titleAr: "شهادة التفوق والامتياز الأكاديمي",
-    defaultGrade: "A+",
-    defaultScore: "5.00",
+    defaultGrade: "",
+    defaultScore: "",
     defaultNoteAr:
       "تقديراً لتفوقه الأكاديمي المتميز واجتهاده المشهود خلال العام الدراسي، تمنحه إدارة المدرسة هذه الشهادة التقديرية، سائلين الله له دوام التوفيق والسداد.",
     defaultNoteEn:
@@ -140,10 +140,10 @@ const DIVISION_MAP = {
     sectionAr: "الأكاديمي",
   },
   none: {
-    en: "General Studies",
-    sectionEn: "General Studies Section",
-    ar: "العام",
-    sectionAr: "العام",
+    en: "",
+    sectionEn: "",
+    ar: "",
+    sectionAr: "",
   },
 };
 
@@ -189,13 +189,13 @@ function translateClassToEnAr(rawClassName, divisionKey) {
   if (divisionKey === "preHifz") {
     return { en: "Pre-Hifz Foundation", ar: "التمهيدي للتحفيظ" };
   }
-  return { en: "General Academic Programme", ar: "الدراسي العام" };
+  return { en: "", ar: "" };
 }
 
 function getLocalizedStudentClassDetails(student) {
   const base = getBaseStudentClassDetails(student, {
     hifzLabel: "Hifzul Quran",
-    fallbackLabel: "General Studies",
+    fallbackLabel: "",
   });
   const divisionEntry = DIVISION_MAP[base.divisionKey] || DIVISION_MAP.none;
   const classEntry = translateClassToEnAr(base.className, base.divisionKey);
@@ -245,8 +245,8 @@ function CertificatesContent() {
   const [isAlreadyIssued, setIsAlreadyIssued] = useState(false);
   const [issuingCertificate, setIssuingCertificate] = useState(false);
   const [checkingIssued, setCheckingIssued] = useState(false);
-  const [grade, setGrade] = useState("A+");
-  const [score, setScore] = useState("5.00");
+  const [grade, setGrade] = useState("");
+  const [score, setScore] = useState("");
   const [courseEn, setCourseEn] = useState("");
   const [courseAr, setCourseAr] = useState("");
   const [customRemarksAr, setCustomRemarksAr] = useState("");
@@ -328,12 +328,10 @@ function CertificatesContent() {
     if (!selectedStudent) return;
 
     let cancelled = false;
-    const rawYear =
-      selectedStudent.sessionYear?.split(/[-–/]/)[0] ||
-      String(new Date().getFullYear());
+    const rawYear = selectedStudent.sessionYear?.split(/[-–/]/)[0] || "";
     const year = toEnglishDigits(rawYear);
     const stId = toEnglishDigits(
-      selectedStudent.studentId || selectedStudent.roll || "001",
+      selectedStudent.studentId || selectedStudent.roll || "",
     );
     const certCode = certType.toUpperCase().slice(0, 3);
     const clsDetails = getLocalizedStudentClassDetails(selectedStudent);
@@ -344,7 +342,11 @@ function CertificatesContent() {
 
       setCertificateCode("");
       setIsAlreadyIssued(false);
-      setRefNumber(`${siteConfig.name.short}/${year}/${certCode}-${stId}`);
+      setRefNumber(
+        stId && year
+          ? `${siteConfig.name.initials}/${year}/${certCode}-${stId}`
+          : "",
+      );
       if (foundType) {
         setGrade(foundType.defaultGrade ?? "");
         setScore(foundType.defaultScore ?? "");
@@ -395,13 +397,11 @@ function CertificatesContent() {
     };
   }, [selectedStudent, certType]);
 
-  // Save & Issue Certificate -> atomically generates/reuses AIM-{YY}{MM}01{SERIAL} on backend
+  // Save & Issue Certificate -> atomically generates/reuses {CODE}-{YY}{MM}01{SERIAL} on backend
   const handleSaveAndIssueCertificate = async () => {
     if (!selectedStudent || issuingCertificate) return;
 
-    const rawYear =
-      selectedStudent.sessionYear?.split(/[-–/]/)[0] ||
-      String(new Date().getFullYear());
+    const rawYear = selectedStudent.sessionYear?.split(/[-–/]/)[0] || "";
     const year = toEnglishDigits(rawYear);
     const stId = toEnglishDigits(
       selectedStudent.studentId || selectedStudent.roll || "",
@@ -464,7 +464,13 @@ function CertificatesContent() {
   // Reliable react-to-print setup strictly for single-page A4 Landscape (297mm × 210mm)
   const reactToPrintFn = useReliablePrint({
     contentRef: certificateRef,
-    documentTitle: `Certificate-${selectedStudent?.studentNameEnglish || selectedStudent?.studentId || "Student"}-${certType}`,
+    documentTitle: [
+      "Certificate",
+      selectedStudent?.studentNameEnglish || selectedStudent?.studentId || "",
+      certType,
+    ]
+      .filter(Boolean)
+      .join("-"),
     size: "A4 landscape",
     margin: "0mm",
     extraCss: `
@@ -527,7 +533,9 @@ function CertificatesContent() {
               <Award className="w-3.5 h-3.5 text-emerald-600" />
               Official Certificate Management
             </span>
-            <span className="text-xs text-slate-400 font-medium">AIM Administration</span>
+            <span className="text-xs text-slate-400 font-medium">
+              {siteConfig.name.initials} Administration
+            </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
             Student Certificates &amp; Official Credentials
@@ -644,7 +652,9 @@ function CertificatesContent() {
               }}
               className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-600 font-medium text-slate-700 dark:text-slate-200"
             >
-              <option value="all">All Academic Sessions (2018–2026)</option>
+              <option value="all">
+                All Academic Sessions ({siteConfig.establishedYear.en}–{siteConfig.academicSession.currentEn})
+              </option>
               {sessionYears.map((year, idx) => (
                 <option key={idx} value={year}>
                   {toEnglishDigits(year)}
@@ -759,9 +769,10 @@ function CertificatesContent() {
         >
           <Award className="w-3.5 h-3.5" />
           <span>
-            Certificate Preview{" "}
-            {selectedStudent
-              ? `(${selectedStudent.studentNameEnglish || selectedStudent.studentId || "1"})`
+            Certificate Preview
+            {selectedStudent &&
+            (selectedStudent.studentNameEnglish || selectedStudent.studentId)
+              ? ` (${selectedStudent.studentNameEnglish || selectedStudent.studentId})`
               : ""}
           </span>
         </button>
@@ -840,22 +851,22 @@ function CertificatesContent() {
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
                               src={student.studentImage}
-                              alt={student.studentNameEnglish || student.studentId || "Student"}
+                              alt={student.studentNameEnglish || student.studentId || ""}
                               className="w-full h-full object-cover"
                             />
                           ) : (
-                            (student.studentNameEnglish || "AIM").charAt(0)
+                            (student.studentNameEnglish || "").charAt(0) || "\u00A0"
                           )}
                         </div>
 
                         {/* Student Details */}
                         <div className="min-w-0">
                           <p className="font-bold text-slate-800 dark:text-white text-xs sm:text-sm truncate">
-                            {student.studentNameEnglish || student.studentNameArabic || "Unnamed Student"}
+                            {student.studentNameEnglish || student.studentNameArabic || "\u00A0"}
                           </p>
                           <p className="text-[11px] text-slate-400 font-mono truncate">
-                            ID: {toEnglishDigits(student.studentId || "N/A")} • Roll:{" "}
-                            {toEnglishDigits(student.roll || "N/A")}
+                            ID: {toEnglishDigits(student.studentId || "")} • Roll:{" "}
+                            {toEnglishDigits(student.roll || "")}
                           </p>
                           <div className="flex items-center gap-1.5 mt-0.5">
                             <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
@@ -971,7 +982,7 @@ function CertificatesContent() {
                       value={refNumber}
                       onChange={(e) => setRefNumber(e.target.value)}
                       className="w-full px-3 py-1.5 text-xs font-mono bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-600 dark:text-white"
-                      placeholder="AIM/2026/COM-001"
+                      placeholder=""
                     />
                   </div>
 
@@ -996,7 +1007,7 @@ function CertificatesContent() {
                       value={grade}
                       onChange={(e) => setGrade(e.target.value)}
                       className="w-full px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-600 dark:text-white font-semibold"
-                      placeholder="A+ / Mumtaz"
+                      placeholder=""
                     />
                   </div>
 
@@ -1009,7 +1020,7 @@ function CertificatesContent() {
                       value={score}
                       onChange={(e) => setScore(e.target.value)}
                       className="w-full px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-600 dark:text-white font-semibold"
-                      placeholder="5.00 / 98%"
+                      placeholder=""
                     />
                   </div>
                 </div>
@@ -1026,7 +1037,7 @@ function CertificatesContent() {
                       value={courseEn}
                       onChange={(e) => setCourseEn(e.target.value)}
                       className="w-full px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-600 dark:text-white"
-                      placeholder="Grade Eight"
+                      placeholder=""
                     />
                   </div>
                   <div>
@@ -1044,7 +1055,7 @@ function CertificatesContent() {
                         fontFamily:
                           '"Noto Naskh Arabic", "Amiri", "Cairo", "Noto Sans Arabic", serif',
                       }}
-                      placeholder="الثامن"
+                      placeholder=""
                     />
                   </div>
                 </div>

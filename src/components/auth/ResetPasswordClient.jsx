@@ -27,9 +27,6 @@ function ResetPasswordForm() {
   const [submitting, setSubmitting] = useState(false);
   const [status, setStatus] = useState({ type: "", text: "" });
 
-  const API_BASE_URL =
-    process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:5000";
-
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -61,7 +58,7 @@ function ResetPasswordForm() {
       setSubmitting(true);
       setStatus({ type: "", text: "" });
 
-      const res = await serverRequest(`${API_BASE_URL}/api/auth/reset-password`, {
+      const res = await serverRequest("/api/auth/reset-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token, newPassword }),

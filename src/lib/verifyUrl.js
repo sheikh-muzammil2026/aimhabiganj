@@ -2,13 +2,10 @@ import siteConfig from "@/config/siteConfig";
 
 /**
  * Resolves the canonical public origin for QR verification links.
- * Deterministic across SSR and client when NEXT_PUBLIC_SITE_URL or NEXT_PUBLIC_BASE_URI is set.
+ * Deterministic across SSR and client when NEXT_PUBLIC_SITE_URL is set.
  */
 export function getVerificationOrigin() {
-  const envUrl =
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    process.env.NEXT_PUBLIC_BASE_URI ||
-    "";
+  const envUrl = process.env.NEXT_PUBLIC_SITE_URL || "";
 
   if (envUrl && /^https?:\/\//i.test(envUrl.trim())) {
     return envUrl.trim().replace(/\/+$/, "");
@@ -28,7 +25,7 @@ export function getVerificationOrigin() {
       .replace(/\/+$/, "")}`;
   }
 
-  return "https://aimhabiganj.com";
+  return siteConfig.seo?.siteUrl || "";
 }
 
 /**

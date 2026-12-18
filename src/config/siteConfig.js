@@ -15,6 +15,8 @@
  */
 
 export const siteConfig = {
+  dbName: process.env.MONGODB_DB_NAME || "aimhabiganj",
+
   // ---------------------------------------------------------------------------
   // 1. INSTITUTION IDENTITY (Multilingual: Bengali, English, Arabic)
   // ---------------------------------------------------------------------------
@@ -67,13 +69,44 @@ export const siteConfig = {
   academicSession: {
     currentBn: "২০২৬",
     currentEn: "2026",
+    currentAr: "٢٠٢٦",
     upcomingBn: "২০২৭",
     upcomingEn: "2027",
+    upcomingAr: "٢٠٢٧",
+  },
+
+  academics: {
+    defaultExamLabelBn: "২য় সাময়িক পরীক্ষা",
+  },
+
+  idPrefixes: {
+    staff: "ID NO-AIM ST-",
+    teacher: "AIM-T-",
+    certificateRefExample: "AIM/2026/COM-001",
   },
 
   // ---------------------------------------------------------------------------
-  // 2. SEO & METADATA CONFIGURATION
+  // 2. SEO, AUTH & STORAGE CONFIGURATION
   // ---------------------------------------------------------------------------
+  auth: {
+    trustedOrigins: [
+      "http://localhost:3000",
+      "http://127.0.0.1:3000",
+      "https://aimhabiganj.com",
+      "https://www.aimhabiganj.com",
+      "https://aimhabiganj.vercel.app",
+    ],
+  },
+
+  storageKeys: {
+    authSyncChannel: "madrasah-auth-sync",
+    authSyncTimestampKey: "madrasah-auth-sync-timestamp",
+    chunkReloadKey: "madrasah_chunk_reload_ts",
+    globalChunkReloadKey: "madrasah_global_chunk_reload_ts",
+    lifecycleReloadKey: "madrasah_lifecycle_reload_ts",
+    actionSkewReloadKey: "madrasah_action_skew_reload_ts",
+  },
+
   seo: {
     siteUrl:
       process.env.NEXT_PUBLIC_SITE_URL || "https://aimhabiganj.vercel.app",
@@ -109,9 +142,11 @@ export const siteConfig = {
     appleTouchIcon: "/apple-touch-icon.png",
     manifest: "/site.webmanifest",
     banner: "/banner.png",
+    bannerJpeg: "/banner.jpeg",
     bannerRoutine: "/banner_routine.png",
     bannerWithLogo: "/bannerWithLogo.jpeg",
     principalSignature: "/principle's_signature.jpg",
+    certificateSignature: "/principle's_signature_for_certificate.jpeg",
     controllerSignature: "/anarul.png",
     controllerSignatureAlt: "/anarul's_signature.jpg",
     sealImage: "/aimlogo1.png",
@@ -127,32 +162,40 @@ export const siteConfig = {
 
   heroSlides: [
     {
-      image: "/slider/slide1.jpg",
-      titleBn: "দ্বীনি শিক্ষার এক অনন্য নির্ভরযোগ্য প্রতিষ্ঠান",
-      titleEn: "A Trusted Sanctuary for Authentic Islamic Education",
-      titleAr: "صرح تعليمي رائد وموثوق للتعليم الشرعي والأكاديمي",
-      subtitleBn: "জ্ঞানের আলোয় আলোকিত হোক আগামী প্রজন্ম",
-      subtitleEn:
-        "Illuminating the Future Generation with Knowledge and Ethics",
-      subtitleAr: "نبني أجيالاً متفوقة بالعلم والإيمان والأخلاق",
+      image: "/assembly1.jpg",
+      titleBn: "দৈনিক সমাবেশ ও নৈতিক চর্চা",
+      titleAr: "الطابور الصباحي والتربية الأخلاقية",
+      titleEn: "Morning Assembly & Moral Tarbiyah",
+      subtitleBn: "প্লে থেকে হিফজ ও একাডেমিক শাখা",
+      subtitleAr: "من التمهيدي إلى قسم التحفيظ",
+      subtitleEn: "Playgroup to Hifz & Academic Wings",
     },
     {
-      image: "/slider/slide2.jpg",
-      titleBn: "আধুনিক ও সুশৃঙ্খল আবাসন ব্যবস্থা",
-      titleEn: "Modern & Disciplined Residential Hostel Facilities",
-      titleAr: "سكن داخلي متميز وبيئة تربوية راقية",
-      subtitleBn: "ছাত্রদের মননশীল ও নৈতিক বিকাশে আমরা অঙ্গীকারাবদ্ধ",
-      subtitleEn: "Committed to Spiritual Character and Academic Excellence",
-      subtitleAr: "ملتزمون بغرس السلوك القويم والتميز المستمر",
+      image: "/nice_campas.jpg",
+      titleBn: "সুশৃঙ্খল ক্যাম্পাস পরিবেশ",
+      titleAr: "بيئة تعليمية منضبطة وآمنة",
+      titleEn: "Disciplined & Safe Campus",
+      subtitleBn: "আধুনিক ও দ্বীনি শিক্ষার অপূর্ব সমন্বয়",
+      subtitleAr: "توازن بين التعليم الأكاديمي والشرعي",
+      subtitleEn: "Harmonious Blend of Deen & Modern Studies",
     },
     {
-      image: "/slider/slide3.jpg",
-      titleBn: "হিফজ ও একাডেমিক শিক্ষার চমৎকার সমন্বয়",
-      titleEn: "Seamless Integration of Hifzul Quran & Modern Academics",
-      titleAr: "تكامل فريد بين تحفيظ القرآن الكريم والتعليم الحديث",
-      subtitleBn: "অভিজ্ঞ উলামা ও দক্ষ শিক্ষক মণ্ডলী দ্বারা পরিচালিত",
-      subtitleEn: "Guided by Master Huffaz and Experienced Academic Faculty",
-      subtitleAr: "تحت إشراف نخبة من الحفاظ والقراء والأساتذة المتخصصين",
+      image: "/teachers_training.jpg",
+      titleBn: "দ্বীনি শিক্ষা ও ন্যাশনাল কারিকুলাম",
+      titleAr: "تحفيظ القرآن الكريم والتجويد",
+      titleEn: "Hifzul Quran & Tajweed Excellence",
+      subtitleBn: "অভিজ্ঞ হাফেজ ও উলামাদের নিবিড় তত্ত্বাবধান",
+      subtitleAr: "إشراف مباشر من نخبة الحفاظ والعلماء",
+      subtitleEn: "Close Mentorship by Experienced Huffaz",
+    },
+    {
+      image: "/prise.jpg",
+      titleBn: "মেধা বিকাশ ও নেতৃত্ব গঠন",
+      titleAr: "الأنشطة اللاصفية وتنمية المهارات",
+      titleEn: "Co-Curricular & Talent Development",
+      subtitleBn: "আদর্শ নেতৃত্ব ও চরিত্র গঠনের অঙ্গীকার",
+      subtitleAr: "بناء الشخصية والقيادة الأخلاقية",
+      subtitleEn: "Committed to Character & Moral Leadership",
     },
   ],
 
@@ -173,6 +216,8 @@ export const siteConfig = {
     email: "aimhabiganj@gmail.com",
     website: "https://aimhabiganj.com",
     domain: "aimhabiganj.com",
+    portalEmailDomain:
+      process.env.NEXT_PUBLIC_PORTAL_EMAIL_DOMAIN || "portal.aimhabiganj.local",
   },
 
   address: {
@@ -193,9 +238,9 @@ export const siteConfig = {
   },
 
   campus: {
-    latitude: parseFloat(process.env.NEXT_PUBLIC_MADRASA_LAT || "24.381197"),
-    longitude: parseFloat(process.env.NEXT_PUBLIC_MADRASA_LNG || "91.416974"),
-    radiusMeters: parseFloat(process.env.NEXT_PUBLIC_MADRASA_RADIUS || "200"),
+    latitude: 24.381197,
+    longitude: 91.416974,
+    radiusMeters: 200,
     maxAllowedAccuracyMeters: 500,
     accuracyToleranceMeters: 50,
     nameBn: "আস-সালাম আইডিয়াল মাদরাসা (AIM) ক্যাম্পাস",
@@ -279,8 +324,66 @@ export const siteConfig = {
     branchName: "Habiganj Branch",
     bankFull: "Shahjalal Islami Bank PLC, Habiganj Branch",
     mobileBankingLabel: "bKash Merchant / Nagad Personal",
+    mobileBankingShortLabel: "bKash / Nagad",
     mobileBankingNumber: "01748-868161",
     mobileBankingNumberBn: "০১৭৪৮-৮৬৮১৬১",
+  },
+
+  // ---------------------------------------------------------------------------
+  // 5C. INTERNAL FINANCE & BANK FUND ACCOUNTS (Admin Accounting Module)
+  // ---------------------------------------------------------------------------
+  finance: {
+    openingDate: "2026-10-01",
+    openingMonth: "2026-10",
+    defaultAccountNumber: "19071310000015",
+    reportYearsBn: ["২০২৫", "২০২৬", "২০২৭", "২০২৮"],
+    funds: [
+      {
+        fundKey: "general_fund",
+        accountNumber: "19071310000015",
+        name: "As-Salam Ideal Madrasah",
+        nameBn: "জেনারেল ব্যাংক হিসাব-১৫",
+        openingBalance: 25069.02,
+        isDefault: true,
+        headKeywords: ["১৫", "জেনারেল"],
+      },
+      {
+        fundKey: "future_fund",
+        accountNumber: "19071213000673",
+        name: "As-Salam Ideal Madrasah(Future Fund)",
+        nameBn: "ফিউচার ফান্ড ব্যাংক হিসাব-৬৭৩",
+        openingBalance: 38220.52,
+        isDefault: false,
+        headKeywords: ["৬৭৩", "673", "ফিউচার"],
+      },
+      {
+        fundKey: "donation_fund",
+        accountNumber: "19071210000674",
+        name: "As-Salam Ideal Madrasah(Donation Fund)",
+        nameBn: "ডোনেশন ফান্ড ব্যাংক হিসাব-৬৭৪",
+        openingBalance: 202892.51,
+        isDefault: false,
+        headKeywords: ["৬৭৪", "674", "ডোনেশন", "সাদাকাহ"],
+      },
+      {
+        fundKey: "zakath_fund",
+        accountNumber: "19071210000675",
+        name: "As-Salam Ideal Madrasah(Zakath Fund)",
+        nameBn: "যাকাত ফান্ড ব্যাংক হিসাব-৬৭৫",
+        openingBalance: 9371.1,
+        isDefault: false,
+        headKeywords: ["৬৭৫", "675", "যাকাত"],
+      },
+      {
+        fundKey: "yeatim_fund",
+        accountNumber: "19071210000804",
+        name: "As-Salam Ideal Madrasah(Yeatim Fund)",
+        nameBn: "এয়াতিম ফান্ড ব্যাংক হিসাব-৮০৪",
+        openingBalance: 169479.47,
+        isDefault: false,
+        headKeywords: ["৮০৪", "804", "এয়াতিম", "ইয়াতিম", "অরফান"],
+      },
+    ],
   },
 
   developer: {
@@ -368,6 +471,128 @@ export const siteConfig = {
   },
 
   // ---------------------------------------------------------------------------
+  // 7B. HOME PAGE CONTENT (Highlights, Department Wings, CTA Banner)
+  // ---------------------------------------------------------------------------
+  home: {
+    departmentsSummaryBn:
+      "কুরআনুল কারীমের বিশুদ্ধ তিলাওয়াত, হিফজ এবং আধুনিক সাধারণ শিক্ষার সমন্বয়ে পরিচালিত ৬টি সুসংগঠিত বিভাগ।",
+    departmentGroups: {
+      hifz: {
+        titleBn: "কুরআন ও হিফজ বিভাগসমূহ",
+        subtitleEn: "Pre-Hifz, Hifzul Quran & 6-Month Special Hifz Wing",
+      },
+      academic: {
+        titleBn: "ইবতেদায়ী, মুতাওয়াসসিতা ও বিশেষ কোর্স",
+        subtitleEn:
+          "Ibtedayi (Play–Class 5), Mutawassita (Class 6–10) & Special Arabic Course",
+      },
+    },
+    highlights: [
+      {
+        iconName: "GraduationCap",
+        tag: "দক্ষ শিক্ষকমণ্ডলী",
+        title: "বিদেশি বিশ্ববিদ্যালয় থেকে ডিগ্রিপ্রাপ্ত শিক্ষক",
+        description:
+          "বিদেশি বিশ্ববিদ্যালয় থেকে ডিগ্রিপ্রাপ্ত, অভিজ্ঞ ও আন্তরিক শিক্ষকমণ্ডলী দ্বারা মাতৃ স্নেহে ধৈর্যসহকারে পাঠদান।",
+      },
+      {
+        iconName: "Languages",
+        tag: "দ্বিভাষিক দক্ষতা",
+        title: "আরবি ও ইংরেজি ভার্সনে ক্লাস",
+        description:
+          "আরবি ও ইংরেজি ক্লাস আরবি ও ইংরেজি ভার্সনে প্রদান এবং আরবি, বাংলা ও ইংরেজি হস্তলিপির নিয়মিত অনুশীলন।",
+      },
+      {
+        iconName: "MonitorPlay",
+        tag: "ডিজিটাল শিক্ষা",
+        title: "মাল্টিমিডিয়া ক্লাসরুম ও কম্পিউটার প্রশিক্ষণ",
+        description:
+          "মাল্টিমিডিয়া ক্লাসরুমের সুবিধা, প্রতি ক্লাসেই পূর্ব পাঠের পর্যালোচনা এবং শিক্ষার্থীদের কম্পিউটার প্রশিক্ষণের বিশেষ ব্যবস্থা।",
+      },
+      {
+        iconName: "ShieldCheck",
+        tag: "নিরাপদ ক্যাম্পাস",
+        title: "সিসি ক্যামেরা ও সার্বক্ষণিক নিরাপত্তা প্রহরী",
+        description:
+          "সার্বক্ষণিক সিসি ক্যামেরা দ্বারা পর্যবেক্ষণ, নিরাপত্তা প্রহরী, আইপিএস/জেনারেটর এবং নিজস্ব পরিবহনের সু-ব্যবস্থা।",
+      },
+      {
+        iconName: "Library",
+        tag: "প্রতিভা বিকাশ",
+        title: "আলাদা পাঠাগার ও সাপ্তাহিক বক্তৃতা প্রশিক্ষণ",
+        description:
+          "উন্মুক্ত পড়াশোনার জন্য আলাদা পাঠাগার, প্রতি শনিবার বাধ্যতামূলক আঞ্জুমানে বক্তৃতা প্রশিক্ষণ এবং শিক্ষা সফরের ব্যবস্থা।",
+      },
+      {
+        iconName: "HandHeart",
+        tag: "মানবিক সহায়তা",
+        title: "এতিমদের জন্য সম্পূর্ণ ফ্রি ব্যবস্থা",
+        description:
+          "বিভিন্ন স্পন্সরের মাধ্যমে এতিম শিক্ষার্থীদের জন্য সম্পূর্ণ ফ্রি পড়ালেখা ও আবাসনের ব্যবস্থা।",
+      },
+    ],
+    cta: {
+      badgeBn: "ভর্তি চলছে • আবাসিক, অনাবাসিক ও ডে-কেয়ার",
+      titleBn:
+        "দ্বীনি ও আধুনিক শিক্ষার সমন্বয়ে আপনার সন্তানের উজ্জ্বল ভবিষ্যৎ গড়ুন",
+      descriptionBn:
+        "প্রি-হিফজ, হিফজ, ইবতেদায়ী (প্লে–৫ম), মুতাওয়াসসিতা (৬ষ্ঠ–৯ম) ও আরবি ভাষা বিশেষ কোর্সে ভর্তি সংক্রান্ত বিস্তারিত তথ্য ও অনলাইন আবেদন।",
+    },
+  },
+
+  // ---------------------------------------------------------------------------
+  // 7C. HOSTEL / RESIDENTIAL PAGE CONFIGURATION
+  // ---------------------------------------------------------------------------
+  hostel: {
+    visitingHoursBn: "সাক্ষাতের সময়: শুধু আসর থেকে মাগরিব পর্যন্ত",
+    mealFeeBannerBn: "আবাসিক খাবার বাবদ: ৪০০০/- (মাসিক ফি পরিশোধের নিয়ম)",
+    highlights: [
+      {
+        iconName: "UtensilsCrossed",
+        titleBn: "আবাসিক খাবার ব্যবস্থা",
+        badgeBn: "মাসিক ৪০০০/-",
+        descriptionBn:
+          "আবাসিক ছাত্রদের জন্য সুশৃঙ্খল ও স্বাস্থ্যসম্মত খাবারের ব্যবস্থা। আবাসিক খাবার বাবদ মাসিক ৪০০০/- টাকা নির্ধারিত।",
+      },
+      {
+        iconName: "Stethoscope",
+        titleBn: "সার্বক্ষণিক প্রাথমিক চিকিৎসা",
+        badgeBn: "২৪/৭ স্বাস্থ্যসেবা",
+        descriptionBn:
+          "আবাসিক ছাত্রদের সার্বক্ষণিক প্রাথমিক চিকিৎসার সু-ব্যবস্থা ও নিবিড় তদারকি।",
+      },
+      {
+        iconName: "ShieldCheck",
+        titleBn: "সিসি ক্যামেরা ও নিরাপত্তা প্রহরী",
+        badgeBn: "নিরাপদ ক্যাম্পাস",
+        descriptionBn:
+          "সার্বক্ষণিক সিসি ক্যামেরা দ্বারা পর্যবেক্ষণ এবং সার্বক্ষণিক নিরাপত্তা প্রহরীর সু-ব্যবস্থা।",
+      },
+      {
+        iconName: "Bus",
+        titleBn: "আইপিএস / জেনারেটর ও পরিবহন",
+        badgeBn: "নিরবচ্ছিন্ন সুবিধা",
+        descriptionBn:
+          "বিদ্যুৎ বিভ্রাটে নিরবচ্ছিন্ন পড়াশোনার জন্য আইপিএস / জেনারেটর সুবিধা এবং নিজস্ব পরিবহনের ব্যবস্থা।",
+      },
+      {
+        iconName: "MapPin",
+        titleBn: "নিরিবিলি ও স্বাস্থ্যকর পরিবেশ",
+        badgeBn: "দক্ষিণ শ্যামলী, হবিগঞ্জ",
+        descriptionBn:
+          "কোলাহলমুক্ত, মনোরম ও প্রাকৃতিক পরিবেশে ঘেরা দক্ষিণ শ্যামলী আবাসিক এলাকায় অবস্থিত ক্যাম্পাস।",
+      },
+      {
+        iconName: "HandHeart",
+        titleBn: "এতিমদের জন্য সম্পূর্ণ ফ্রি",
+        badgeBn: "স্পন্সর সহায়তা",
+        descriptionBn:
+          "বিভিন্ন স্পন্সরের মাধ্যমে এতিম শিক্ষার্থীদের জন্য সম্পূর্ণ ফ্রি পড়ালেখা ও আবাসনের ব্যবস্থা।",
+      },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------
   // 8. PDF THEME BRIDGE (For @react-pdf/renderer documents which cannot read CSS vars)
   // Keep in sync with `src/app/globals.css` `:root` palette when rebranding.
   // ---------------------------------------------------------------------------
@@ -433,9 +658,9 @@ export const siteConfig = {
 siteConfig.prospectus = {
   hero: {
     bismillahArabic: "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
-    nameBn: "আস-সালাম আইডিয়াল মাদ্রাসা (এইম)",
-    nameEn: "As-Salam Ideal Madrasah (AIM)",
-    motto: "AIM For Ultimate Success",
+    nameBn: siteConfig.name.headerBn,
+    nameEn: siteConfig.name.headerEn,
+    motto: siteConfig.slogan.en,
     ethos: "দল নিরপেক্ষ, কুসংস্কার ও রাজনীতিমুক্ত আদর্শ শিক্ষা প্রতিষ্ঠান।",
     verse: {
       labelBn: "পবিত্র কুরআনের বাণী",
@@ -681,8 +906,7 @@ siteConfig.prospectus = {
   governingBody: {
     titleBn: "পরিচালনা পর্ষদ",
     subtitleEn: "Governing Body & Institutional Leadership",
-    subtitleBn:
-      "আস-সালাম আইডিয়াল মাদ্রাসা (এইম)-এর নীতি-নির্ধারণ ও সুশৃঙ্খল পরিচালনায় নিয়োজিত সম্মানিত দায়িত্বশীলবৃন্দ",
+    subtitleBn: `${siteConfig.name.headerBn}-এর নীতি-নির্ধারণ ও সুশৃঙ্খল পরিচালনায় নিয়োজিত সম্মানিত দায়িত্বশীলবৃন্দ`,
     members: siteConfig.governingBody,
   },
 
@@ -923,9 +1147,9 @@ siteConfig.prospectus = {
       websiteLabel: `www.${siteConfig.contacts.domain}`,
       websiteUrl: siteConfig.contacts.website,
       email: siteConfig.contacts.email,
-      facebookLabel: siteConfig.socials.facebookLabel || "aim habiganj",
+      facebookLabel: siteConfig.socials.facebookLabel || siteConfig.socials.facebookHandle,
       facebookUrl: siteConfig.socials.facebook,
-      youtubeLabel: siteConfig.socials.youtubeLabel || "aim habiganj",
+      youtubeLabel: siteConfig.socials.youtubeLabel || siteConfig.socials.youtubeHandle,
       youtubeUrl: siteConfig.socials.youtube,
     },
   },

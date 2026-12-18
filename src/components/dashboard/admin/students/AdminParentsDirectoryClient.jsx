@@ -1,6 +1,7 @@
 "use client";
 
 import { serverRequest } from "@/lib/serverActionClient";
+import siteConfig from "@/config/siteConfig";
 import React, { useState, useEffect, useCallback, useMemo, Suspense } from "react";
 import dynamic from "next/dynamic";
 import {
@@ -306,7 +307,9 @@ function ParentsContent() {
               <Users className="w-3.5 h-3.5 text-emerald-600" />
               অভিভাবক ডাটাবেজ ও যোগাযোগ পোর্টাল
             </span>
-            <span className="text-xs text-slate-400 font-medium">AIM Parents Directory</span>
+            <span className="text-xs text-slate-400 font-medium">
+              {siteConfig.name.initials} Parents Directory
+            </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
             অভিভাবকের তথ্য ও যোগাযোগ ব্যবস্থাপনা
@@ -862,7 +865,7 @@ function ParentsContent() {
                       className="w-full h-full object-cover rounded-2xl"
                     />
                   ) : (
-                    (selectedStudentForModal.studentNameBangla || "AIM").charAt(0)
+                    (selectedStudentForModal.studentNameBangla || siteConfig.name.initials).charAt(0)
                   )}
                 </div>
                 <div>

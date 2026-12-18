@@ -24,7 +24,7 @@ import {
 } from "@/components/dashboard/teacher/attendance/MonthlyKhataPrintSheets";
 
 const API_BASE =
-  process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:5000";
+  process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:8000";
 
 export default function MonthlyAttendancePrintModal({
   initialReportType = "non-residential", // 'non-residential' | 'residential'

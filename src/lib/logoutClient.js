@@ -1,8 +1,9 @@
 "use client";
 
 import { authClient } from "@/lib/auth-client";
+import siteConfig from "@/config/siteConfig";
 
-const PRESERVED_LOCAL_KEYS = new Set(["theme", "language", "aim-language"]);
+const PRESERVED_LOCAL_KEYS = new Set(["theme", "lang", "language"]);
 
 let logoutInFlight = false;
 
@@ -56,7 +57,7 @@ export async function performHardLogout() {
 
     // Notify other open tabs immediately
     try {
-      const channel = new BroadcastChannel("aim-auth-sync");
+      const channel = new BroadcastChannel(siteConfig.storageKeys.authSyncChannel);
       channel.postMessage({ type: "LOGOUT" });
       channel.close();
     } catch (_) {}

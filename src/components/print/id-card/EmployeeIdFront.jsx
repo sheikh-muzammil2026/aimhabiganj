@@ -41,14 +41,15 @@ export default function EmployeeIdFront({
     userImage ||
     person?.user?.image ||
     person?.userId?.image ||
-    "/default-avatar.png";
+    siteConfig.assets.defaultAvatar;
 
+  const orgCode = siteConfig.idCard?.orgCode || siteConfig.name.initials;
   const barcodeValue =
     idNo && idNo !== "—"
       ? String(idNo).replace(/\s+/g, "")
       : isStaff
-        ? "AIM-STAFF"
-        : String(person?._id || "AIM").slice(-8);
+        ? `${orgCode}-STAFF`
+        : String(person?._id || orgCode).slice(-8);
 
   const verifyCode =
     idNo && idNo !== "—"
@@ -112,7 +113,7 @@ export default function EmployeeIdFront({
         {/* মাদ্রাসার নামের ব্যানার/ছবি */}
         <div className="flex-1 flex items-center h-11 relative overflow-hidden">
           <Image
-            src="/banner.jpeg"
+            src={siteConfig.assets.bannerJpeg || siteConfig.assets.banner}
             alt={`${siteConfig.name.headerEn} Name and Slogan`}
             fill
             sizes="280px"
@@ -140,7 +141,7 @@ export default function EmployeeIdFront({
               className="w-full h-full object-cover rounded-[5px] bg-slate-100"
               onError={(e) => {
                 e.currentTarget.onerror = null;
-                e.currentTarget.src = "/default-avatar.png";
+                e.currentTarget.src = siteConfig.assets.defaultAvatar;
               }}
             />
           </div>
@@ -259,7 +260,7 @@ export default function EmployeeIdFront({
         </div>
 
         <p className="text-[5.5px] font-medium text-white/90 tracking-wider whitespace-nowrap">
-          Design &amp; Developed By GreenBangla21
+          Design &amp; Developed By {siteConfig.developer.name}
         </p>
       </div>
     </div>

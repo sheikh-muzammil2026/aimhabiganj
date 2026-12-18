@@ -43,7 +43,7 @@ export default function AdminParentPortalPage() {
   // Filter States
   const [selectedClass, setSelectedClass] = useState("all");
   const [selectedSubject, setSelectedSubject] = useState("all");
-  const [selectedYear, setSelectedYear] = useState("2026");
+  const [selectedYear, setSelectedYear] = useState(siteConfig.academicSession.currentEn);
   const [searchQuery, setSearchQuery] = useState("");
 
   // Shareable Link State
@@ -358,7 +358,9 @@ export default function AdminParentPortalPage() {
               onChange={(e) => setSelectedYear(e.target.value)}
               className="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-secondary"
             >
-              <option value="2026">শিক্ষাবর্ষ ২০২৬ (2026)</option>
+              <option value={siteConfig.academicSession.currentEn}>
+                শিক্ষাবর্ষ {siteConfig.academicSession.currentBn} ({siteConfig.academicSession.currentEn})
+              </option>
               <option value="all">সকল শিক্ষাবর্ষ</option>
             </select>
 
@@ -449,7 +451,7 @@ export default function AdminParentPortalPage() {
                       </div>
                       <p className="text-xs text-slate-400 mt-0.5">
                         জমা দেওয়ার তারিখ: {submittedDate} • শিক্ষাবর্ষ:{" "}
-                        {item.academicYear || "2026"}
+                        {item.academicYear || siteConfig.academicSession.currentEn}
                       </p>
                     </div>
                   </div>
@@ -614,7 +616,7 @@ export default function AdminParentPortalPage() {
             <div className="flex items-start justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
               <div>
                 <span className="text-xs font-bold text-brand-secondary dark:text-amber-300">
-                  বার্ষিক অভিভাবক মতামত ফরম – ২০২৬
+                  বার্ষিক অভিভাবক মতামত ফরম – {activeFeedback.academicYear || siteConfig.academicSession.currentBn}
                 </span>
                 <h3 className="text-xl font-black text-slate-900 dark:text-white mt-0.5">
                   ১. শিক্ষার্থীর নাম: {activeFeedback.studentName}

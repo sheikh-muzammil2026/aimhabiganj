@@ -10,9 +10,7 @@ import PrintInstitutionalHeader from "@/components/print/PrintInstitutionalHeade
 import PrintSocialFooter from "@/components/print/PrintSocialFooter";
 
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_SERVER_API ||
-  process.env.NEXT_PUBLIC_SERVER_URL ||
-  "http://localhost:5000";
+  process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:8000";
 
 // Aggregate transactions list into income/expense breakdowns (pure helper defined outside)
 const aggregateTransactions = (txList) => {
@@ -275,7 +273,7 @@ export default function MonthlyReport({
                 onChange={(e) => setReportYear(e.target.value)}
                 className="text-xs font-bold text-slate-700 bg-transparent border-none focus:outline-none cursor-pointer"
               >
-                {["২০২৫", "২০২৬", "২০২৭", "২০২৮"].map((yr) => {
+                {(siteConfig.finance.reportYearsBn || []).map((yr) => {
                   const engYear = yr.replace(/[০-৯]/g, (d) =>
                     "০১২৩৪৫৬৭৮৯".indexOf(d),
                   );

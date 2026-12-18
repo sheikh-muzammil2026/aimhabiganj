@@ -45,49 +45,19 @@ const IncomeVoucherPdfActions = dynamic(
 );
 
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_SERVER_API ||
-  process.env.NEXT_PUBLIC_SERVER_URL ||
-  "http://localhost:5000";
+  process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:8000";
 
-const FUND_ACCOUNTS = [
-  {
-    accountNumber: "19071310000015",
-    name: siteConfig.name.en,
-    nameBn: "জেনারেল ব্যাংক হিসাব-১৫",
-    openingBalance: 25069.02,
-  },
-  {
-    accountNumber: "19071213000673",
-    name: `${siteConfig.name.en}(Future Fund)`,
-    nameBn: "ফিউচার ফান্ড ব্যাংক হিসাব-৬৭৩",
-    openingBalance: 38220.52,
-  },
-  {
-    accountNumber: "19071210000674",
-    name: `${siteConfig.name.en}(Donation Fund)`,
-    nameBn: "ডোনেশন ফান্ড ব্যাংক হিসাব-৬৭৪",
-    openingBalance: 202892.51,
-  },
-  {
-    accountNumber: "19071210000675",
-    name: `${siteConfig.name.en}(Zakath Fund)`,
-    nameBn: "যাকাত ফান্ড ব্যাংক হিসাব-৬৭৫",
-    openingBalance: 9371.1,
-  },
-  {
-    accountNumber: "19071210000804",
-    name: `${siteConfig.name.en}(Yeatim Fund)`,
-    nameBn: "এয়াতিম ফান্ড ব্যাংক হিসাব-৮০৪",
-    openingBalance: 169479.47,
-  },
-];
+const DEFAULT_ACCOUNT_NUMBER = siteConfig.finance.defaultAccountNumber;
+
+const FUND_ACCOUNTS = siteConfig.finance.funds.map((f) => ({
+  accountNumber: f.accountNumber,
+  name: f.name,
+  nameBn: f.nameBn,
+  openingBalance: f.openingBalance,
+}));
 
 const INCOME_HEADS = [
-  "জেনারেল ব্যাংক হিসাব-১৫",
-  "ফিউচার ফান্ড ব্যাংক হিসাব-৬৭৩",
-  "এয়াতিম ফান্ড ব্যাংক হিসাব-৮০৪",
-  "ডোনেশন ফান্ড ব্যাংক হিসাব-৬৭৪",
-  "যাকাত ফান্ড ব্যাংক হিসাব-৬৭৫",
+  ...siteConfig.finance.funds.map((f) => f.nameBn),
   "ব্যাংকে প্রফিট",
   "নগদ হাতে উদ্বৃত্ত",
   "করযে হাসানাহ",
@@ -315,7 +285,7 @@ export default function FinanceDashboard({
   // Income Form States (Updated to separate fields + fund accountNumber)
   const [incomeForm, setIncomeForm] = useState({
     receiptNo: "",
-    accountNumber: "19071310000015",
+    accountNumber: DEFAULT_ACCOUNT_NUMBER,
     payerType: "donor",
     donorName: "",
     studentId: "",
@@ -336,7 +306,7 @@ export default function FinanceDashboard({
   // Expense Form States (Renamed Recipient placeholder to Spender + fund accountNumber + optional Advance link)
   const [expenseForm, setExpenseForm] = useState({
     voucherNo: "",
-    accountNumber: "19071310000015",
+    accountNumber: DEFAULT_ACCOUNT_NUMBER,
     receiverName: "", // Maps to Spender Name
     paymentMode: "direct", // "direct" | "advance"
     advanceId: "",
@@ -483,7 +453,7 @@ export default function FinanceDashboard({
       const parsed = parsePayerName(tx.payerName);
       setIncomeForm({
         receiptNo: tx.receiptNo || "",
-        accountNumber: tx.accountNumber || "19071310000015",
+        accountNumber: tx.accountNumber || DEFAULT_ACCOUNT_NUMBER,
         payerType: tx.payerType || (parsed.studentId ? "student" : "donor"),
         donorName: tx.donorName || parsed.donorName || "",
         studentId: tx.studentId || parsed.studentId || "",
@@ -507,7 +477,7 @@ export default function FinanceDashboard({
     } else {
       setExpenseForm({
         voucherNo: tx.voucherNo || "",
-        accountNumber: tx.accountNumber || "19071310000015",
+        accountNumber: tx.accountNumber || DEFAULT_ACCOUNT_NUMBER,
         receiverName: tx.receiverName || "",
         paymentMode: tx.advanceId ? "advance" : "direct",
         advanceId: tx.advanceId || "",
@@ -614,7 +584,7 @@ export default function FinanceDashboard({
         headers: getAuthHeaders(true),
         body: JSON.stringify({
           receiptNo: incomeForm.receiptNo,
-          accountNumber: incomeForm.accountNumber || "19071310000015",
+          accountNumber: incomeForm.accountNumber || DEFAULT_ACCOUNT_NUMBER,
           payerName: payerNamePayload,
           payerType: incomeForm.payerType,
           donorName: incomeForm.donorName,
@@ -647,7 +617,7 @@ export default function FinanceDashboard({
         // Reset form
         setIncomeForm({
           receiptNo: "",
-          accountNumber: "19071310000015",
+          accountNumber: DEFAULT_ACCOUNT_NUMBER,
           payerType: "donor",
           donorName: "",
           studentId: "",
@@ -694,7 +664,7 @@ export default function FinanceDashboard({
             headers: getAuthHeaders(true),
             body: JSON.stringify({
               ...expenseForm,
-              accountNumber: expenseForm.accountNumber || "19071310000015",
+              accountNumber: expenseForm.accountNumber || DEFAULT_ACCOUNT_NUMBER,
               items: validItems,
               reimbursement: nextReimbursement,
             }),
@@ -780,7 +750,7 @@ export default function FinanceDashboard({
           ...expenseForm,
           advanceId: isAdvanceMode ? expenseForm.advanceId : "",
           advanceAmount: isAdvanceMode ? 0 : expenseForm.advanceAmount,
-          accountNumber: expenseForm.accountNumber || "19071310000015",
+          accountNumber: expenseForm.accountNumber || DEFAULT_ACCOUNT_NUMBER,
           items: validItems,
         }),
       });
@@ -798,7 +768,7 @@ export default function FinanceDashboard({
         // Reset form
         setExpenseForm({
           voucherNo: "",
-          accountNumber: "19071310000015",
+          accountNumber: DEFAULT_ACCOUNT_NUMBER,
           receiverName: "",
           paymentMode: "direct",
           advanceId: "",
@@ -950,7 +920,7 @@ export default function FinanceDashboard({
                   className="text-xs font-bold text-slate-700 bg-transparent border-none focus:outline-none cursor-pointer"
                 >
                   <option value="all">সকল বছর</option>
-                  {["২০২৫", "২০২৬", "২০২৭", "২০২৮"].map((yr) => {
+                  {(siteConfig.finance.reportYearsBn || []).map((yr) => {
                     const engYear = yr.replace(/[০-৯]/g, (d) =>
                       "০১২৩৪৫৬৭৮৯".indexOf(d),
                     );
@@ -1111,7 +1081,7 @@ export default function FinanceDashboard({
                 className: stu.className,
                 ...(dueVoucher
                   ? {
-                      accountNumber: "19071310000015",
+                      accountNumber: DEFAULT_ACCOUNT_NUMBER,
                       discount:
                         (Number(dueVoucher.discountAmount) || 0) > 0
                           ? String(dueVoucher.discountAmount)

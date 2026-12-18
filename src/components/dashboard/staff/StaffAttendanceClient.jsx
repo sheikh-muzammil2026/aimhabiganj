@@ -31,7 +31,7 @@ import { useAttendanceGeolocation } from "@/hooks/useAttendanceGeolocation";
 import { useLanguage } from "@/context/LanguageContext";
 
 const API_BASE =
-  process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:5000";
+  process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:8000";
 
 const STAFF_I18N = {
   bn: {

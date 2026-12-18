@@ -42,7 +42,7 @@ export default function ExamAttendanceSheet() {
     const [metaData, setMetaData] = useState({
         className: '',
         examName: '',
-        englishYear: '২০২৬',
+        englishYear: siteConfig.academicSession.currentBn,
         hijriYear: '১৪৪৭',
     });
     const [subjects, setSubjects] = useState([]);
@@ -83,7 +83,7 @@ export default function ExamAttendanceSheet() {
                 setMetaData(result.metaData || {
                     className: selectedClass,
                     examName: selectedExam,
-                    englishYear: '২০২৬',
+                    englishYear: siteConfig.academicSession.currentBn,
                     hijriYear: '১৪৪৭'
                 });
                 setSubjects(result.subjects || []);
@@ -331,7 +331,7 @@ export default function ExamAttendanceSheet() {
                             className={`print-page print-paper-sheet bg-white text-black rounded-sm shadow-xl w-full max-w-[1150px] border border-gray-300 print:shadow-none print:border-none print:p-0 print:m-0 print:w-full mb-6 ${isSinglePageMode ? 'p-2' : 'p-6'
                                 }`}
                         >
-                            {/* Institutional Header with Logo (aimlogo1.png) & Routine Banner (banner_routine.png) */}
+                            {/* Institutional Header with Logo & Routine Banner */}
                             <PrintInstitutionalHeader
                                 logoSrc={siteConfig.assets.logo}
                                 bannerSrc={siteConfig.assets.bannerRoutine}

@@ -17,6 +17,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { serverRequest } from "@/lib/serverActionClient";
+import siteConfig from "@/config/siteConfig";
 import AdvanceSlipHtmlLayout from "@/components/print/AdvanceSlipHtmlLayout";
 import { useReliablePrint } from "@/components/print/VoucherSharedParts";
 
@@ -50,7 +51,7 @@ export default function AdvanceManagementTab({
   const defaultAccountNumber =
     funds.find((f) => f.isDefault)?.accountNumber ||
     funds[0]?.accountNumber ||
-    "19071310000015";
+    siteConfig.finance.defaultAccountNumber;
 
   const [form, setForm] = useState({
     recipientName: "",

@@ -8,6 +8,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import LanguageSwitcher from "@/components/common/LanguageSwitcher";
 import { getRoleDashboardPath } from "@/lib/roleRouting";
 import { performHardLogout } from "@/lib/logoutClient";
+import siteConfig from "@/config/siteConfig";
 import { LogOut } from "lucide-react";
 
 export default function DashboardShellClient({ initialUser, children }) {
@@ -25,9 +26,11 @@ export default function DashboardShellClient({ initialUser, children }) {
 
   // Listen for cross-tab auth/permission sync and refresh Server Component tree cleanly
   useEffect(() => {
+    const authSyncChannel = siteConfig.storageKeys.authSyncChannel;
+    const authSyncTimestampKey = siteConfig.storageKeys.authSyncTimestampKey;
     let channel;
     try {
-      channel = new BroadcastChannel("aim-auth-sync");
+      channel = new BroadcastChannel(authSyncChannel);
       channel.onmessage = (event) => {
         if (
           event.data?.type === "PERMISSIONS_UPDATED" ||
@@ -40,16 +43,16 @@ export default function DashboardShellClient({ initialUser, children }) {
 
     const handleCustomSync = () => router.refresh();
     const handleStorageSync = (event) => {
-      if (event.key === "aim-auth-sync") {
+      if (event.key === authSyncChannel || event.key === authSyncTimestampKey) {
         router.refresh();
       }
     };
-    window.addEventListener("aim-auth-sync", handleCustomSync);
+    window.addEventListener(authSyncChannel, handleCustomSync);
     window.addEventListener("storage", handleStorageSync);
 
     return () => {
       if (channel) channel.close();
-      window.removeEventListener("aim-auth-sync", handleCustomSync);
+      window.removeEventListener(authSyncChannel, handleCustomSync);
       window.removeEventListener("storage", handleStorageSync);
     };
   }, [router]);

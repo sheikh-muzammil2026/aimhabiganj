@@ -38,7 +38,7 @@ export default function ClassTeachersManagementClient({
     className: "",
     division: "all",
     section: "",
-    sessionYear: siteConfig.academicSession?.currentBn || "২০২৬",
+    sessionYear: siteConfig.academicSession.currentBn,
   });
 
   const refreshAssignments = useCallback(async () => {

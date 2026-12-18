@@ -3,6 +3,7 @@
 
 import { serverRequest } from "@/lib/serverActionClient";
 import React, { useState, useEffect, useRef } from "react";
+import siteConfig from "@/config/siteConfig";
 
 export default function AdmissionFormPage2({ formData, handleChange }) {
   const [uploading, setUploading] = useState(false);
@@ -77,7 +78,7 @@ export default function AdmissionFormPage2({ formData, handleChange }) {
     return formData.guardianNameAbsentParents || "অভিভাবকের নাম";
   };
 
-  // ড্রপডাউন অপশন সিলেক্ট হ্যান্ডলার (AIM তথ্য জানার জন্য)
+  // ড্রপডাউন অপশন সিলেক্ট হ্যান্ডলার (প্রতিষ্ঠান সম্পর্কে তথ্য জানার জন্য)
   const handleDropdownSelect = (source) => {
     let currentSources = formData.infoSource ? formData.infoSource.split(", ") : [];
 
@@ -92,12 +93,13 @@ export default function AdmissionFormPage2({ formData, handleChange }) {
     });
   };
 
+  const teacherSourceOption = `${siteConfig.name.initials} এর শিক্ষকের মাধ্যমে`;
   const infoSourcesList = [
     "ফেসবুক / সোশ্যাল মিডিয়া",
     "মাদরাসার ওয়েবসাইট",
     "ব্যানার / লিফলেট",
     "পরিচিত অভিভাবক",
-    "AIM এর শিক্ষকের মাধ্যমে",
+    teacherSourceOption,
     "মসজিদের খুতবা / এলান",
     "ইউটিউব ভিডিও",
     "অন্যান্য माध्यम"
@@ -462,10 +464,12 @@ export default function AdmissionFormPage2({ formData, handleChange }) {
             <input type="text" name="admissionReason" value={formData.admissionReason || ""} onChange={handleChange} className="w-full border-b border-dotted border-slate-700 focus:outline-none bg-transparent font-medium py-1" />
           </div>
 
-          {/* AIM তথ্য জানার মাধ্যম */}
+          {/* প্রতিষ্ঠান তথ্য জানার মাধ্যম */}
           <div className="border border-gray-200 p-3 rounded-md bg-gray-50/30 space-y-3 relative" ref={dropdownRef}>
             <div>
-              <span className="font-bold text-gray-700 block mb-2">AIM তথ্য আপনি কিভাবে জানতে পেরেছেন?</span>
+              <span className="font-bold text-gray-700 block mb-2">
+                {siteConfig.name.initials} তথ্য আপনি কিভাবে জানতে পেরেছেন?
+              </span>
               <div className="relative">
                 <div
                   onClick={() => setIsOpen(!isOpen)}
@@ -503,7 +507,10 @@ export default function AdmissionFormPage2({ formData, handleChange }) {
             </div>
 
             {/* শিক্ষক আইডি ফিল্ড */}
-            {formData.infoSource && formData.infoSource.split(", ").includes("AIM এর শিক্ষকের মাধ্যমে") && (
+            {formData.infoSource &&
+              formData.infoSource
+                .split(", ")
+                .some((src) => src === teacherSourceOption || src.includes("শিক্ষকের মাধ্যমে")) && (
               <div className="flex flex-col sm:flex-row sm:items-end gap-2 p-3 bg-orange-50/50 border-l-4 border-orange-500 rounded-r-md animate-fade-in w-full">
                 <span className="font-bold text-gray-700 text-xs md:text-sm whitespace-nowrap">● শিক্ষকের নাম লিখুন:</span>
                 <input

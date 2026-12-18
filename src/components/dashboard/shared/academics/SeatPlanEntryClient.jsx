@@ -47,7 +47,7 @@ export const getStudentPhoto = (student) => {
 };
 
 const API_BASE_URL = (
-    process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:5000"
+    process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:8000"
 ).replace(/\/$/, "");
 
 const STANDARD_HALLS = [
@@ -253,7 +253,7 @@ export default function AllStudentsPage() {
                 return;
             }
 
-            const activeYear = selectedSession !== "all" ? selectedSession : (siteConfig.academicSession || "২০২৬");
+            const activeYear = selectedSession !== "all" ? selectedSession : siteConfig.academicSession.currentBn;
             const payload = {
                 hallNo: curHall,
                 benchNo: currentObj.benchNo || "",
@@ -386,7 +386,7 @@ export default function AllStudentsPage() {
         try {
             setIsSavingAll(true);
             const updates = [];
-            const activeYear = selectedSession !== "all" ? selectedSession : (siteConfig.academicSession || "২০২৬");
+            const activeYear = selectedSession !== "all" ? selectedSession : siteConfig.academicSession.currentBn;
 
             for (const s of filteredStudents) {
                 const id = s._id?.$oid || s._id;

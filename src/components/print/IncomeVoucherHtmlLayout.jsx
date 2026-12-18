@@ -65,7 +65,7 @@ function VoucherMonochromeCopy({
   const originalTotal = grandTotal + discount;
 
   const logoSrc =
-    siteConfig.assets?.logo || siteConfig.branding?.iconLogo || "/aimlogo1.png";
+    siteConfig.assets?.logo || siteConfig.branding?.iconLogo || "";
   const resolvedLogoSrc = usePreloadedLogoDataUrl(logoSrc);
   const institutionNameBn =
     siteConfig.name?.headerBn ||

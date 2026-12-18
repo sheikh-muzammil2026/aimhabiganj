@@ -43,8 +43,12 @@ export default function AdmissionFormCover({ formData, handleChange }) {
           {/* মনোগ্রাম লোগো ফ্রেম */}
           <div className="w-20 h-20 sm:w-26 sm:h-26 border-[3px] border-primary-dark rounded-full flex items-center justify-center bg-white mb-2 p-1 shadow-sm print:w-24 print:h-24">
             <div className="w-full h-full rounded-full border border-dashed border-gold-accent flex flex-col items-center justify-center p-1">
-              <span className="text-[9px] sm:text-[12px] font-black text-primary-dark tracking-tight leading-none">AIM</span>
-              <span className="text-[6px] sm:text-[9px] text-gold-accent font-mono mt-0.5">Founded 2018</span>
+              <span className="text-[9px] sm:text-[12px] font-black text-primary-dark tracking-tight leading-none">
+                {siteConfig.name.initials}
+              </span>
+              <span className="text-[6px] sm:text-[9px] text-gold-accent font-mono mt-0.5">
+                Founded {siteConfig.establishedYear.en}
+              </span>
             </div>
           </div>
 
@@ -54,7 +58,7 @@ export default function AdmissionFormCover({ formData, handleChange }) {
           </h3>
           {/* বাংলা নাম */}
           <h1 className="text-xl sm:text-[30px] font-extrabold text-danger tracking-normal mb-0.5 drop-shadow-sm px-2 print:text-[28px]">
-            {siteConfig.name.bn} <span className="text-sm sm:text-lg font-bold">({siteConfig.name.shortBn})</span>
+            {siteConfig.name.bn} <span className="text-sm sm:text-lg font-bold">{siteConfig.name.shortBn}</span>
           </h1>
           {/* ইংরেজি নাম */}
           <h2 className="text-base sm:text-[24px] font-black text-text-body font-sans tracking-tight mb-1 print:text-[22px]">

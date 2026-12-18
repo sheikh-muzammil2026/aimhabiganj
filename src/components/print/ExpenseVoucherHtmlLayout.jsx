@@ -70,9 +70,9 @@ export default function ExpenseVoucherHtmlLayout({
   parsePayerName,
 }) {
   const logoSrc =
-    siteConfig.assets?.logo || siteConfig.branding?.iconLogo || "/aimlogo1.png";
+    siteConfig.assets?.logo || siteConfig.branding?.iconLogo || "";
   const bannerSrc =
-    siteConfig.assets?.banner || siteConfig.branding?.banner || "/banner.png";
+    siteConfig.assets?.banner || siteConfig.branding?.banner || "";
   const resolvedLogoSrc = usePreloadedLogoDataUrl(logoSrc);
   const resolvedBannerSrc = usePreloadedLogoDataUrl(bannerSrc);
 
@@ -113,7 +113,7 @@ export default function ExpenseVoucherHtmlLayout({
     siteConfig.name?.short ||
     "Institution";
   const bannerAlt =
-    siteConfig.branding?.bannerAlt || `${siteConfig.name?.short || "AIM"} Banner`;
+    siteConfig.branding?.bannerAlt || `${siteConfig.name?.initials || ""} Banner`;
   const addressBn =
     siteConfig.address?.bn || siteConfig.contact?.addressBn || "";
 

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { serverRequest } from "@/lib/serverActionClient";
+import siteConfig from "@/config/siteConfig";
 import {
   KeyRound,
   X,
@@ -231,7 +232,7 @@ export default function StudentPortalAccountModal({ student, onClose }) {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder={`student.${studentId}@portal.aimhabiganj.local`}
+                placeholder={`student.${studentId}@${siteConfig.contacts.portalEmailDomain}`}
                 className="w-full px-3 py-2 text-xs border border-border-soft rounded-xl bg-white text-text-body focus:outline-none focus:ring-2 focus:ring-accent font-mono"
               />
             </div>

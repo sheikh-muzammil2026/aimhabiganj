@@ -284,12 +284,12 @@ export default function VerifyResultClient({ type, code }) {
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
-                          src={record.photo || "/default-avatar.png"}
+                          src={record.photo || siteConfig.assets.defaultAvatar}
                           alt={primaryName || meta.label}
                           className="w-full h-full object-cover rounded-xl bg-slate-100"
                           onError={(e) => {
                             e.currentTarget.onerror = null;
-                            e.currentTarget.src = "/default-avatar.png";
+                            e.currentTarget.src = siteConfig.assets.defaultAvatar;
                           }}
                         />
                       </div>
@@ -453,8 +453,8 @@ export default function VerifyResultClient({ type, code }) {
                     </p>
                   </div>
                   <div className="inline-block px-3 py-1.5 rounded-xl bg-white border border-rose-200 text-xs font-mono text-slate-700">
-                    Type: <strong>{normalizedType || "unknown"}</strong> • Code:{" "}
-                    <strong>{decodedCode || "—"}</strong>
+                    Type: <strong>{normalizedType || ""}</strong> • Code:{" "}
+                    <strong>{decodedCode || ""}</strong>
                   </div>
                   {errorState?.status === 503 && (
                     <p className="text-xs text-rose-600 font-medium">

@@ -58,15 +58,14 @@ const getSummaryPageStyle = (language) => {
 };
 
 const API_BASE_URL = (
-    process.env.NEXT_PUBLIC_SERVER_API || 'http://localhost:5000'
+    process.env.NEXT_PUBLIC_SERVER_API || 'http://localhost:8000'
 ).replace(/\/$/, '');
 
 const DEFAULT_ACADEMIC_YEAR = toBengaliDigits(
     formatAcademicYear(
         siteConfig.academicSession?.currentBn ||
-        siteConfig.academicSession?.currentEn ||
-        '২০২৬'
-    ) || '২০২৬'
+        siteConfig.academicSession?.currentEn
+    ) || siteConfig.academicSession.currentBn
 );
 
 const normalizeYearDisplay = (val) => {
@@ -184,7 +183,7 @@ export default function SeatPlanSummary() {
                 ? `?year=${encodeURIComponent(selectedYear)}`
                 : '';
 
-            // aim-server API থেকে হল ও শ্রেণিভিত্তিক সামারি লোড
+            // ব্যাকএন্ড API থেকে হল ও শ্রেণিভিত্তিক সামারি লোড
             const response = await serverRequest(`${API_BASE_URL}/api/seat-plans/summary${queryStr}`, {
                 cache: "no-store",
                 headers: { "Cache-Control": "no-cache" }

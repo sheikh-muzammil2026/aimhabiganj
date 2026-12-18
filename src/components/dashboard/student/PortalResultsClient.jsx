@@ -76,7 +76,7 @@ export default function PortalResultsPage({
       "",
   );
   const [year, setYear] = useState(
-    initialSearchParams?.year || siteConfig.academicSession?.currentBn || "২০২৬",
+    initialSearchParams?.year || siteConfig.academicSession.currentBn,
   );
   const [examType, setExamType] = useState(
     initialSearchParams?.examType || "term1",

@@ -59,7 +59,7 @@ export default function EmployeeIdBack({
             You must produce this card on demand. If you leave the job
           </p>
           <p className="text-[6.5px] font-medium text-slate-700 leading-tight">
-            you must return this card to the office of AIM.
+            you must return this card to the office of {siteConfig.name.initials}.
           </p>
         </div>
 
@@ -84,7 +84,7 @@ export default function EmployeeIdBack({
                 {siteConfig.address.en}
               </p>
               <p className="text-[7.2px] font-black text-slate-900 font-mono leading-tight">
-                Phone: 01836-376174, 01804-909500
+                Phone: {Array.isArray(siteConfig.contacts.phone) ? siteConfig.contacts.phone.join(", ") : siteConfig.contacts.phone}
               </p>
             </div>
           </div>

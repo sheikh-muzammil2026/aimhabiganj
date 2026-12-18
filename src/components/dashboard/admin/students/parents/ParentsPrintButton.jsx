@@ -4,6 +4,7 @@ import React, { useRef, useState } from "react";
 import { useReactToPrint } from "react-to-print";
 import { Printer, Loader2 } from "lucide-react";
 import ParentsPrintView from "@/components/dashboard/admin/students/parents/ParentsPrintView";
+import siteConfig from "@/config/siteConfig";
 
 const PARENTS_PAGE_STYLE = `
   @media print {
@@ -50,7 +51,7 @@ export default function ParentsPrintButton({
 
   const reactToPrintFn = useReactToPrint({
     contentRef: printRef,
-    documentTitle: `AIM-Parents-Directory-${sessionYear}`,
+    documentTitle: `${siteConfig.name.initials}-Parents-Directory-${sessionYear}`,
     pageStyle: PARENTS_PAGE_STYLE,
     onBeforePrint: () => {
       setIsPrinting(true);

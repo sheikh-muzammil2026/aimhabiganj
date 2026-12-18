@@ -28,7 +28,7 @@ export default function ProfileSettingsPage({
   const isPending = sessionPending && !ssrUser;
 
   const API_BASE_URL =
-    process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:5000";
+    process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:8000";
 
   // Name & Image state
   const [name, setName] = useState(user?.name || "");

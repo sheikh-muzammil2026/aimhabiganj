@@ -1,6 +1,7 @@
 "use client";
 
 import { serverRequest } from "@/lib/serverActionClient";
+import siteConfig from "@/config/siteConfig";
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -49,7 +50,7 @@ const TeacherIdCardPdfActions = dynamic(
 );
 
 const API_BASE =
-  process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:5000";
+  process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:8000";
 
 export default function TeacherIdCardManagePage() {
   const [teachers, setTeachers] = useState([]);
@@ -533,12 +534,12 @@ export default function TeacherIdCardManagePage() {
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
                               src={
-                                teacher.profileImage || "/default-avatar.png"
+                                teacher.profileImage || siteConfig.assets.defaultAvatar
                               }
                               alt={teacher.fullName}
                               className="w-full h-full object-cover"
                               onError={(e) => {
-                                e.currentTarget.src = "/default-avatar.png";
+                                e.currentTarget.src = siteConfig.assets.defaultAvatar;
                               }}
                             />
                           </div>
@@ -693,7 +694,7 @@ export default function TeacherIdCardManagePage() {
                         teacherId: e.target.value,
                       })
                     }
-                    placeholder="e.g. AIM-T-101"
+                    placeholder={`e.g. ${siteConfig.idPrefixes.teacher}101`}
                     className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
                   />
                 </div>

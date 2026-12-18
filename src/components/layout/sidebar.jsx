@@ -79,9 +79,11 @@ export default function Sidebar({ initialUser = null }) {
   const isPending = sessionPending && !liveUser;
 
   useEffect(() => {
+    const authSyncChannel = siteConfig.storageKeys.authSyncChannel;
+    const authSyncTimestampKey = siteConfig.storageKeys.authSyncTimestampKey;
     let channel;
     try {
-      channel = new BroadcastChannel("aim-auth-sync");
+      channel = new BroadcastChannel(authSyncChannel);
       channel.onmessage = (event) => {
         if (
           event.data?.type === "PERMISSIONS_UPDATED" ||
@@ -96,17 +98,20 @@ export default function Sidebar({ initialUser = null }) {
       if (typeof refetch === "function") refetch();
     };
     const handleStorageSync = (event) => {
-      if (event.key === "aim-auth-sync" && typeof refetch === "function") {
+      if (
+        (event.key === authSyncChannel || event.key === authSyncTimestampKey) &&
+        typeof refetch === "function"
+      ) {
         refetch();
       }
     };
 
-    window.addEventListener("aim-auth-sync", handleCustomSync);
+    window.addEventListener(authSyncChannel, handleCustomSync);
     window.addEventListener("storage", handleStorageSync);
 
     return () => {
       if (channel) channel.close();
-      window.removeEventListener("aim-auth-sync", handleCustomSync);
+      window.removeEventListener(authSyncChannel, handleCustomSync);
       window.removeEventListener("storage", handleStorageSync);
     };
   }, [refetch]);

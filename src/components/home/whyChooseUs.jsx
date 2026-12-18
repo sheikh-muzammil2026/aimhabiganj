@@ -21,50 +21,16 @@ import { useLanguage } from "@/context/LanguageContext";
 import siteConfig from "@/config/siteConfig";
 import { PrincipalSignature } from "@/components/print/PrintSignatures";
 
-const HOME_HIGHLIGHTS = [
-  {
-    icon: GraduationCap,
-    tag: "দক্ষ শিক্ষকমণ্ডলী",
-    title: "বিদেশি বিশ্ববিদ্যালয় থেকে ডিগ্রিপ্রাপ্ত শিক্ষক",
-    description:
-      "বিদেশি বিশ্ববিদ্যালয় থেকে ডিগ্রিপ্রাপ্ত, অভিজ্ঞ ও আন্তরিক শিক্ষকমণ্ডলী দ্বারা মাতৃ স্নেহে ধৈর্যসহকারে পাঠদান।",
-  },
-  {
-    icon: Languages,
-    tag: "দ্বিভাষিক দক্ষতা",
-    title: "আরবি ও ইংরেজি ভার্সনে ক্লাস",
-    description:
-      "আরবি ও ইংরেজি ক্লাস আরবি ও ইংরেজি ভার্সনে প্রদান এবং আরবি, বাংলা ও ইংরেজি হস্তলিপির নিয়মিত অনুশীলন।",
-  },
-  {
-    icon: MonitorPlay,
-    tag: "ডিজিটাল শিক্ষা",
-    title: "মাল্টিমিডিয়া ক্লাসরুম ও কম্পিউটার প্রশিক্ষণ",
-    description:
-      "মাল্টিমিডিয়া ক্লাসরুমের সুবিধা, প্রতি ক্লাসেই পূর্ব পাঠের পর্যালোচনা এবং শিক্ষার্থীদের কম্পিউটার প্রশিক্ষণের বিশেষ ব্যবস্থা।",
-  },
-  {
-    icon: ShieldCheck,
-    tag: "নিরাপদ ক্যাম্পাস",
-    title: "সিসি ক্যামেরা ও সার্বক্ষণিক নিরাপত্তা প্রহরী",
-    description:
-      "সার্বক্ষণিক সিসি ক্যামেরা দ্বারা পর্যবেক্ষণ, নিরাপত্তা প্রহরী, আইপিএস/জেনারেটর এবং নিজস্ব পরিবহনের সু-ব্যবস্থা।",
-  },
-  {
-    icon: Library,
-    tag: "প্রতিভা বিকাশ",
-    title: "আলাদা পাঠাগার ও সাপ্তাহিক বক্তৃতা প্রশিক্ষণ",
-    description:
-      "উন্মুক্ত পড়াশোনার জন্য আলাদা পাঠাগার, প্রতি শনিবার বাধ্যতামূলক আঞ্জুমানে বক্তৃতা প্রশিক্ষণ এবং শিক্ষা সফরের ব্যবস্থা।",
-  },
-  {
-    icon: HandHeart,
-    tag: "মানবিক সহায়তা",
-    title: "এতিমদের জন্য সম্পূর্ণ ফ্রি ব্যবস্থা",
-    description:
-      "বিভিন্ন স্পন্সরের মাধ্যমে এতিম শিক্ষার্থীদের জন্য সম্পূর্ণ ফ্রি পড়ালেখা ও আবাসনের ব্যবস্থা।",
-  },
-];
+const HIGHLIGHT_ICON_MAP = {
+  GraduationCap,
+  Languages,
+  MonitorPlay,
+  ShieldCheck,
+  Library,
+  HandHeart,
+  Sparkles,
+  Award,
+};
 
 export default function WhyChooseUs() {
   const { language } = useLanguage();
@@ -285,8 +251,9 @@ export default function WhyChooseUs() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {HOME_HIGHLIGHTS.map((item) => {
-              const IconComponent = item.icon;
+            {(siteConfig.home?.highlights || []).map((item) => {
+              const IconComponent =
+                HIGHLIGHT_ICON_MAP[item.iconName] || Sparkles;
               return (
                 <div
                   key={item.title}

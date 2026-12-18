@@ -89,8 +89,8 @@ export const SEAT_STICKERS_PAGE_STYLE = `
 const SeatStickersPrintView = forwardRef(function SeatStickersPrintView(
   {
     students = [],
-    examName = "২য় সাময়িক পরীক্ষা",
-    sessionYear = "২০২৬",
+    examName = siteConfig.academics.defaultExamLabelBn,
+    sessionYear = siteConfig.academicSession.currentBn,
   },
   ref,
 ) {

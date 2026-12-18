@@ -45,7 +45,7 @@ export const IdCardBack = () => {
                         You must produce this card on demand
                     </p>
                     <p className="text-[7px] leading-tight font-serif font-normal text-black">
-                        If you leave the institute you must return this card to the office of AIM
+                        If you leave the institute you must return this card to the office of {siteConfig.name.initials}
                     </p>
 
                     {/* হাইলাইটেড রিকোভারি নোটিশ */}
@@ -68,7 +68,7 @@ export const IdCardBack = () => {
                     <div className="text-[7.5px] font-serif leading-snug text-black mt-0.5 space-y-1">
                         <p className="font-normal text-gray-900">{siteConfig.address.en}</p>
                         <p className="font-bold tracking-wider font-mono text-[8px] mt-0.5 text-black">
-                            {siteConfig.contacts.phone}
+                            {Array.isArray(siteConfig.contacts.phone) ? siteConfig.contacts.phone.join(', ') : siteConfig.contacts.phone}
                         </p>
                     </div>
 

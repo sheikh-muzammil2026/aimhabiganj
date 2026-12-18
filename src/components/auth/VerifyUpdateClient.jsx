@@ -22,9 +22,6 @@ function VerifyUpdateContent() {
       : { success: false, message: "" }
   );
 
-  const API_BASE_URL =
-    process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:5000";
-
   useEffect(() => {
     if (!token) return;
 
@@ -32,7 +29,7 @@ function VerifyUpdateContent() {
 
     async function executeVerification() {
       try {
-        const res = await serverRequest(`${API_BASE_URL}/api/user/verify-update`, {
+        const res = await serverRequest("/api/user/verify-update", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ token, type }),
@@ -76,7 +73,7 @@ function VerifyUpdateContent() {
     return () => {
       isMounted = false;
     };
-  }, [token, type, API_BASE_URL]);
+  }, [token, type]);
 
   if (verifying) {
     return (

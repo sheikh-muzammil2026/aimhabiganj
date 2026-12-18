@@ -41,6 +41,21 @@ const BENGALI_DAYS = [
   "শনিবার",
 ];
 
+const BENGALI_MONTHS = [
+  "জানুয়ারি",
+  "ফেব্রুয়ারি",
+  "মার্চ",
+  "এপ্রিল",
+  "মে",
+  "জুন",
+  "জুলাই",
+  "আগস্ট",
+  "সেপ্টেম্বর",
+  "অক্টোবর",
+  "নভেম্বর",
+  "ডিসেম্বর",
+];
+
 export default function AdminDashboardOverview({ initialData = {} }) {
   const router = useRouter();
   const printAreaRef = useRef(null);
@@ -81,7 +96,8 @@ export default function AdminDashboardOverview({ initialData = {} }) {
   // তারিখ ফরম্যাটিং
   const today = new Date();
   const dayNameBn = BENGALI_DAYS[today.getDay()];
-  const formattedDateBn = `${dayNameBn}, ${toBengaliDigits(today.getDate())} ${data?.meta?.currentMonthLabel || "নভেম্বর ২০২৬"
+  const fallbackMonthLabel = `${BENGALI_MONTHS[today.getMonth()]} ${toBengaliDigits(today.getFullYear())}`;
+  const formattedDateBn = `${dayNameBn}, ${toBengaliDigits(today.getDate())} ${data?.meta?.currentMonthLabel || fallbackMonthLabel
     }`;
 
   return (

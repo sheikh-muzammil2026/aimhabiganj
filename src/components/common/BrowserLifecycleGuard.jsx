@@ -2,8 +2,9 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import siteConfig from "@/config/siteConfig";
 
-const RELOAD_GUARD_KEY = "aim_lifecycle_reload_ts";
+const RELOAD_GUARD_KEY = siteConfig.storageKeys.lifecycleReloadKey;
 const RELOAD_COOLDOWN_MS = 10_000;
 const IDLE_REFRESH_THRESHOLD_MS = 5 * 60 * 1000; // 5 minutes idle on mobile
 
@@ -83,7 +84,7 @@ export default function BrowserLifecycleGuard() {
 
     let channel;
     try {
-      channel = new BroadcastChannel("aim-auth-sync");
+      channel = new BroadcastChannel(siteConfig.storageKeys.authSyncChannel);
       channel.onmessage = (event) => {
         if (event.data?.type === "LOGOUT" && pathname?.startsWith("/dashboard")) {
           window.location.replace("/login?loggedOut=1");

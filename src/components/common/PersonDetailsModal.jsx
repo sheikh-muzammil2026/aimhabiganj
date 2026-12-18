@@ -17,6 +17,7 @@ import {
   Globe,
   Link2,
 } from "lucide-react";
+import siteConfig from "@/config/siteConfig";
 
 export default function PersonDetailsModal({ person, isOpen, onClose, type = "teacher" }) {
   const [imgError, setImgError] = useState(false);
@@ -105,7 +106,9 @@ export default function PersonDetailsModal({ person, isOpen, onClose, type = "te
                 <span className="text-2xl font-bold font-shalda">
                   {isTeacher ? "উস্তাদ" : "স্টাফ"}
                 </span>
-                <span className="text-xs text-amber-300 font-mono">AIM</span>
+                <span className="text-xs text-amber-300 font-mono">
+                  {siteConfig.name.initials}
+                </span>
               </div>
             )}
           </div>

@@ -32,9 +32,7 @@ import {
 } from "@/lib/financeLateFee";
 
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_SERVER_API ||
-  process.env.NEXT_PUBLIC_SERVER_URL ||
-  "http://localhost:5000";
+  process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:8000";
 
 const DEFAULT_GUARDIAN_NOTE =
   "আপনার সন্তানের শিক্ষা কার্যক্রম নির্বিঘ্ন রাখতে নির্ধারিত তারিখের মধ্যে উল্লিখিত বকেয়া ফি মাদরাসার হিসাব শাখায় পরিশোধ করার জন্য বিনীত অনুরোধ করা যাচ্ছে। ইতিমধ্যে পরিশোধ করে থাকলে এই নোটিশটি উপেক্ষা করুন।";

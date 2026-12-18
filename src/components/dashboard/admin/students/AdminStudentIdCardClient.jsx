@@ -1,5 +1,6 @@
 "use client";
 import { serverRequest } from "@/lib/serverActionClient";
+import siteConfig from "@/config/siteConfig";
 import Pagination from "@/components/common/Pagination";
 import StudentFilterBar from "@/components/dashboard/admin/students/StudentFilterBar";
 import { IdCardBack } from "@/components/dashboard/admin/students/id-card/IdCardBack";
@@ -356,7 +357,7 @@ export default function IdCardGenerator() {
                         src={
                           student.studentImage ||
                           student.photoUrl ||
-                          "/default-avatar.png"
+                          siteConfig.assets.defaultAvatar
                         }
                         alt={student.studentNameEnglish || "Student"}
                         className="w-12 h-12 rounded-full object-cover border dark:border-slate-700 shrink-0"
@@ -482,7 +483,7 @@ export default function IdCardGenerator() {
                             src={
                               student.studentImage ||
                               student.photoUrl ||
-                              "/default-avatar.png"
+                              siteConfig.assets.defaultAvatar
                             }
                             alt={student.studentNameEnglish || "Student"}
                             className="w-8 h-8 rounded-full object-cover border dark:border-slate-700"

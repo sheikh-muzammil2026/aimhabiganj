@@ -584,7 +584,7 @@ export default function IncomeVoucherPdfDocument({ tx, baseUrl = "" }) {
 
   return (
     <Document
-      title={`AIM-Income-Voucher-${tx.receiptNo || "Receipt"}`}
+      title={`${siteConfig.idCard?.orgCode || siteConfig.name.initials}-Income-Voucher-${tx.receiptNo || "Receipt"}`}
       author={siteConfig.name.en}
       subject="Official Monochrome Income Receipt (A4 Landscape 90° Rotated Top-Half)"
     >

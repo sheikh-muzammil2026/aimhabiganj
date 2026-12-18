@@ -47,7 +47,7 @@ import CTResultPrintView, {
 } from "@/components/print/CTResultPrintView";
 
 const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:5000"
+  process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:8000"
 ).replace(/\/$/, "");
 
 function ClassWiseResultContent({ initialData = null, initialUser = null }) {
@@ -87,7 +87,7 @@ function ClassWiseResultContent({ initialData = null, initialUser = null }) {
   );
   const [notAssignedError, setNotAssignedError] = useState(false);
   const [examType, setExamType] = useState("term1");
-  const [year, setYear] = useState("২০২৬");
+  const [year, setYear] = useState(siteConfig.academicSession.currentBn);
 
   // ডায়নামিক সিলেবাস স্টেট (MongoDB syllabus কালেকশন থেকে)
   const [syllabusCategories, setSyllabusCategories] = useState(
