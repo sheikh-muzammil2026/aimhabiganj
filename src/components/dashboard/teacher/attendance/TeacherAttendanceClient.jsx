@@ -2,6 +2,7 @@
 
 import { serverRequest } from "@/lib/serverActionClient";
 import React, { useState, useEffect, useCallback, useRef } from "react";
+import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
 import { toast } from "react-toastify";
 import siteConfig from "@/config/siteConfig";
@@ -38,7 +39,6 @@ import {
 } from "lucide-react";
 import { AttendanceStatusBadge, AttendanceStatusLegend } from "@/components/dashboard/teacher/attendance/AttendanceStatusBadge";
 import PreviousDayAbsenceModal from "@/components/dashboard/teacher/attendance/PreviousDayAbsenceModal";
-import AdvanceLeaveCard from "@/components/dashboard/teacher/attendance/AdvanceLeaveCard";
 
 const API_BASE =
   process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:8000";
@@ -959,13 +959,29 @@ export default function TeacherAttendanceClient({
         </div>
       )}
 
-      {/* 5. Advance Leave Section (অগ্রিম ছুটি) */}
-      <AdvanceLeaveCard
-        teacherEmail={effectiveEmail}
-        recentLeaves={todayPayload?.recentLeaves || []}
-        language={language}
-        onLeaveSubmitted={() => refreshAllData(effectiveEmail)}
-      />
+      {/* 5. Teacher Leave Application Portal Shortcut */}
+      <div className="card-institutional !p-4 sm:!p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="space-y-0.5">
+          <h2 className="text-sm sm:text-base font-black text-primary flex items-center gap-2">
+            <FileText className="w-4 h-4 text-accent" />
+            <span>
+              {isEn ? "Leave Applications" : "ছুটির আবেদন (অগ্রিম ও অতীতের ছুটি)"}
+            </span>
+          </h2>
+          <p className="text-xs text-slate-600">
+            {isEn
+              ? "Submit advance or past leave applications and print official A4 forms from the Leave Application portal."
+              : "অগ্রিম ছুটি অথবা অতীতের ছুটি মঞ্জুরের আবেদন জমা দিতে ও A4 প্রিন্ট করতে ছুটির আবেদন পাতায় যান। এডমিন অনুমোদন করলে ছুটি স্বয়ংক্রিয়ভাবে হাজিরায় যুক্ত হবে।"}
+          </p>
+        </div>
+        <Link
+          href="/dashboard/teacher/leave-application"
+          className="btn-primary !py-2 !px-4 text-xs shrink-0"
+        >
+          <FileText className="w-3.5 h-3.5" />
+          <span>{isEn ? "Open Leave Applications" : "ছুটির আবেদন পাতায় যান"}</span>
+        </Link>
+      </div>
 
       {/* 6. Status Key & Recent Attendance History */}
       <AttendanceStatusLegend language={language} />

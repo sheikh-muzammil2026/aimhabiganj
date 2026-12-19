@@ -23,6 +23,7 @@ import {
   Briefcase,
   Info,
   Printer,
+  FileText,
 } from "lucide-react";
 import { AttendanceStatusLegend } from "@/components/dashboard/teacher/attendance/AttendanceStatusBadge";
 import AdminTeacherAttendanceTable from "@/components/dashboard/teacher/attendance/AdminTeacherAttendanceTable";
@@ -259,6 +260,14 @@ export default function AdminTeacherAttendanceClient({
             {isEn ? "Yearly Off-Day Configurator" : "বাৎসরিক বন্ধের দিন সেটিংস"}
           </span>
         </button>
+
+        <Link
+          href="/dashboard/admin/teachers-management/leave-applications"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-primary hover:bg-surface-tint transition-all"
+        >
+          <FileText className="w-4 h-4" />
+          <span>{isEn ? "Leave Applications" : "ছুটির আবেদন ব্যবস্থাপনা"}</span>
+        </Link>
       </div>
 
       {/* Institutional Blue Hero Header */}
