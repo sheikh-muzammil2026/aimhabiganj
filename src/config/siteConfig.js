@@ -238,9 +238,10 @@ export const siteConfig = {
   },
 
   campus: {
-    latitude: 24.381197,
-    longitude: 91.416974,
+    latitude: 24.3812,
+    longitude: 91.4170,
     radiusMeters: 200,
+    displayRadiusMeters: 20, // Visual-only label for Teacher UI (never used in validation)
     maxAllowedAccuracyMeters: 500,
     accuracyToleranceMeters: 50,
     nameBn: "আস-সালাম আইডিয়াল মাদরাসা (AIM) ক্যাম্পাস",

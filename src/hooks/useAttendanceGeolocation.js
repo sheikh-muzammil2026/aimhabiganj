@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { toast } from "react-toastify";
 import {
   MADRASA_LOCATION,
@@ -21,6 +21,7 @@ export function useAttendanceGeolocation({
   const [locationError, setLocationError] = useState(null);
   const [isLocating, setIsLocating] = useState(false);
   const [geofenceStatus, setGeofenceStatus] = useState(null);
+  const requestSeqRef = useRef(0);
 
   // Live Clock updating every second
   useEffect(() => {
@@ -42,11 +43,13 @@ export function useAttendanceGeolocation({
         return;
       }
 
+      const seqId = ++requestSeqRef.current;
       setIsLocating(true);
       setLocationError(null);
 
       navigator.geolocation.getCurrentPosition(
         (position) => {
+          if (seqId !== requestSeqRef.current) return;
           const { latitude, longitude, accuracy } = position.coords;
           const roundedAccuracy = Math.round(accuracy || 0);
           const coords = passAccuracyToGeofence
@@ -56,7 +59,7 @@ export function useAttendanceGeolocation({
                 accuracy: roundedAccuracy,
                 timestamp: Date.now(),
               }
-            : { lat: latitude, lng: longitude, accuracy };
+            : { lat: latitude, lng: longitude, accuracy: roundedAccuracy };
 
           setCurrentCoords(coords);
 
@@ -81,6 +84,7 @@ export function useAttendanceGeolocation({
           }
         },
         (error) => {
+          if (seqId !== requestSeqRef.current) return;
           setIsLocating(false);
           let msg = "লোকেশন প্রাপ্তিতে সমস্যা হয়েছে।";
           if (error.code === error.PERMISSION_DENIED) {

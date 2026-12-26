@@ -12,6 +12,7 @@ import {
 import {
   RESIDENTIAL_ATTENDANCE_RULES,
   HIFZ_ATTENDANCE_RULES,
+  getDhakaTime,
   formatDhakaTimeOnly as formatTime,
   calculateWorkDuration,
   toBengaliNumber,
@@ -508,6 +509,8 @@ export default function AdminTeacherAttendanceTable({
 function ShiftBreakdownPanel({ item, disabledShifts = [], isEn, onClose }) {
   const rulesSet =
     item.category === "hifz" ? HIFZ_ATTENDANCE_RULES : RESIDENTIAL_ATTENDANCE_RULES;
+  const dhakaNow = getDhakaTime();
+  const isItemToday = item.date === dhakaNow.dateStr;
 
   return (
     <div className="space-y-3 bg-white border border-border-soft rounded-xl p-4">
@@ -536,11 +539,18 @@ function ShiftBreakdownPanel({ item, disabledShifts = [], isEn, onClose }) {
           const hasIn = Boolean(sRec?.checkInTime);
           const hasOut = Boolean(sRec?.checkOutTime);
 
+          const shiftEndMinutes = rule
+            ? rule.checkOutEndHour * 60 + rule.checkOutEndMinute
+            : 24 * 60;
+          const isUpcomingToday =
+            isItemToday && dhakaNow.minutesSinceMidnight <= shiftEndMinutes;
+
           let shiftStatus = "ABSENT";
           if (isDisabled) shiftStatus = "OFF";
           else if (hasIn) shiftStatus = sRec.checkInStatus === "Late" ? "LATE" : "PRESENT";
           else if (item.attendanceStatus === "OFF_DAY") shiftStatus = "OFF_DAY";
           else if (item.attendanceStatus === "LEAVE") shiftStatus = "LEAVE";
+          else if (isUpcomingToday) shiftStatus = "PENDING";
 
           return (
             <div
@@ -556,11 +566,18 @@ function ShiftBreakdownPanel({ item, disabledShifts = [], isEn, onClose }) {
                   <p className="font-black text-primary">{rule?.name}</p>
                   <p className="text-[10px] text-slate-500">{rule?.nameEnglish}</p>
                 </div>
-                <AttendanceStatusBadge
-                  status={shiftStatus}
-                  language={isEn ? "en" : "bn"}
-                  compact
-                />
+                {shiftStatus === "PENDING" ? (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-300 whitespace-nowrap">
+                    <span>—</span>
+                    <span>{isEn ? "Pending" : "অপেক্ষমান"}</span>
+                  </span>
+                ) : (
+                  <AttendanceStatusBadge
+                    status={shiftStatus}
+                    language={isEn ? "en" : "bn"}
+                    compact
+                  />
+                )}
               </div>
 
               {isDisabled ? (

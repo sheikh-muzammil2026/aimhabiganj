@@ -45,10 +45,8 @@ const API_BASE =
 
 function deriveHistoryStatus(item) {
   if (!item) return "ABSENT";
-  if (item.status === "LEAVE" || item.isLeave) return "LEAVE";
-  if (item.status === "OFF_DAY") return "OFF_DAY";
-  if (item.status === "ABSENT" && !item.checkInTime) return "ABSENT";
 
+  // Check actual check-in timestamps FIRST so a checked-in day is never mislabeled as LEAVE/ABSENT
   const shiftVals = item.shifts
     ? Object.values(item.shifts).filter((s) => Boolean(s?.checkInTime))
     : [];
@@ -58,6 +56,9 @@ function deriveHistoryStatus(item) {
   if (item.checkInTime) {
     return item.checkInStatus === "Late" ? "LATE" : "PRESENT";
   }
+
+  if (item.status === "LEAVE" || item.isLeave) return "LEAVE";
+  if (item.status === "OFF_DAY") return "OFF_DAY";
   return "ABSENT";
 }
 
@@ -81,6 +82,7 @@ export default function TeacherAttendanceClient({
 
   // Action & modal states
   const [submittingAction, setSubmittingAction] = useState(null); // 'in' | 'out' | 'shift1-in' | etc.
+  const submittingRef = useRef(false);
   const [commentModal, setCommentModal] = useState({
     open: false,
     mode: "check-in", // 'check-in' | 'check-out'
@@ -90,7 +92,7 @@ export default function TeacherAttendanceClient({
   const [commentText, setCommentText] = useState("");
   const [expandedHistoryId, setExpandedHistoryId] = useState(null);
 
-  // Live clock & GPS geofence
+  // Live clock & GPS geofence (validation uses 200m effective radius + accuracy tolerance)
   const {
     currentTime,
     currentCoords,
@@ -98,7 +100,7 @@ export default function TeacherAttendanceClient({
     isLocating,
     geofenceStatus,
     requestLocation,
-  } = useAttendanceGeolocation();
+  } = useAttendanceGeolocation({ passAccuracyToGeofence: true });
 
   const refreshAllData = useCallback(async (emailToUse) => {
     const targetEmail = (emailToUse || effectiveEmail || "").trim().toLowerCase();
@@ -229,6 +231,8 @@ export default function TeacherAttendanceClient({
 
   // Unified Check-In / Check-Out handler (all schedule/late/absence rules enforced by Express)
   const submitAttendanceAction = async ({ mode, shiftId = null, comment = "" }) => {
+    if (submittingRef.current) return;
+
     if (!effectiveEmail) {
       toast.error(isEn ? "Please sign in first." : "অনুগ্রহ করে লগইন করুন।");
       return;
@@ -258,6 +262,7 @@ export default function TeacherAttendanceClient({
         : `${API_BASE}/api/attendance/check-out`;
 
     try {
+      submittingRef.current = true;
       setSubmittingAction(actionKey);
       const res = await serverRequest(endpoint, {
         method: "POST",
@@ -268,6 +273,7 @@ export default function TeacherAttendanceClient({
         body: JSON.stringify({
           lat: currentCoords.lat,
           lng: currentCoords.lng,
+          accuracy: currentCoords.accuracy,
           teacherEmail: effectiveEmail,
           teacherName: teacherUser.name,
           shiftId: shiftId || undefined,
@@ -320,6 +326,13 @@ export default function TeacherAttendanceClient({
       }
 
       toast.success(data.message || "হাজিরা সফলভাবে নিশ্চিত হয়েছে!");
+      // Immediately reflect saved attendance in local state before full refresh
+      if (data.attendance) {
+        setTodayPayload((prev) => ({
+          ...(prev || {}),
+          attendance: data.attendance,
+        }));
+      }
       setCommentModal({ open: false, mode: "check-in", shiftId: null, promptMessage: "" });
       setCommentText("");
       await refreshAllData(effectiveEmail);
@@ -331,6 +344,7 @@ export default function TeacherAttendanceClient({
           : "সার্ভারের সাথে যোগাযোগে সমস্যা হয়েছে।"
       );
     } finally {
+      submittingRef.current = false;
       setSubmittingAction(null);
     }
   };
@@ -525,10 +539,11 @@ export default function TeacherAttendanceClient({
               {madrasaLoc.NAME} •{" "}
               {isEn ? "Allowed Radius:" : "অনুমোদিত পরিধি:"}{" "}
               <strong>
-                {toBengaliNumber(madrasaLoc.RADIUS_METERS || 200)}{" "}
-                {isEn ? "m" : "মিটার"}
+                {isEn
+                  ? `${MADRASA_LOCATION.DISPLAY_RADIUS_METERS}m`
+                  : `${toBengaliNumber(MADRASA_LOCATION.DISPLAY_RADIUS_METERS)} মিটার`}
               </strong>
-              {geofenceStatus?.isValidCoords && (
+              {geofenceStatus?.isValidCoords && !geofenceStatus?.isInside && (
                 <>
                   {" "}
                   • {isEn ? "Your Distance:" : "আপনার দূরত্ব:"}{" "}

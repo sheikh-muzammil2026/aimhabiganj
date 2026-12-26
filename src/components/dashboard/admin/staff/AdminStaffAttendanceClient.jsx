@@ -301,7 +301,7 @@ const ADMIN_STAFF_I18N = {
 };
 
 export default function StaffAttendancePage() {
-  const { lang } = useLanguage();
+  const { language: lang } = useLanguage();
   const t = ADMIN_STAFF_I18N[lang] || ADMIN_STAFF_I18N.bn;
   const isAr = lang === "ar";
 
@@ -666,6 +666,10 @@ export default function StaffAttendancePage() {
                               </a>
                             )}
                         </div>
+                      ) : item.attendanceStatus === "OFF_DAY" || item.isOffDay ? (
+                        <span className="text-slate-500 dark:text-slate-400 font-semibold">
+                          {item.offDayTitle || (lang === "en" ? "Off Day" : "বন্ধের দিন")}
+                        </span>
                       ) : (
                         <span className="text-slate-400 dark:text-slate-500 font-medium">
                           {t.absentText}
@@ -690,6 +694,11 @@ export default function StaffAttendancePage() {
                           {item.checkInStatus === "On Time"
                             ? t.statusOnTime
                             : t.statusLate}
+                        </span>
+                      ) : item.attendanceStatus === "OFF_DAY" || item.isOffDay ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-sky-50 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-700/60">
+                          <Calendar className="w-3.5 h-3.5" />
+                          {lang === "en" ? "Off Day" : lang === "ar" ? "إجازة" : "বন্ধের দিন"}
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700">

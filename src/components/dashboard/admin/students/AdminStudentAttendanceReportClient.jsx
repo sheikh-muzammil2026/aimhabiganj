@@ -29,6 +29,7 @@ import {
   parseRollNumber,
   SESSION_YEARS,
 } from "@/lib/studentUtils";
+import { getDhakaTime } from "@/lib/attendance-config";
 
 function AttendanceReportContent() {
   // Navigation tab: 'entry' (Daily Marking) | 'report' (Analytics & History)
@@ -38,9 +39,8 @@ function AttendanceReportContent() {
   const [selectedClass, setSelectedClass] = useState("ষষ্ঠ");
   const [selectedSession, setSelectedSession] = useState(siteConfig.academicSession.currentBn);
   const [selectedDate, setSelectedDate] = useState(() => {
-    // Current date in YYYY-MM-DD
-    const now = new Date();
-    return now.toISOString().split("T")[0];
+    // Current date in Asia/Dhaka (UTC+6) YYYY-MM-DD
+    return getDhakaTime().dateStr;
   });
 
   // Search within class

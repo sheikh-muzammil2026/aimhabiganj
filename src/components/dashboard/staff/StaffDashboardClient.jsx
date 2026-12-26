@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 import { toast } from "react-toastify";
 import { serverRequest } from "@/lib/serverActionClient";
+import { getDhakaTime } from "@/lib/attendance-config";
 import siteConfig from "@/config/siteConfig";
 import StaffIdFront from "@/components/dashboard/staff/id-card/StaffIdFront";
 import StaffIdBack from "@/components/dashboard/staff/id-card/StaffIdBack";
@@ -197,14 +198,14 @@ export default function StaffDashboardClient({
       : [],
   );
 
-  // Selected pay period for Salary & Payslip tab
-  const nowDate = useMemo(() => new Date(), []);
+  // Selected pay period for Salary & Payslip tab (Asia/Dhaka UTC+6)
+  const dhakaNow = useMemo(() => getDhakaTime(), []);
   const [selectedMonth, setSelectedMonth] = useState(
     initialStaffPayload?.salarySummary?.month ||
-      String(nowDate.getMonth() + 1).padStart(2, "0"),
+      String(dhakaNow.month).padStart(2, "0"),
   );
   const [selectedYear, setSelectedYear] = useState(
-    initialStaffPayload?.salarySummary?.year || String(nowDate.getFullYear()),
+    initialStaffPayload?.salarySummary?.year || String(dhakaNow.year),
   );
   const [salaryLoading, setSalaryLoading] = useState(false);
 
@@ -219,9 +220,9 @@ export default function StaffDashboardClient({
   const payslipPrintRef = useRef(null);
 
   const yearOptions = useMemo(() => {
-    const y = nowDate.getFullYear();
+    const y = dhakaNow.year;
     return [y - 1, y, y + 1].map(String);
-  }, [nowDate]);
+  }, [dhakaNow]);
 
   const handlePrintPayslip = useReactToPrint({
     contentRef: payslipPrintRef,

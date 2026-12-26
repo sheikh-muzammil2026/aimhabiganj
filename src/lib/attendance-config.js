@@ -4,22 +4,25 @@ import siteConfig from "@/config/siteConfig";
 export const MADRASA_LOCATION = {
   LATITUDE: siteConfig.campus.latitude,
   LONGITUDE: siteConfig.campus.longitude,
-  RADIUS_METERS: siteConfig.campus.radiusMeters,
+  RADIUS_METERS: siteConfig.campus.radiusMeters, // Actual effective validation radius (200m)
+  DISPLAY_RADIUS_METERS: siteConfig.campus.displayRadiusMeters ?? 20, // Visual-only Teacher UI label (20m)
   MAX_ALLOWED_ACCURACY_METERS: siteConfig.campus.maxAllowedAccuracyMeters,
   ACCURACY_TOLERANCE_METERS: siteConfig.campus.accuracyToleranceMeters,
   NAME: siteConfig.campus.nameBn,
   ADDRESS: siteConfig.address.campusAddressBn,
 };
 
-// Attendance Schedule & Rules (Teachers)
-// Office Hours: Morning 8:40 AM to 12:00 PM (12:00)
+// Attendance Schedule & Rules (Non-Residential Teachers)
+// Office Hours: Sun-Thu 8:40 AM cutoff, Saturday 9:00 AM cutoff; Departure 12:30 PM
 export const ATTENDANCE_RULES = {
   OFFICE_START_HOUR: 8,
   OFFICE_START_MINUTE: 40,
   ON_TIME_CHECKIN_CUTOFF_HOUR: 8,
-  ON_TIME_CHECKIN_CUTOFF_MINUTE: 40, // <= 8:45 AM is 'On Time', > 8:45 AM is 'Late'
+  ON_TIME_CHECKIN_CUTOFF_MINUTE: 40, // Sun-Thu: <= 8:40 AM is 'On Time', > 8:40 AM is 'Late'
+  SATURDAY_CHECKIN_CUTOFF_HOUR: 9,
+  SATURDAY_CHECKIN_CUTOFF_MINUTE: 0, // Saturday: <= 9:00 AM is 'On Time', > 9:00 AM is 'Late'
   OFFICE_END_HOUR: 12,
-  OFFICE_END_MINUTE: 30, // >= 12:00 PM is 'On Time' departure, < 12:00 PM is 'Early'
+  OFFICE_END_MINUTE: 30, // >= 12:30 PM is 'On Time' departure, < 12:30 PM is 'Early'
 };
 
 // Staff Attendance Schedule & Rules (2 Terms Per Day)
@@ -28,9 +31,9 @@ export const ATTENDANCE_RULES = {
 export const STAFF_ATTENDANCE_RULES = {
   // টার্ম ১: সকালের হাজিরা / চেক-ইন (সর্বশেষ সময় ভোর ৫:৩০)
   TERM_1_TITLE: "১ম টার্ম (সকালের প্রবেশ হাজিরা)",
-  TERM_1_CUTOFF_HOUR: 6,
+  TERM_1_CUTOFF_HOUR: 5,
   TERM_1_CUTOFF_MINUTE: 30, // <= 05:30 AM 'On Time', > 05:30 AM 'Late'
-  TERM_1_CUTOFF_LABEL: "ভোর ০৬:৩০ টা",
+  TERM_1_CUTOFF_LABEL: "ভোর ০৫:৩০ টা",
 
   // টার্ম ২: রাতের হাজিরা / চেক-আউট (রাত ১০:০০ থেকে ১০:১০)
   TERM_2_TITLE: "২য় টার্ম (রাতের প্রস্থান হাজিরা)",
@@ -180,9 +183,18 @@ export function getDhakaTime(date = new Date()) {
   // YYYY-MM-DD
   const dateStr = `${year}-${month}-${day}`;
   const minutesSinceMidnight = hour * 60 + minute;
+  const dayOfWeek = new Date(
+    Date.UTC(parseInt(year, 10), parseInt(month, 10) - 1, parseInt(day, 10)),
+  ).getUTCDay();
 
   return {
+    year: parseInt(year, 10),
+    month: parseInt(month, 10),
+    day: parseInt(day, 10),
     dateStr,
+    dayOfWeek,
+    isFriday: dayOfWeek === 5,
+    isSaturday: dayOfWeek === 6,
     hour,
     minute,
     second,
@@ -194,17 +206,19 @@ export function getDhakaTime(date = new Date()) {
 }
 
 /**
- * Evaluates arrival check-in status:
- * On or before 8:45 AM: 'On Time'
- * After 8:45 AM: 'Late'
+ * Evaluates arrival check-in status (Non-Residential Teacher):
+ * Saturday: <= 09:00 AM is 'On Time', > 09:00 AM is 'Late'
+ * Sun-Thu:  <= 08:40 AM is 'On Time', > 08:40 AM is 'Late'
  * @param {Date|string|number} date
  * @returns {'On Time'|'Late'}
  */
 export function evaluateCheckInStatus(date = new Date()) {
-  const { minutesSinceMidnight } = getDhakaTime(date);
-  const cutoffMinutes =
-    ATTENDANCE_RULES.ON_TIME_CHECKIN_CUTOFF_HOUR * 60 +
-    ATTENDANCE_RULES.ON_TIME_CHECKIN_CUTOFF_MINUTE; // 8 * 60 + 45 = 525
+  const { minutesSinceMidnight, isSaturday } = getDhakaTime(date);
+  const cutoffMinutes = isSaturday
+    ? ATTENDANCE_RULES.SATURDAY_CHECKIN_CUTOFF_HOUR * 60 +
+      ATTENDANCE_RULES.SATURDAY_CHECKIN_CUTOFF_MINUTE
+    : ATTENDANCE_RULES.ON_TIME_CHECKIN_CUTOFF_HOUR * 60 +
+      ATTENDANCE_RULES.ON_TIME_CHECKIN_CUTOFF_MINUTE;
 
   return minutesSinceMidnight <= cutoffMinutes ? "On Time" : "Late";
 }
@@ -291,7 +305,7 @@ export function getStaffShiftPhase(date = new Date()) {
     isTerm2Open: minutesSinceMidnight >= t2Start && minutesSinceMidnight <= t2End,
     isTerm2Early: minutesSinceMidnight < t2Start,
     isTerm2Overtime: minutesSinceMidnight > t2End,
-    term1CutoffTime: "06:30 AM",
+    term1CutoffTime: "05:30 AM",
     term2Window: "10:00 PM - 10:10 PM",
   };
 }
@@ -304,7 +318,7 @@ export const RESIDENTIAL_ATTENDANCE_RULES = {
     nameEnglish: "Morning Shift",
     checkInStartHour: 4,
     checkInStartMinute: 0,
-    checkInCutoffHour: 6,
+    checkInCutoffHour: 5,
     checkInCutoffMinute: 30, // Cutoff 5:30 AM (Late after 5:30 AM)
     checkInWindowLabel: "ভোর ০৪:০০ টা – ০৫:৩০ টা",
     checkOutStartHour: 7,
@@ -431,18 +445,25 @@ export function getTeacherShiftRules(category) {
  * @param {Date|string|number} date
  */
 export function evaluateTeacherShiftCheckIn(category, shiftId = "shift1", date = new Date()) {
-  const { minutesSinceMidnight } = getDhakaTime(date);
+  const { minutesSinceMidnight, isSaturday, isFriday } = getDhakaTime(date);
 
   if (category === "regular" || !category) {
-    const cutoffMinutes =
-      ATTENDANCE_RULES.ON_TIME_CHECKIN_CUTOFF_HOUR * 60 +
-      ATTENDANCE_RULES.ON_TIME_CHECKIN_CUTOFF_MINUTE;
+    const cutoffMinutes = isSaturday
+      ? ATTENDANCE_RULES.SATURDAY_CHECKIN_CUTOFF_HOUR * 60 +
+        ATTENDANCE_RULES.SATURDAY_CHECKIN_CUTOFF_MINUTE
+      : ATTENDANCE_RULES.ON_TIME_CHECKIN_CUTOFF_HOUR * 60 +
+        ATTENDANCE_RULES.ON_TIME_CHECKIN_CUTOFF_MINUTE;
     const isLate = minutesSinceMidnight > cutoffMinutes;
     return {
       status: isLate ? "Late" : "On Time",
       isLate,
       cutoffMinutes,
+      isSaturday,
     };
+  }
+
+  if (isFriday && shiftId === "shift2") {
+    return { status: "OFF", isLate: false, isDisabled: true };
   }
 
   const rulesMap = getTeacherShiftRules(category);
@@ -510,11 +531,12 @@ export function getActiveTeacherShift(category, date = new Date()) {
   if (category === "regular" || !category) {
     return null;
   }
-  const { minutesSinceMidnight } = getDhakaTime(date);
+  const { minutesSinceMidnight, isFriday } = getDhakaTime(date);
 
   if (category === "residential") {
     // shift1 check-out is 07:10 (430m). Up to 450m (07:30 AM), consider shift1.
     if (minutesSinceMidnight < 450) return "shift1";
+    if (isFriday) return "shift3";
     // shift2 check-out is 12:00 (720m). Up to 900m (15:00 / 03:00 PM), consider shift2.
     if (minutesSinceMidnight < 900) return "shift2";
     // Remaining is shift3 (evening/night).
@@ -524,6 +546,7 @@ export function getActiveTeacherShift(category, date = new Date()) {
   if (category === "hifz") {
     // shift1 check-out is 09:30 (570m). Up to 630m (10:30 AM), consider shift1.
     if (minutesSinceMidnight < 630) return "shift1";
+    if (isFriday) return "shift3";
     // shift2 check-out is 16:20 (980m). Up to 1020m (17:00 / 05:00 PM), consider shift2.
     if (minutesSinceMidnight < 1020) return "shift2";
     // Remaining is shift3.

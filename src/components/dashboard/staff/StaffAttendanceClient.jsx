@@ -491,6 +491,7 @@ export default function StaffAttendancePage() {
   };
 
   const executeCheckIn = async (comment = "") => {
+    if (submittingCheckIn) return;
     const userEmail = sessionUser?.email;
     if (!userEmail) {
       toast.error("লগইন সেশন পাওয়া যায়নি। অনুগ্রহ করে পুনরায় লগইন করুন।");
@@ -567,6 +568,7 @@ export default function StaffAttendancePage() {
   };
 
   const executeCheckOut = async (comment = "") => {
+    if (submittingCheckOut) return;
     const userEmail = sessionUser?.email;
     if (!userEmail) {
       toast.error("লগইন সেশন পাওয়া যায়নি। অনুগ্রহ করে পুনরায় লগইন করুন।");
@@ -604,7 +606,7 @@ export default function StaffAttendancePage() {
       }
       if (!res.ok || !data.success) {
         if (data.requiresComment) {
-          setCommentModalType("early");
+          setCommentModalType(data.status === "Overtime" ? "overtime" : "early");
           setCommentModalOpen(true);
         }
         toast.error(data.message || "২য় টার্ম হাজিরা ব্যর্থ হয়েছে।");
@@ -628,6 +630,7 @@ export default function StaffAttendancePage() {
 
   const handleModalSubmit = (e) => {
     e.preventDefault();
+    if (submittingCheckIn || submittingCheckOut) return;
     const trimmed = attendanceComment.trim();
     if (!trimmed) {
       toast.warning("অনুগ্রহ করে কারণ উল্লেখ করুন।");

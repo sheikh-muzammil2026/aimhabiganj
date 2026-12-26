@@ -26,6 +26,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { toBengaliDigits } from "@/lib/studentUtils";
+import { getDhakaTime } from "@/lib/attendance-config";
 import siteConfig from "@/config/siteConfig";
 
 export const FALLBACK_AVATAR_DATA_URI =
@@ -93,11 +94,11 @@ export default function AdminDashboardOverview({ initialData = {} }) {
     },
   });
 
-  // তারিখ ফরম্যাটিং
-  const today = new Date();
-  const dayNameBn = BENGALI_DAYS[today.getDay()];
-  const fallbackMonthLabel = `${BENGALI_MONTHS[today.getMonth()]} ${toBengaliDigits(today.getFullYear())}`;
-  const formattedDateBn = `${dayNameBn}, ${toBengaliDigits(today.getDate())} ${data?.meta?.currentMonthLabel || fallbackMonthLabel
+  // তারিখ ফরম্যাটিং (Asia/Dhaka UTC+6)
+  const dhakaNow = getDhakaTime();
+  const dayNameBn = BENGALI_DAYS[dhakaNow.dayOfWeek] || "";
+  const fallbackMonthLabel = `${BENGALI_MONTHS[dhakaNow.month - 1] || ""} ${toBengaliDigits(dhakaNow.year)}`;
+  const formattedDateBn = `${dayNameBn}, ${toBengaliDigits(dhakaNow.day)} ${data?.meta?.currentMonthLabel || fallbackMonthLabel
     }`;
 
   return (
@@ -567,16 +568,29 @@ export default function AdminDashboardOverview({ initialData = {} }) {
             ) : (
               <div className="space-y-2">
                 {data?.staffFaculty?.todayRecords?.map((rec, i) => {
+                  const hasCheckedIn = Boolean(
+                    rec.checkInTime ||
+                      (rec.shifts &&
+                        Object.values(rec.shifts).some((s) => Boolean(s?.checkInTime))),
+                  );
+                  const firstShiftIn =
+                    !rec.checkInTime && rec.shifts
+                      ? Object.values(rec.shifts).find((s) => Boolean(s?.checkInTime))
+                          ?.checkInTime
+                      : null;
+                  const effectiveInTime = rec.checkInTime || firstShiftIn;
 
-                  const checkInFormatted = rec.checkInTime
-                    ? new Date(rec.checkInTime).toLocaleTimeString("en-US", {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                      hour12: true,
-                    })
+                  const checkInFormatted = effectiveInTime
+                    ? new Date(effectiveInTime).toLocaleTimeString("en-US", {
+                        timeZone: "Asia/Dhaka",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        hour12: true,
+                      })
                     : "—";
 
-                  const isLate = rec.checkInStatus === "Late";
+                  const isLeave = !hasCheckedIn && (rec.status === "LEAVE" || rec.isLeave);
+                  const isLate = hasCheckedIn && rec.checkInStatus === "Late";
 
                   return (
                     <div
@@ -603,12 +617,23 @@ export default function AdminDashboardOverview({ initialData = {} }) {
                           {toBengaliDigits(checkInFormatted)}
                         </span>
                         <span
-                          className={`font-black text-[10px] px-2 py-0.5 rounded ${isLate
-                            ? "bg-amber-100 text-amber-900 border border-amber-300"
-                            : "bg-emerald-100 text-emerald-950 border border-emerald-300"
-                            }`}
+                          className={`font-black text-[10px] px-2 py-0.5 rounded ${
+                            isLeave
+                              ? "bg-sky-100 text-sky-900 border border-sky-300"
+                              : !hasCheckedIn
+                                ? "bg-rose-100 text-rose-900 border border-rose-300"
+                                : isLate
+                                  ? "bg-amber-100 text-amber-900 border border-amber-300"
+                                  : "bg-emerald-100 text-emerald-950 border border-emerald-300"
+                          }`}
                         >
-                          {isLate ? "বিলম্বে (Late)" : "উপস্থিত"}
+                          {isLeave
+                            ? "ছুটি"
+                            : !hasCheckedIn
+                              ? "অনুপস্থিত"
+                              : isLate
+                                ? "বিলম্বে (Late)"
+                                : "উপস্থিত"}
                         </span>
                       </div>
                     </div>

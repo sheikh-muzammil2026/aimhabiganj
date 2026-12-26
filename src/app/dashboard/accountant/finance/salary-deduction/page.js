@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import ClientPage from "@/components/dashboard/admin/finance/FinanceSalaryDeductionClient";
 import { expressGet } from "@/lib/expressApi";
 import { getLiveUserProfile } from "@/lib/serverData";
+import { getDhakaTime } from "@/lib/attendance-config";
 
 export const dynamic = "force-dynamic";
 
@@ -29,9 +30,9 @@ export default async function SalaryDeductionPage({ searchParams }) {
   }
 
   const resolved = (await searchParams) || {};
-  const now = new Date();
-  const defaultYear = String(now.getFullYear());
-  const defaultMonth = String(now.getMonth() + 1).padStart(2, "0");
+  const dhakaNow = getDhakaTime();
+  const defaultYear = String(dhakaNow.year);
+  const defaultMonth = String(dhakaNow.month).padStart(2, "0");
 
   const activeYear = resolved.year || defaultYear;
   const activeMonth = resolved.month || defaultMonth;
