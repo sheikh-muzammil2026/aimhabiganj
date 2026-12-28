@@ -282,9 +282,15 @@ export default function TeacherLeaveApplicationClient({
           toDay,
         }),
       });
-      const json = await res.json();
+      const json = await res.json().catch(() => null);
       if (!res.ok || !json?.success) {
-        throw new Error(json?.message || "ছুটির আবেদন জমা দেওয়া যায়নি।");
+        const submitErr = new Error(
+          json?.message || "ছুটির আবেদন জমা দেওয়া যায়নি।",
+        );
+        submitErr.status = res.status;
+        submitErr.code = json?.code || null;
+        submitErr.detail = json?.error || null;
+        throw submitErr;
       }
 
       toast.success(
@@ -298,8 +304,14 @@ export default function TeacherLeaveApplicationClient({
 
       await fetchMyApplications(effectiveEmail);
     } catch (err) {
-      console.error("Leave application submit error:", err);
-      toast.error(err.message || "সার্ভারের সাথে যোগাযোগে সমস্যা হয়েছে।");
+      console.error("Leave application submit error:", {
+        message: err?.message,
+        status: err?.status,
+        code: err?.code,
+        detail: err?.detail,
+        error: err,
+      });
+      toast.error(err?.message || "সার্ভারের সাথে যোগাযোগে সমস্যা হয়েছে।");
     } finally {
       setSubmitting(false);
     }
