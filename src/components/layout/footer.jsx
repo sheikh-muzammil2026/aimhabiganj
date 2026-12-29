@@ -32,6 +32,8 @@ export default function Footer() {
       ],
       colContact: "যোগাযোগ করুন",
       address: siteConfig.address.bn,
+      privacyLabel: "গোপনীয়তা নীতিমালা",
+      deleteAccountLabel: "অ্যাকাউন্ট ডিলিট",
       copyright: `© ${siteConfig.academicSession.currentBn} ${siteConfig.name.fullBn}। সর্বস্বত্ব সংরক্ষিত।`,
     },
     en: {
@@ -58,6 +60,8 @@ export default function Footer() {
       ],
       colContact: "Contact Info",
       address: siteConfig.address.en,
+      privacyLabel: "Privacy Policy",
+      deleteAccountLabel: "Delete Account",
       copyright: `© ${siteConfig.academicSession.currentEn} ${siteConfig.name.fullEn}. All rights reserved.`,
     },
     ar: {
@@ -84,6 +88,8 @@ export default function Footer() {
       ],
       colContact: "تواصل معنا",
       address: siteConfig.address.ar,
+      privacyLabel: "سياسة الخصوصية",
+      deleteAccountLabel: "حذف الحساب",
       copyright: `© ${siteConfig.academicSession.currentAr} ${siteConfig.name.fullAr}. جميع الحقوق محفوظة.`,
     },
   };
@@ -260,7 +266,7 @@ export default function Footer() {
       {/* কপিরাইট, ডেভেলপার ক্রেডিট ও আরবি নাম অংশ */}
       <div className="relative z-10 bg-primary-dark border-t border-border-soft/20 text-xs py-5 px-4">
         <div className="site-container flex flex-col sm:flex-row justify-between items-center gap-3 text-center sm:text-left">
-          <div className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 text-surface-tint/75 font-medium">
+          <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center sm:justify-start gap-1 sm:gap-2 text-surface-tint/75 font-medium">
             <span>{active.copyright}</span>
             <span className="hidden sm:inline text-border-soft/60">•</span>
             <span>
@@ -273,6 +279,22 @@ export default function Footer() {
               >
                 {siteConfig.developer.name}
               </a>
+            </span>
+            <span className="hidden sm:inline text-border-soft/60">•</span>
+            <span className="inline-flex items-center gap-2">
+              <Link
+                href="/privacy-policy"
+                className="text-surface-tint/85 hover:text-white hover:underline transition-colors"
+              >
+                {active.privacyLabel}
+              </Link>
+              <span className="text-border-soft/50">|</span>
+              <Link
+                href="/delete-account"
+                className="text-surface-tint/85 hover:text-white hover:underline transition-colors"
+              >
+                {active.deleteAccountLabel}
+              </Link>
             </span>
           </div>
           <p

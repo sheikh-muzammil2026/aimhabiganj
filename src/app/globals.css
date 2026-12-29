@@ -230,6 +230,14 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Prevent accidental mobile horizontal scroll without breaking position: sticky or @media print */
+@media screen {
+  html,
+  body {
+    overflow-x: clip;
+  }
+}
+
 @keyframes ticker-scroll {
   0% {
     transform: translate3d(0, 0, 0);

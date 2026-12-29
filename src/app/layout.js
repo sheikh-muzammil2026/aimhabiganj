@@ -1,6 +1,14 @@
 import "./globals.css";
 import Providers from "@/components/common/providers";
+import ServiceWorkerRegister from "@/components/common/ServiceWorkerRegister";
 import siteConfig from "@/config/siteConfig";
+
+export const viewport = {
+  themeColor: "#0D47A1",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
 
 export const metadata = {
   title: {
@@ -29,7 +37,12 @@ export const metadata = {
       },
     ],
   },
-  manifest: siteConfig.assets.manifest,
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "AIM Habiganj",
+  },
 };
 
 export default function RootLayout({ children }) {
@@ -63,6 +76,7 @@ export default function RootLayout({ children }) {
         />
       </head>
       <body className="min-h-full flex flex-col bg-slate-50 dark:bg-surface-dark text-text-body">
+        <ServiceWorkerRegister />
         <Providers>{children}</Providers>
       </body>
     </html>

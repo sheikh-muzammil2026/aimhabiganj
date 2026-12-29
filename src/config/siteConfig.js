@@ -140,7 +140,7 @@ export const siteConfig = {
     favicon16: "/favicon-16x16.png",
     favicon32: "/favicon-32x32.png",
     appleTouchIcon: "/apple-touch-icon.png",
-    manifest: "/site.webmanifest",
+    manifest: "/manifest.json",
     banner: "/banner.png",
     bannerJpeg: "/banner.jpeg",
     bannerRoutine: "/banner_routine.png",
