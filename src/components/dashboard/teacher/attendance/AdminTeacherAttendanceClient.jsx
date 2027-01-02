@@ -5,7 +5,11 @@ import React, { useState, useCallback, useMemo } from "react";
 import Link from "next/link";
 import siteConfig from "@/config/siteConfig";
 import { useLanguage } from "@/context/LanguageContext";
-import { getDhakaTime, toBengaliNumber } from "@/lib/attendance-config";
+import {
+  getDhakaTime,
+  getNonResidentialCutoffLabels,
+  toBengaliNumber,
+} from "@/lib/attendance-config";
 import {
   Shield,
   UserCheck,
@@ -41,6 +45,7 @@ export default function AdminTeacherAttendanceClient({
 }) {
   const { language } = useLanguage();
   const isEn = language === "en";
+  const satCutoff = getNonResidentialCutoffLabels(true);
 
   const todayStr = getDhakaTime().dateStr;
   const [activeTab, setActiveTab] = useState("daily"); // 'daily' | 'off-days'
@@ -392,13 +397,13 @@ export default function AdminTeacherAttendanceClient({
               <div className="text-xs sm:text-sm">
                 <p className="font-black">
                   {isEn
-                    ? "Saturday Rule Active (Non-Residential Cutoff: 09:00 AM)"
-                    : "শনিবারের সময়সূচি কার্যকর (অনাবাসিক প্রবেশের শেষ সময় সকাল ০৯:০০ টা)"}
+                    ? `Saturday Rule Active (Non-Residential Cutoff: ${satCutoff.labelEn})`
+                    : `শনিবারের সময়সূচি কার্যকর (অনাবাসিক প্রবেশের শেষ সময় ${satCutoff.labelBn})`}
                 </p>
                 <p className="text-slate-700 mt-0.5">
                   {isEn
-                    ? "Non-Residential check-ins after 09:00 AM on Saturday are automatically counted as Late."
-                    : "শনিবারে সকাল ০৯:০০ টার পর অনাবাসিক শিক্ষকদের প্রবেশ হাজিরা 'বিলম্বিত (Late)' হিসেবে গণ্য হয়।"}
+                    ? `Non-Residential check-ins after ${satCutoff.labelEn} on Saturday are automatically counted as Late.`
+                    : `শনিবারে ${satCutoff.labelBn}-এর পর অনাবাসিক শিক্ষকদের প্রবেশ হাজিরা 'বিলম্বিত (Late)' হিসেবে গণ্য হয়।`}
                 </p>
               </div>
             </div>

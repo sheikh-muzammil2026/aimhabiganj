@@ -16,7 +16,12 @@ import {
   RefreshCw,
   Info,
 } from "lucide-react";
-import { toBengaliNumber } from "@/lib/attendance-config";
+import {
+  getNonResidentialCutoffLabels,
+  toBengaliNumber,
+} from "@/lib/attendance-config";
+
+const satCutoff = getNonResidentialCutoffLabels(true);
 
 const API_BASE =
   process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:8000";
@@ -676,7 +681,7 @@ export default function YearlyOffDayConfigurator({
                     <span className="text-[9px] opacity-75">শুক্র</span>
                   ) : cell.isSaturday ? (
                     <span className="text-[9px] text-accent font-semibold">
-                      ৯:০০
+                      {satCutoff.timeBnShort}
                     </span>
                   ) : null}
                 </button>
@@ -699,7 +704,9 @@ export default function YearlyOffDayConfigurator({
             </span>
             <span className="inline-flex items-center gap-1.5">
               <Info className="w-3.5 h-3.5 text-accent" />
-              {isEn ? "Saturday: 09:00 AM Non-Res Cutoff" : "শনিবার: অনাবাসিক প্রবেশ ৯:০০ টা"}
+              {isEn
+                ? `Saturday: ${satCutoff.labelEn} Non-Res Cutoff`
+                : `শনিবার: অনাবাসিক প্রবেশ ${satCutoff.labelBn}`}
             </span>
           </div>
         </div>

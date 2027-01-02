@@ -1,29 +1,116 @@
 import siteConfig from "@/config/siteConfig";
 
+function parseTimeHHMM(timeStr, fallbackHour, fallbackMinute) {
+  const match = String(timeStr || "").trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!match) {
+    return { hour: fallbackHour, minute: fallbackMinute };
+  }
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  if (
+    !Number.isInteger(hour) ||
+    !Number.isInteger(minute) ||
+    hour < 0 ||
+    hour > 23 ||
+    minute < 0 ||
+    minute > 59
+  ) {
+    return { hour: fallbackHour, minute: fallbackMinute };
+  }
+  return { hour, minute };
+}
+
+const geofenceCfg = siteConfig.attendance?.geofence || siteConfig.campus;
+const scheduleCfg = siteConfig.attendance?.schedule || {};
+
+const officeStart = parseTimeHHMM(scheduleCfg.officeStartTime, 9, 0);
+const sunThuCutoff = parseTimeHHMM(
+  scheduleCfg.onTimeCheckInCutoff || scheduleCfg.lastCheckInTime,
+  9,
+  5
+);
+const saturdayCutoff = parseTimeHHMM(
+  scheduleCfg.saturdayCheckInCutoff || scheduleCfg.lastCheckInTime,
+  9,
+  5
+);
+const officeEnd = parseTimeHHMM(scheduleCfg.officeEndTime, 12, 30);
+
 // Fixed Geofence Configuration for Madrasa premises (driven by siteConfig.js)
 export const MADRASA_LOCATION = {
-  LATITUDE: siteConfig.campus.latitude,
-  LONGITUDE: siteConfig.campus.longitude,
-  RADIUS_METERS: siteConfig.campus.radiusMeters, // Actual effective validation radius (200m)
-  DISPLAY_RADIUS_METERS: siteConfig.campus.displayRadiusMeters ?? 20, // Visual-only Teacher UI label (20m)
-  MAX_ALLOWED_ACCURACY_METERS: siteConfig.campus.maxAllowedAccuracyMeters,
-  ACCURACY_TOLERANCE_METERS: siteConfig.campus.accuracyToleranceMeters,
+  LATITUDE: geofenceCfg.latitude,
+  LONGITUDE: geofenceCfg.longitude,
+  RADIUS_METERS: geofenceCfg.radiusMeters,
+  DISPLAY_RADIUS_METERS:
+    geofenceCfg.displayRadiusMeters ?? geofenceCfg.radiusMeters,
+  MAX_ALLOWED_ACCURACY_METERS: geofenceCfg.maxAllowedAccuracyMeters,
+  ACCURACY_TOLERANCE_METERS: geofenceCfg.accuracyToleranceMeters,
   NAME: siteConfig.campus.nameBn,
   ADDRESS: siteConfig.address.campusAddressBn,
 };
 
-// Attendance Schedule & Rules (Non-Residential Teachers)
-// Office Hours: Sun-Thu 8:40 AM cutoff, Saturday 9:00 AM cutoff; Departure 12:30 PM
+// Attendance Schedule & Rules (Non-Residential Teachers — driven by siteConfig.js)
+// Preserves day-wise cutoff structure so Sun-Thu and Saturday can be configured independently.
 export const ATTENDANCE_RULES = {
-  OFFICE_START_HOUR: 8,
-  OFFICE_START_MINUTE: 40,
-  ON_TIME_CHECKIN_CUTOFF_HOUR: 8,
-  ON_TIME_CHECKIN_CUTOFF_MINUTE: 40, // Sun-Thu: <= 8:40 AM is 'On Time', > 8:40 AM is 'Late'
-  SATURDAY_CHECKIN_CUTOFF_HOUR: 9,
-  SATURDAY_CHECKIN_CUTOFF_MINUTE: 0, // Saturday: <= 9:00 AM is 'On Time', > 9:00 AM is 'Late'
-  OFFICE_END_HOUR: 12,
-  OFFICE_END_MINUTE: 30, // >= 12:30 PM is 'On Time' departure, < 12:30 PM is 'Early'
+  OFFICE_START_HOUR: officeStart.hour,
+  OFFICE_START_MINUTE: officeStart.minute,
+  ON_TIME_CHECKIN_CUTOFF_HOUR: sunThuCutoff.hour,
+  ON_TIME_CHECKIN_CUTOFF_MINUTE: sunThuCutoff.minute,
+  SATURDAY_CHECKIN_CUTOFF_HOUR: saturdayCutoff.hour,
+  SATURDAY_CHECKIN_CUTOFF_MINUTE: saturdayCutoff.minute,
+  OFFICE_END_HOUR: officeEnd.hour,
+  OFFICE_END_MINUTE: officeEnd.minute,
 };
+
+/**
+ * Formats an hour/minute (24h) into Bengali and English 12-hour cutoff labels
+ * @param {number} hour
+ * @param {number} minute
+ * @returns {{ labelBn: string, labelEn: string, timeBnShort: string }}
+ */
+export function formatCutoffTimeLabels(hour, minute) {
+  const periodEn = hour >= 12 ? "PM" : "AM";
+  const displayHour = hour % 12 === 0 ? 12 : hour % 12;
+  const hh = String(displayHour).padStart(2, "0");
+  const mm = String(minute).padStart(2, "0");
+  const periodBn =
+    hour < 6
+      ? "ভোর"
+      : hour < 12
+        ? "সকাল"
+        : hour < 15
+          ? "দুপুর"
+          : hour < 18
+            ? "বিকাল"
+            : hour < 20
+              ? "সন্ধ্যা"
+              : "রাত";
+  const timeBn = toBengaliNumber(`${hh}:${mm}`);
+  return {
+    labelEn: `${hh}:${mm} ${periodEn}`,
+    labelBn: `${periodBn} ${timeBn} টা`,
+    timeBnShort: toBengaliNumber(`${displayHour}:${mm}`),
+  };
+}
+
+/**
+ * Resolves effective non-residential check-in cutoff for a given day (Sat vs Sun-Thu)
+ * @param {boolean} isSaturday
+ */
+export function getNonResidentialCutoffLabels(isSaturday = false) {
+  const hour = isSaturday
+    ? ATTENDANCE_RULES.SATURDAY_CHECKIN_CUTOFF_HOUR
+    : ATTENDANCE_RULES.ON_TIME_CHECKIN_CUTOFF_HOUR;
+  const minute = isSaturday
+    ? ATTENDANCE_RULES.SATURDAY_CHECKIN_CUTOFF_MINUTE
+    : ATTENDANCE_RULES.ON_TIME_CHECKIN_CUTOFF_MINUTE;
+  return {
+    hour,
+    minute,
+    isSaturday,
+    ...formatCutoffTimeLabels(hour, minute),
+  };
+}
 
 // Staff Attendance Schedule & Rules (2 Terms Per Day)
 // Term 1 (Morning Check-in): Last time is 5:30 AM
@@ -147,6 +234,35 @@ export function isWithinMadrasaGeofence(
 }
 
 /**
+ * Detects whether the current browser session is a mobile device.
+ * Uses userAgentData, userAgent string, viewport width, and coarse pointer.
+ * Returns false during SSR so desktop/server rendering never triggers geolocation.
+ * @returns {boolean}
+ */
+export function isMobileAttendanceDevice() {
+  if (typeof window === "undefined" || typeof navigator === "undefined") {
+    return false;
+  }
+  if (navigator.userAgentData && navigator.userAgentData.mobile === true) {
+    return true;
+  }
+  const ua = String(navigator.userAgent || "");
+  if (
+    /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua)
+  ) {
+    return true;
+  }
+  const hasSmallScreen =
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(max-width: 767px)").matches;
+  const hasCoarsePointer =
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(pointer: coarse)").matches;
+
+  return hasSmallScreen && hasCoarsePointer;
+}
+
+/**
  * Extract time parts in Asia/Dhaka timezone (UTC+6)
  * Ensures consistent time calculation irrespective of server or client OS timezone
  * @param {Date|string|number} date
@@ -207,8 +323,7 @@ export function getDhakaTime(date = new Date()) {
 
 /**
  * Evaluates arrival check-in status (Non-Residential Teacher):
- * Saturday: <= 09:00 AM is 'On Time', > 09:00 AM is 'Late'
- * Sun-Thu:  <= 08:40 AM is 'On Time', > 08:40 AM is 'Late'
+ * Driven by siteConfig.attendance.schedule (<= cutoff is 'On Time', > cutoff is 'Late')
  * @param {Date|string|number} date
  * @returns {'On Time'|'Late'}
  */

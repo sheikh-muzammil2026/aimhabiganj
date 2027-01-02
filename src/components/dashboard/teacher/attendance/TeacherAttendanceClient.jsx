@@ -1,7 +1,7 @@
 "use client";
 
 import { serverRequest } from "@/lib/serverActionClient";
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback, useRef, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
 import { toast } from "react-toastify";
@@ -12,6 +12,8 @@ import {
   MADRASA_LOCATION,
   RESIDENTIAL_ATTENDANCE_RULES,
   HIFZ_ATTENDANCE_RULES,
+  isMobileAttendanceDevice,
+  getNonResidentialCutoffLabels,
   formatDhakaTimeWithSeconds,
   formatDhakaTimeOnly,
   formatDhakaDateBangla,
@@ -39,6 +41,9 @@ import {
 } from "lucide-react";
 import { AttendanceStatusBadge, AttendanceStatusLegend } from "@/components/dashboard/teacher/attendance/AttendanceStatusBadge";
 import PreviousDayAbsenceModal from "@/components/dashboard/teacher/attendance/PreviousDayAbsenceModal";
+
+const noopSubscribe = () => () => {};
+const getServerIsMobile = () => false;
 
 const API_BASE =
   process.env.NEXT_PUBLIC_SERVER_API || "http://localhost:8000";
@@ -91,8 +96,13 @@ export default function TeacherAttendanceClient({
   });
   const [commentText, setCommentText] = useState("");
   const [expandedHistoryId, setExpandedHistoryId] = useState(null);
+  const isMobileDevice = useSyncExternalStore(
+    noopSubscribe,
+    isMobileAttendanceDevice,
+    getServerIsMobile
+  );
 
-  // Live clock & GPS geofence (validation uses 200m effective radius + accuracy tolerance)
+  // Live clock & GPS geofence (only activated on mobile devices)
   const {
     currentTime,
     currentCoords,
@@ -100,7 +110,10 @@ export default function TeacherAttendanceClient({
     isLocating,
     geofenceStatus,
     requestLocation,
-  } = useAttendanceGeolocation({ passAccuracyToGeofence: true });
+  } = useAttendanceGeolocation({
+    enabled: isMobileDevice,
+    passAccuracyToGeofence: true,
+  });
 
   const refreshAllData = useCallback(async (emailToUse) => {
     const targetEmail = (emailToUse || effectiveEmail || "").trim().toLowerCase();
@@ -214,9 +227,11 @@ export default function TeacherAttendanceClient({
   const isSaturday = Boolean(todayPayload?.isSaturday);
   const isOffDay = Boolean(todayPayload?.isOffDay);
   const offDayInfo = todayPayload?.offDayInfo || null;
+  const satCutoff = getNonResidentialCutoffLabels(true);
+  const sunThuCutoff = getNonResidentialCutoffLabels(false);
   const effectiveCutoff = todayPayload?.effectiveCheckInCutoff || {
-    labelBn: isSaturday ? "সকাল ০৯:০০ টা" : "সকাল ০৮:৪০ টা",
-    labelEn: isSaturday ? "09:00 AM" : "08:40 AM",
+    labelBn: isSaturday ? satCutoff.labelBn : sunThuCutoff.labelBn,
+    labelEn: isSaturday ? satCutoff.labelEn : sunThuCutoff.labelEn,
     isSaturday,
   };
   const absenceResolution = todayPayload?.absenceResolution || {
@@ -247,7 +262,8 @@ export default function TeacherAttendanceClient({
       return;
     }
 
-    if (!currentCoords) {
+    const mobileSession = isMobileDevice || isMobileAttendanceDevice();
+    if (mobileSession && !currentCoords) {
       toast.info(
         isEn ? "Locating your GPS position..." : "আপনার অবস্থান যাচাই করা হচ্ছে..."
       );
@@ -264,22 +280,26 @@ export default function TeacherAttendanceClient({
     try {
       submittingRef.current = true;
       setSubmittingAction(actionKey);
+      const payload = {
+        deviceType: mobileSession ? "mobile" : "desktop",
+        teacherEmail: effectiveEmail,
+        teacherName: teacherUser.name,
+        shiftId: shiftId || undefined,
+        checkInComment: mode === "check-in" ? comment : undefined,
+        checkOutComment: mode === "check-out" ? comment : undefined,
+      };
+      if (mobileSession && currentCoords) {
+        payload.lat = currentCoords.lat;
+        payload.lng = currentCoords.lng;
+        payload.accuracy = currentCoords.accuracy;
+      }
       const res = await serverRequest(endpoint, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           "x-user-email": effectiveEmail,
         },
-        body: JSON.stringify({
-          lat: currentCoords.lat,
-          lng: currentCoords.lng,
-          accuracy: currentCoords.accuracy,
-          teacherEmail: effectiveEmail,
-          teacherName: teacherUser.name,
-          shiftId: shiftId || undefined,
-          checkInComment: mode === "check-in" ? comment : undefined,
-          checkOutComment: mode === "check-out" ? comment : undefined,
-        }),
+        body: JSON.stringify(payload),
       });
 
       const data = await res.json();
@@ -485,20 +505,20 @@ export default function TeacherAttendanceClient({
         </div>
       )}
 
-      {/* Saturday 09:00 AM UI Feedback for Non-Residential Teachers */}
+      {/* Saturday Schedule UI Feedback for Non-Residential Teachers */}
       {isSaturday && !isMultiShift && !isOffDay && (
         <div className="flex items-start gap-3 p-4 rounded-xl bg-surface-tint border-2 border-accent text-primary">
           <Clock className="w-5 h-5 shrink-0 mt-0.5 text-primary" />
           <div className="text-xs sm:text-sm">
             <p className="font-black">
               {isEn
-                ? "Saturday Schedule Active — On-Time Check-In Deadline is 09:00 AM"
-                : "শনিবারের সময়সূচি কার্যকর — সময়মতো প্রবেশের শেষ সময় সকাল ০৯:০০ টা"}
+                ? `Saturday Schedule Active — On-Time Check-In Deadline is ${effectiveCutoff.labelEn}`
+                : `শনিবারের সময়সূচি কার্যকর — সময়মতো প্রবেশের শেষ সময় ${effectiveCutoff.labelBn}`}
             </p>
             <p className="text-slate-700 mt-0.5">
               {isEn
-                ? "For Non-Residential teachers on Saturdays, check-in up to 09:00 AM is On Time. Any check-in after 09:00 AM is marked Late."
-                : "শনিবারে অনাবাসিক শিক্ষকদের সকাল ০৯:০০ টা পর্যন্ত প্রবেশ 'সময়মতো (On Time)' হিসেবে গণ্য হবে। ০৯:০০ টার পরে প্রবেশ করলে 'বিলম্বিত (Late)' গণ্য হবে।"}
+                ? `For Non-Residential teachers on Saturdays, check-in up to ${effectiveCutoff.labelEn} is On Time. Any check-in after ${effectiveCutoff.labelEn} is marked Late.`
+                : `শনিবারে অনাবাসিক শিক্ষকদের ${effectiveCutoff.labelBn} পর্যন্ত প্রবেশ 'সময়মতো (On Time)' হিসেবে গণ্য হবে। ${effectiveCutoff.labelBn}-এর পরে প্রবেশ করলে 'বিলম্বিত (Late)' গণ্য হবে।`}
             </p>
           </div>
         </div>
@@ -536,23 +556,18 @@ export default function TeacherAttendanceClient({
               )}
             </div>
             <p className="text-xs text-slate-600">
-              {madrasaLoc.NAME} •{" "}
-              {isEn ? "Allowed Radius:" : "অনুমোদিত পরিধি:"}{" "}
-              <strong>
-                {isEn
-                  ? `${MADRASA_LOCATION.DISPLAY_RADIUS_METERS}m`
-                  : `${toBengaliNumber(MADRASA_LOCATION.DISPLAY_RADIUS_METERS)} মিটার`}
-              </strong>
-              {geofenceStatus?.isValidCoords && !geofenceStatus?.isInside && (
-                <>
-                  {" "}
-                  • {isEn ? "Your Distance:" : "আপনার দূরত্ব:"}{" "}
-                  <strong className="font-ubuntu">
-                    {geofenceStatus.distance} m
-                  </strong>
-                </>
-              )}
+              {madrasaLoc.NAME}
             </p>
+            {isMobileDevice &&
+              geofenceStatus?.isValidCoords &&
+              !geofenceStatus?.isInside && (
+                <p className="text-xs font-bold text-rose-700 flex items-center gap-1">
+                  <AlertTriangle className="w-3.5 h-3.5" />
+                  {isEn
+                    ? "You are outside the designated area."
+                    : "আপনি নির্ধারিত এলাকার বাইরে আছেন।"}
+                </p>
+              )}
             {locationError && (
               <p className="text-xs font-bold text-rose-700 flex items-center gap-1">
                 <AlertTriangle className="w-3.5 h-3.5" />
@@ -779,7 +794,7 @@ export default function TeacherAttendanceClient({
           </div>
         </div>
       ) : (
-        /* Non-Residential (Single Shift: Sat 09:00 AM cutoff, Sun-Thu 08:40 AM cutoff) */
+        /* Non-Residential (Single Shift — dynamic cutoff from siteConfig) */
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {/* Check-In Card */}
           <div className="card-institutional !p-5 sm:!p-6 flex flex-col justify-between gap-4">
@@ -792,11 +807,11 @@ export default function TeacherAttendanceClient({
                   <p className="text-xs text-slate-600 mt-0.5">
                     {isSaturday
                       ? isEn
-                        ? "Saturday rule: Check-in up to 09:00 AM is On Time; after 09:00 AM is Late."
-                        : "শনিবারের নিয়ম: সকাল ০৯:০০ টা পর্যন্ত প্রবেশ 'সময়মতো', এর পরে 'বিলম্বিত (Late)'।"
+                        ? `Saturday rule: Check-in up to ${effectiveCutoff.labelEn} is On Time; after ${effectiveCutoff.labelEn} is Late.`
+                        : `শনিবারের নিয়ম: ${effectiveCutoff.labelBn} পর্যন্ত প্রবেশ 'সময়মতো', এর পরে 'বিলম্বিত (Late)'।`
                       : isEn
-                        ? "Sun–Thu rule: Check-in up to 08:40 AM is On Time; after 08:40 AM is Late."
-                        : "রবি–বৃহঃ নিয়ম: সকাল ০৮:৪০ পর্যন্ত প্রবেশ 'সময়মতো', এর পরে 'বিলম্বিত (Late)'।"}
+                        ? `Sun–Thu rule: Check-in up to ${effectiveCutoff.labelEn} is On Time; after ${effectiveCutoff.labelEn} is Late.`
+                        : `রবি–বৃহঃ নিয়ম: ${effectiveCutoff.labelBn} পর্যন্ত প্রবেশ 'সময়মতো', এর পরে 'বিলম্বিত (Late)'।`}
                   </p>
                 </div>
                 {todayAttendance?.checkInTime ? (

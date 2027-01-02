@@ -12,6 +12,7 @@ import {
  * used across Teacher and Staff self-service attendance pages.
  */
 export function useAttendanceGeolocation({
+  enabled = true,
   passAccuracyToGeofence = false,
   unsupportedMessage = "আপনার ব্রাউজারে Geolocation সমর্থিত নয়।",
   unsupportedToastType = "error",
@@ -33,6 +34,7 @@ export function useAttendanceGeolocation({
 
   const requestLocation = useCallback(
     (onSuccess) => {
+      if (!enabled) return;
       if (!navigator.geolocation) {
         setLocationError(unsupportedMessage);
         if (unsupportedToastType === "warning") {
@@ -105,16 +107,17 @@ export function useAttendanceGeolocation({
         }
       );
     },
-    [passAccuracyToGeofence, unsupportedMessage, unsupportedToastType]
+    [enabled, passAccuracyToGeofence, unsupportedMessage, unsupportedToastType]
   );
 
-  // Request location on component mount
+  // Request location on component mount (only when enabled)
   useEffect(() => {
+    if (!enabled) return;
     const timer = setTimeout(() => {
       requestLocation();
     }, 0);
     return () => clearTimeout(timer);
-  }, [requestLocation]);
+  }, [enabled, requestLocation]);
 
   return {
     currentTime,
