@@ -238,8 +238,8 @@ export const siteConfig = {
   },
 
   campus: {
-    latitude: 23.8599413,
-    longitude: 90.5468155,
+    latitude: 24.3812,
+    longitude: 91.417,
     radiusMeters: 200,
     displayRadiusMeters: 200, // Visual label matches effective geofence radius
     maxAllowedAccuracyMeters: 500,
@@ -251,8 +251,8 @@ export const siteConfig = {
 
   attendance: {
     geofence: {
-      latitude: 23.8599413,
-      longitude: 90.5468155,
+      latitude: 24.3812,
+      longitude: 91.417,
       radiusMeters: 200,
       displayRadiusMeters: 200,
       maxAllowedAccuracyMeters: 500,

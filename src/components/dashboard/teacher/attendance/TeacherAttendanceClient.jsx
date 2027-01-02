@@ -42,7 +42,27 @@ import {
 import { AttendanceStatusBadge, AttendanceStatusLegend } from "@/components/dashboard/teacher/attendance/AttendanceStatusBadge";
 import PreviousDayAbsenceModal from "@/components/dashboard/teacher/attendance/PreviousDayAbsenceModal";
 
-const noopSubscribe = () => () => {};
+const subscribeMobileAttendanceDevice = (callback) => {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener("resize", callback);
+  window.addEventListener("orientationchange", callback);
+  const widthMql =
+    typeof window.matchMedia === "function"
+      ? window.matchMedia("(max-width: 767px)")
+      : null;
+  const pointerMql =
+    typeof window.matchMedia === "function"
+      ? window.matchMedia("(pointer: coarse)")
+      : null;
+  widthMql?.addEventListener?.("change", callback);
+  pointerMql?.addEventListener?.("change", callback);
+  return () => {
+    window.removeEventListener("resize", callback);
+    window.removeEventListener("orientationchange", callback);
+    widthMql?.removeEventListener?.("change", callback);
+    pointerMql?.removeEventListener?.("change", callback);
+  };
+};
 const getServerIsMobile = () => false;
 
 const API_BASE =
@@ -97,7 +117,7 @@ export default function TeacherAttendanceClient({
   const [commentText, setCommentText] = useState("");
   const [expandedHistoryId, setExpandedHistoryId] = useState(null);
   const isMobileDevice = useSyncExternalStore(
-    noopSubscribe,
+    subscribeMobileAttendanceDevice,
     isMobileAttendanceDevice,
     getServerIsMobile
   );
@@ -245,7 +265,12 @@ export default function TeacherAttendanceClient({
   const madrasaLoc = todayPayload?.madrasaLocation || MADRASA_LOCATION;
 
   // Unified Check-In / Check-Out handler (all schedule/late/absence rules enforced by Express)
-  const submitAttendanceAction = async ({ mode, shiftId = null, comment = "" }) => {
+  const submitAttendanceAction = async ({
+    mode,
+    shiftId = null,
+    comment = "",
+    coordsOverride = null,
+  }) => {
     if (submittingRef.current) return;
 
     if (!effectiveEmail) {
@@ -263,11 +288,22 @@ export default function TeacherAttendanceClient({
     }
 
     const mobileSession = isMobileDevice || isMobileAttendanceDevice();
-    if (mobileSession && !currentCoords) {
+    const effectiveCoords = coordsOverride || currentCoords;
+    if (mobileSession && !effectiveCoords) {
       toast.info(
         isEn ? "Locating your GPS position..." : "আপনার অবস্থান যাচাই করা হচ্ছে..."
       );
-      requestLocation();
+      requestLocation(
+        (freshCoords) => {
+          submitAttendanceAction({
+            mode,
+            shiftId,
+            comment,
+            coordsOverride: freshCoords,
+          });
+        },
+        { force: true }
+      );
       return;
     }
 
@@ -288,10 +324,10 @@ export default function TeacherAttendanceClient({
         checkInComment: mode === "check-in" ? comment : undefined,
         checkOutComment: mode === "check-out" ? comment : undefined,
       };
-      if (mobileSession && currentCoords) {
-        payload.lat = currentCoords.lat;
-        payload.lng = currentCoords.lng;
-        payload.accuracy = currentCoords.accuracy;
+      if (mobileSession && effectiveCoords) {
+        payload.lat = effectiveCoords.lat;
+        payload.lng = effectiveCoords.lng;
+        payload.accuracy = effectiveCoords.accuracy;
       }
       const res = await serverRequest(endpoint, {
         method: "POST",
@@ -524,43 +560,42 @@ export default function TeacherAttendanceClient({
         </div>
       )}
 
-      {/* 3. Geofence Status Card */}
-      <div className="card-institutional !p-4 sm:!p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <div
-            className={`p-2.5 rounded-xl shrink-0 border ${
-              geofenceStatus?.isInside
-                ? "bg-surface-tint text-primary border-primary"
-                : "bg-amber-50 text-amber-800 border-amber-400"
-            }`}
-          >
-            <MapPin className="w-5 h-5" />
-          </div>
-          <div className="space-y-1 text-xs sm:text-sm">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-black text-primary">
-                {isEn ? "Campus Geofence Verification" : "মাদরাসা ক্যাম্পাস জিওফেন্স যাচাই"}
-              </h2>
-              {isLocating ? (
-                <span className="px-2 py-0.5 rounded-full bg-surface-tint text-primary text-[11px] font-bold">
-                  {isEn ? "Locating..." : "অবস্থান খোঁজা হচ্ছে..."}
-                </span>
-              ) : geofenceStatus?.isInside ? (
-                <span className="px-2.5 py-0.5 rounded-full bg-primary text-white text-[11px] font-bold">
-                  ■ {isEn ? "Inside Campus" : "ক্যাম্পাসের ভেতরে আছেন"}
-                </span>
-              ) : (
-                <span className="px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-800 border border-rose-400 text-[11px] font-bold">
-                  ✖ {isEn ? "Outside Campus / Waiting GPS" : "ক্যাম্পাসের বাইরে / GPS অপেক্ষমান"}
-                </span>
-              )}
+      {/* 3. Geofence Status Card (mobile sessions only; desktop check-in stays silent) */}
+      {isMobileDevice && (
+        <div className="card-institutional !p-4 sm:!p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <div
+              className={`p-2.5 rounded-xl shrink-0 border ${
+                geofenceStatus?.isInside
+                  ? "bg-surface-tint text-primary border-primary"
+                  : "bg-amber-50 text-amber-800 border-amber-400"
+              }`}
+            >
+              <MapPin className="w-5 h-5" />
             </div>
-            <p className="text-xs text-slate-600">
-              {madrasaLoc.NAME}
-            </p>
-            {isMobileDevice &&
-              geofenceStatus?.isValidCoords &&
-              !geofenceStatus?.isInside && (
+            <div className="space-y-1 text-xs sm:text-sm">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-black text-primary">
+                  {isEn ? "Campus Geofence Verification" : "মাদরাসা ক্যাম্পাস জিওফেন্স যাচাই"}
+                </h2>
+                {isLocating ? (
+                  <span className="px-2 py-0.5 rounded-full bg-surface-tint text-primary text-[11px] font-bold">
+                    {isEn ? "Locating..." : "অবস্থান খোঁজা হচ্ছে..."}
+                  </span>
+                ) : geofenceStatus?.isInside ? (
+                  <span className="px-2.5 py-0.5 rounded-full bg-primary text-white text-[11px] font-bold">
+                    ■ {isEn ? "Inside Campus" : "ক্যাম্পাসের ভেতরে আছেন"}
+                  </span>
+                ) : (
+                  <span className="px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-800 border border-rose-400 text-[11px] font-bold">
+                    ✖ {isEn ? "Outside Campus / Waiting GPS" : "ক্যাম্পাসের বাইরে / GPS অপেক্ষমান"}
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-slate-600">
+                {madrasaLoc.NAME}
+              </p>
+              {geofenceStatus?.isValidCoords && !geofenceStatus?.isInside && (
                 <p className="text-xs font-bold text-rose-700 flex items-center gap-1">
                   <AlertTriangle className="w-3.5 h-3.5" />
                   {isEn
@@ -568,25 +603,26 @@ export default function TeacherAttendanceClient({
                     : "আপনি নির্ধারিত এলাকার বাইরে আছেন।"}
                 </p>
               )}
-            {locationError && (
-              <p className="text-xs font-bold text-rose-700 flex items-center gap-1">
-                <AlertTriangle className="w-3.5 h-3.5" />
-                {locationError}
-              </p>
-            )}
+              {locationError && (
+                <p className="text-xs font-bold text-rose-700 flex items-center gap-1">
+                  <AlertTriangle className="w-3.5 h-3.5" />
+                  {locationError}
+                </p>
+              )}
+            </div>
           </div>
-        </div>
 
-        <button
-          type="button"
-          onClick={() => requestLocation()}
-          disabled={isLocating}
-          className="btn-secondary !py-2 !px-3.5 text-xs shrink-0"
-        >
-          <RefreshCw className={`w-4 h-4 ${isLocating ? "animate-spin" : ""}`} />
-          <span>{isEn ? "Refresh GPS" : "অবস্থান রিফ্রেশ"}</span>
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={() => requestLocation(undefined, { force: true })}
+            disabled={isLocating}
+            className="btn-secondary !py-2 !px-3.5 text-xs shrink-0"
+          >
+            <RefreshCw className={`w-4 h-4 ${isLocating ? "animate-spin" : ""}`} />
+            <span>{isEn ? "Refresh GPS" : "অবস্থান রিফ্রেশ"}</span>
+          </button>
+        </div>
+      )}
 
       {/* 4. Check-In & Check-Out Controls */}
       {loadingToday && !todayPayload ? (

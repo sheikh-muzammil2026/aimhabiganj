@@ -98,9 +98,24 @@ export async function executeExpressAction({
       cache: "no-store",
     });
   } else {
+    // Forward original browser device headers so Express can accurately distinguish mobile vs desktop
+    const forwardedClientHeaders = {};
+    try {
+      const incomingHeaders = await nextHeaders();
+      const clientUa = incomingHeaders.get("user-agent");
+      const clientChMobile = incomingHeaders.get("sec-ch-ua-mobile");
+      if (clientUa) {
+        forwardedClientHeaders["x-client-user-agent"] = clientUa;
+      }
+      if (clientChMobile) {
+        forwardedClientHeaders["x-client-ch-ua-mobile"] = clientChMobile;
+      }
+    } catch (_) {}
+
     payload = await expressMutate(normalizedPath, {
       method: upperMethod,
       body: parsedBody,
+      headers: forwardedClientHeaders,
       user: mergedUser.email ? mergedUser : null,
     });
 
@@ -134,11 +149,13 @@ export async function executeExpressAction({
   }
 
   const status =
-    typeof payload?.status === "number"
-      ? payload.status
-      : payload?.success === false
-        ? 400
-        : 200;
+    typeof payload?.httpStatus === "number"
+      ? payload.httpStatus
+      : typeof payload?.status === "number"
+        ? payload.status
+        : payload?.success === false
+          ? 400
+          : 200;
 
   return {
     ok: status >= 200 && status < 300 && payload?.success !== false,

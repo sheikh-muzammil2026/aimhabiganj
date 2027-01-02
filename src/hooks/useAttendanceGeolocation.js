@@ -33,8 +33,11 @@ export function useAttendanceGeolocation({
   }, []);
 
   const requestLocation = useCallback(
-    (onSuccess) => {
-      if (!enabled) return;
+    (onSuccess, options = {}) => {
+      const force = Boolean(options?.force);
+      const onError = typeof options?.onError === "function" ? options.onError : null;
+
+      if (!enabled && !force) return;
       if (!navigator.geolocation) {
         setLocationError(unsupportedMessage);
         if (unsupportedToastType === "warning") {
@@ -42,6 +45,7 @@ export function useAttendanceGeolocation({
         } else {
           toast.error(unsupportedMessage);
         }
+        if (onError) onError(unsupportedMessage);
         return;
       }
 
@@ -49,56 +53,80 @@ export function useAttendanceGeolocation({
       setIsLocating(true);
       setLocationError(null);
 
+      const handleSuccess = (position) => {
+        if (seqId !== requestSeqRef.current) return;
+        const { latitude, longitude, accuracy } = position.coords;
+        const roundedAccuracy = Math.round(accuracy || 0);
+        const coords = passAccuracyToGeofence
+          ? {
+              lat: latitude,
+              lng: longitude,
+              accuracy: roundedAccuracy,
+              timestamp: Date.now(),
+            }
+          : { lat: latitude, lng: longitude, accuracy: roundedAccuracy };
+
+        setCurrentCoords(coords);
+
+        const check = passAccuracyToGeofence
+          ? isWithinMadrasaGeofence(
+              latitude,
+              longitude,
+              MADRASA_LOCATION.RADIUS_METERS,
+              roundedAccuracy
+            )
+          : isWithinMadrasaGeofence(latitude, longitude);
+
+        const statusObj = {
+          ...check,
+          accuracy: roundedAccuracy,
+        };
+        setGeofenceStatus(statusObj);
+        setIsLocating(false);
+
+        if (typeof onSuccess === "function") {
+          onSuccess(coords, statusObj);
+        }
+      };
+
+      const reportFailure = (error) => {
+        if (seqId !== requestSeqRef.current) return;
+        setIsLocating(false);
+        let msg = "লোকেশন প্রাপ্তিতে সমস্যা হয়েছে।";
+        if (error.code === error.PERMISSION_DENIED) {
+          msg =
+            "অনুগ্রহ করে ব্রাউজার ও ডিভাইসের GPS/লোকেশন পারমিশন অন করুন।";
+        } else if (error.code === error.POSITION_UNAVAILABLE) {
+          msg = "ডিভাইসের অবস্থান শনাক্ত করা সম্ভব হয়নি।";
+        } else if (error.code === error.TIMEOUT) {
+          msg = "লোকেশন পেতে অতিরিক্ত সময় লাগছে। আবার চেষ্টা করুন।";
+        }
+        setLocationError(msg);
+        toast.warning(msg);
+        if (onError) onError(msg, error);
+      };
+
       navigator.geolocation.getCurrentPosition(
-        (position) => {
-          if (seqId !== requestSeqRef.current) return;
-          const { latitude, longitude, accuracy } = position.coords;
-          const roundedAccuracy = Math.round(accuracy || 0);
-          const coords = passAccuracyToGeofence
-            ? {
-                lat: latitude,
-                lng: longitude,
-                accuracy: roundedAccuracy,
-                timestamp: Date.now(),
-              }
-            : { lat: latitude, lng: longitude, accuracy: roundedAccuracy };
-
-          setCurrentCoords(coords);
-
-          const check = passAccuracyToGeofence
-            ? isWithinMadrasaGeofence(
-                latitude,
-                longitude,
-                MADRASA_LOCATION.RADIUS_METERS,
-                roundedAccuracy
-              )
-            : isWithinMadrasaGeofence(latitude, longitude);
-
-          const statusObj = {
-            ...check,
-            accuracy: roundedAccuracy,
-          };
-          setGeofenceStatus(statusObj);
-          setIsLocating(false);
-
-          if (typeof onSuccess === "function") {
-            onSuccess(coords, statusObj);
-          }
-        },
+        handleSuccess,
         (error) => {
           if (seqId !== requestSeqRef.current) return;
-          setIsLocating(false);
-          let msg = "লোকেশন প্রাপ্তিতে সমস্যা হয়েছে।";
-          if (error.code === error.PERMISSION_DENIED) {
-            msg =
-              "অনুগ্রহ করে ব্রাউজার ও ডিভাইসের GPS/লোকেশন পারমিশন অন করুন।";
-          } else if (error.code === error.POSITION_UNAVAILABLE) {
-            msg = "ডিভাইসের অবস্থান শনাক্ত করা সম্ভব হয়নি।";
-          } else if (error.code === error.TIMEOUT) {
-            msg = "লোকেশন পেতে অতিরিক্ত সময় লাগছে। আবার চেষ্টা করুন।";
+          // Fallback to network/balanced location indoors when high-accuracy GPS times out or is unavailable
+          if (
+            error.code === error.TIMEOUT ||
+            error.code === error.POSITION_UNAVAILABLE
+          ) {
+            navigator.geolocation.getCurrentPosition(
+              handleSuccess,
+              reportFailure,
+              {
+                enableHighAccuracy: false,
+                timeout: 15000,
+                maximumAge: 60000,
+              }
+            );
+            return;
           }
-          setLocationError(msg);
-          toast.warning(msg);
+          reportFailure(error);
         },
         {
           enableHighAccuracy: true,

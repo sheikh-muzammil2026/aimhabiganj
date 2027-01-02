@@ -220,6 +220,7 @@ export async function expressMutate(
     method = "POST",
     body,
     params,
+    headers: customHeaders = {},
     user = null,
     withAuth = true,
     timeoutMs = 15000,
@@ -230,7 +231,9 @@ export async function expressMutate(
 
   const isFormData =
     typeof FormData !== "undefined" && body instanceof FormData;
-  const extraHeaders = isFormData ? {} : { "Content-Type": "application/json" };
+  const extraHeaders = isFormData
+    ? { ...customHeaders }
+    : { "Content-Type": "application/json", ...customHeaders };
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -252,17 +255,19 @@ export async function expressMutate(
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       return {
+        ...data,
         success: false,
-        status: res.status,
+        httpStatus: res.status,
+        status: data?.status !== undefined ? data.status : res.status,
         message:
           data?.message || data?.error || `Request failed (${res.status})`,
-        ...data,
       };
     }
     return {
-      success: true,
-      status: res.status,
       ...data,
+      success: true,
+      httpStatus: res.status,
+      status: data?.status !== undefined ? data.status : res.status,
     };
   } catch (error) {
     console.error(
@@ -271,6 +276,7 @@ export async function expressMutate(
     );
     return {
       success: false,
+      httpStatus: 503,
       status: 503,
       message:
         "সার্ভারে অনুরোধ পাঠাতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।",
